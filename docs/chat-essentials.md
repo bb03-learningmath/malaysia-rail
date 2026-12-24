@@ -20,6 +20,7 @@ Each session ignores the other parts.
 - Seven milestones. Stop after each one for the owner to playtest.
 - Main ideas: realistic approvals, contractors and materials, maintenance and breakdowns, rolling stock, a later train factory, buses, stations with real bottlenecks, 500+ levels, six-act main quest.
 - First scenario: save the Kempas Baru-Pasir Gudang line.
+- Gauge: anything the player builds from scratch is metre gauge, including new trams and all new Peninsula lines (owner's rule, 24 December 2026). ECRL is the standard gauge exception. Existing standard gauge urban and airport lines are assumed to stay as they really are (chat's reading, owner to confirm).
 - Long-term goal: a layered network like Germany's, without the Verspätung.
 - Owner's station ideas: Taman Abad and Kampung Melayu Majidee.
 - Time runs continuously at adjustable speeds.
@@ -65,7 +66,7 @@ Wait for my reply before changing built work or starting another milestone.
 ## A2. Stations and first scenario
 
 - Add Taman Abad and Kampung Melayu Majidee as **proposed** stations. Check them against real alignments and say if either needs a new branch. Don't move an existing line to fit them.
-- Three new Pasir Gudang halts in 2028 are unverified until research confirms them.
+- KTMB's planned halts at Taman Daya, Bandar Baru Sri Alam and Pasir Putih are expected in 2028 ([NST](https://www.nst.com.my/news/regional/2026/12/1604087/kempas-baru-pasir-gudang-train-service-temporarily-suspended-jan-1), December 2026). Show them as planned, not open.
 - Make motorcycle parking an early station upgrade.
 
 ## A3. Finance
@@ -89,14 +90,19 @@ Wait for my reply before changing built work or starting another milestone.
 
 ## A5. Proposed lines
 
-Record these six as **invented** and never guaranteed. Details come from Part C.
+Record these eleven as **invented** and never guaranteed. Details come from Part C.
 
 1. **Cross-Johor:** Batu Pahat - Ayer Hitam - Kluang - Kahang - Mersing - Mersing Jetty
-2. **West Coast:** JB - Pontian - Batu Pahat - Muar - Melaka - Port Dickson - Seremban
+2. **West Coast:** JB - Skudai - Senai Airport - Kangkar Pulai - Pekan Nanas - Pontian - Batu Pahat - Muar - Melaka - Port Dickson - Seremban
 3. **Northern:** Sungai Petani - Baling - Gerik - Jeli - Tanah Merah, with branches Bukit Mertajam - Kulim and Pasir Mas - Rantau Panjang
-4. **True East Coast:** Kuantan - Pekan - Kuala Rompin - Endau - Mersing - Tanjung Sedili - Bandar Penawar - Kota Tinggi - Pasir Gudang line - JB, with a Muadzam Shah branch
-5. **Johor X:** Kukup - Pontian - Skudai - Kempas Baru and Port of Tanjung Pelepas - Skudai - Kempas Baru, continuing to Pasir Gudang or Desaru
+4. **True East Coast:** Kuantan - Pekan - Kuala Rompin - Endau - Mersing - Tanjung Sedili - Bandar Penawar - Kota Tinggi - Taman Sri Saujana - Ulu Tiram - Taman Gaya - AEON Tebrau/IKEA - Johor Jaya - Taman Daya - Kempas Baru - JB, with a Muadzam Shah branch
+5. **Johor X:** Kukup - Pontian - Pekan Nanas - Kangkar Pulai - Skudai - Kempas Baru and Port of Tanjung Pelepas - Gelang Patah - Bukit Indah - Sutera Mall - Skudai - Kempas Baru, continuing to Pasir Gudang (Taman Daya - Johor Jaya - Plentong - Bandar Seri Alam - Taman Scientex - Pasir Putih) or to Desaru from Plentong, with a branch east of the Johor River to Tanjung Belungkor - Pengerang - Sungai Rengit
 6. **North West Coast:** KL - Setia Alam - Kapar - Kuala Selangor - Sekinchan - Sungai Besar - Teluk Intan - Sitiawan - Pantai Remis - Taiping
+7. **Western Sarawak:** Sematan - Lundu - Stunggang (assumed; the owner wrote "Senggang") - Bau - Siniawan - Greater Kuching
+8. **Kuching-Miri:** Kuching - Kota Samarahan - Serian - Sri Aman - Betong - Sarikei - Sibu - Selangau - Bintulu - Batu Niah - Miri (no Kapit: too far inland to justify)
+9. **Lawas-KK:** Lawas - Sindumin - Sipitang - Beaufort - Papar - Kota Kinabalu (Beaufort-KK uses the existing Sabah Railway)
+10. **KK-Kudat:** Kota Kinabalu - Tuaran - Kota Belud - Kota Marudu - Kudat
+11. **KK-East Sabah:** Kota Kinabalu - Tamparuli - Kundasang - Ranau - Telupid - Sandakan, with a later branch Telupid - Kinabatangan - Lahad Datu - Kunak - Tawau (branch suggested in chat) and a Kunak - Semporna spur
 
 Include them in the Act 6 network goal and fit earlier stages into suitable acts. Keep real high-speed rail proposals separate. Say whether the data model supports proposed lines.
 
@@ -148,12 +154,57 @@ Part of the main game, centred on each station. Keep only Act 1 needs in Milesto
 - Overload slows service before stopping trains. Lightning, flooded substations, cable theft, outages, backup feeds.
 - Energy bills depend on trains, distance and load. Regenerative braking and depot solar are upgrades.
 - Simple mode proposes upgrades for approval.
+- Owner's rule, 24 December 2026: new lines are electric from the day they open. Assumed by chat: 25 kV AC overhead for railways, 750 V DC for trams. Existing diesel services can be upgraded in stages.
+- Random local power outages, seeded and switchable off. Player responses: hold trains at platforms where possible, switch to a backup feed, send a diesel rescue locomotive, run replacement buses, keep passengers informed, then invest (second feed, battery backup for signals and stations). Each has a cost, delay and effect on trust.
 
 ## A12. Planner's review
 
 ```
 Review DESIGN.md as a sceptical transport planner. Check: origin-destination demand, Singapore cross-border travel including the RTS Link, competition from cars and motorcycles, wider land use, comparison with non-rail alternatives, governance, fare affordability and fairness, and level crossing safety. For each, say what is covered, what is missing, the smallest useful addition and which milestone it belongs in. Don't build anything yet.
 ```
+
+## A13. Station features
+
+Separate upgrades, not one station level. A small halt with shade, a timed bus and good lighting can beat a grand station that is hard to reach.
+
+- Halts: bus stop at the entrance, posted departure sheet, live delay notices, help button, level boarding, secure motorcycle parking.
+- Interchanges: cross-platform transfers, shared signage, coach position boards, adjacent bus station, public passage through the station.
+- Avoid: stairs-only platforms and footbridges, neglected halts, late platform changes, poor shelter, prestige rebuilds.
+- Local needs: surau, toilets, drinking water, fans, covered walks, e-hailing bays, drainage.
+- Access: street-level crossing where safe, lifts that need maintenance and can break, or long ramps. No informal walks across tracks.
+
+## A14. Economy, freight and labour
+
+- External forces (fuel price, exchange rate, interest, recession, boom, supply disruption, trade shifts): forecast warning, both harm and opportunity, player choices, seeded, optional calm mode.
+- Freight starts only after a fictional customer signs. Compare passing loops, night paths and separate freight routes near homes.
+- Migrant and local workers: quota lead times, fair or cheap recruitment, welfare, training, apprenticeships, subcontractor responsibility. Exploitation must not quietly pay off. Give some workers names and goals.
+
+## A15. Cableways (Sabah only)
+
+Owner's addition, 24 December 2026. All game figures are invented until researched.
+
+- A feeder mode for steep places where rail is impractical. Kundasang is the first candidate: compare a cableway from a lower station with rail all the way and with a bus.
+- Trade-offs: short, steep links and little land per pylon, against limited capacity, no freight, stoppages for wind and lightning, specialist maintenance and evacuation plans.
+- Timed transfer and one ticket with the train. Needs access for people with disabilities and space for goods and luggage.
+- Consultation on native land, views and protected areas. Keep clear of Kinabalu Park unless research shows it is allowed.
+
+## A16. Train museum
+
+Owner's idea, 24 December 2026. A museum-like catalogue where the player reads about real trains and orders unique ones.
+
+- Two wings: metre gauge (KTMB and Sabah) and standard gauge (ECRL, ERL, urban rail). All KTMB stock is metre gauge.
+- Real classes are exhibits with sourced history (list in the project doc `claude/ktmb-fleet.md`). Orderable trains are fictional designs or refurbishments inspired by them, with cost, lead time and compatibility (gauge, power, platforms).
+- Check names, liveries and maker branding before using them in the game.
+
+## A17. Procurement and fleet cap
+
+Owner's idea, 24 December 2026. At most **50 unique train types** overall. The number of trainsets is not capped.
+
+- Routes: new build to order, joint order or local assembly, lease, second-hand from other metre gauge railways, refurbish retired stock.
+- Fit checks: 1,000 mm gauge (1,067 mm stock needs new bogies or wheelsets), loading gauge, axle load, platform height, couplers, 25 kV AC, signalling, heat and humidity, spares.
+- Trade-offs: price, lead time, reliability, training. Fictional makers in the game.
+- Fleet size for lines 1-11 only (estimate): about 150 sets for hourly service, about 300 for half-hourly. Assumes real track 1.25 times the straight-line distance, 70 km/h average including stops, 15% turnaround and 15% spares. Excludes existing KTM lines, ECRL, trams and urban S-Bahn services.
+- Group types into families with shared parts; each extra type adds spares and training cost.
 
 ---
 
@@ -224,8 +275,16 @@ Show costs, demand and durations as ranges.
 ## Line notes (routes are in A5)
 
 1. **Cross-Johor:** timed interchange at Kluang. Two stages; Kluang-Mersing may start as a timed bus. Jetty links train and ferry times, including weather disruption, and the Island Connection quest.
-2. **West Coast:** hourly stopping train calls at Pontian, Ayer Baloi, Benut, Rengit, Senggarang, Batu Pahat, Parit Jawa, Muar, Merlimau, Melaka, Port Dickson. Express calls at Pontian, Batu Pahat, Muar, Melaka, Port Dickson. Passing loops where the timetable needs them. Stages: Port Dickson branch, Melaka link from Tampin, JB-Pontian commuter, Pontian-Muar, Muar-Port Dickson. Village stops can start as halts.
+2. **West Coast:** hourly stopping train calls at Skudai, Senai Airport, Kangkar Pulai, Pekan Nanas, Pontian, Ayer Baloi, Benut, Rengit, Senggarang, Batu Pahat, Parit Jawa, Muar, Merlimau, Melaka, Port Dickson. Express calls at Pontian, Batu Pahat, Muar, Melaka, Port Dickson. Passing loops where the timetable needs them. Stages: Port Dickson branch, Melaka link from Tampin, JB-Pontian commuter, Pontian-Muar, Muar-Port Dickson. Village stops can start as halts.
 3. **Northern:** joins the KTM line at Tanah Merah. Gerik-Jeli crosses mountain forest: wildlife crossings and Orang Asli consultation, including the right to refuse or challenge. A timed bus is a valid long-term answer. Score access for small towns as well as money.
-4. **True East Coast:** monsoon about November to March, with floods, washouts, suspensions, replacement transport and emergency supply quests. Compare low embankment, high embankment with culverts, and viaduct. Poor drainage can worsen village flooding. Check peat, mangrove and protected areas.
-5. **Johor X:** compare four direct routes with two through services and a cross-platform change at Kempas Baru, plus a link to JB Sentral. Desaru needs a Johor River crossing or a route via Kota Tinggi, and connects to line 4 at Bandar Penawar. Kukup shares the Pontian section with line 2. Model shared capacity and freight. Test passenger demand at the port.
+4. **True East Coast:** monsoon about November to March, with floods, washouts, suspensions, replacement transport and emergency supply quests. Compare low embankment, high embankment with culverts, and viaduct. Poor drainage can worsen village flooding. Check peat, mangrove and protected areas. South of Kota Tinggi the line runs via Ulu Tiram and joins the Pasir Gudang line at Johor Jaya, not Plentong. These stops are imaginary and their order approximate. AEON Tebrau/IKEA is very close to Johor Jaya: compare two stops with one combined stop plus walkways.
+5. **Johor X:** compare four direct routes with two through services and a cross-platform change at Kempas Baru, plus a link to JB Sentral. Desaru needs a Johor River crossing or a route via Kota Tinggi, and connects to line 4 at Bandar Penawar. Kangkar Pulai-Pekan Nanas-Pontian is shared with line 2; model its capacity. Compare line 2's Senai Airport detour with a direct route or an airport branch. Model shared capacity and freight. Test passenger demand at the port. Proposed urban stops: Gelang Patah, Bukit Indah, Sutera Mall, Johor Jaya, Plentong, Taman Scientex (assumed to be the Pasir Gudang township). Taman Daya, Bandar Seri Alam and Pasir Putih are real planned halts. Station order is approximate. Serve Permas Jaya by feeder bus or a separate eastern JB line. The Pengerang branch is invented: compare it with running all Desaru trains via Pengerang, and verify whether the Belungkor-Changi ferry is operating (sources disagree). Check locations, walking access, stop spacing against freight, and overlap with any BRT or ART proposals.
 6. **North West Coast:** stages KL-Kapar suburban, Taiping-Sitiawan, then close the gap. Expresses once demand justifies them. ECRL transfer at Kapar when its second phase opens. River crossings (especially the Perak), soft ground, coastal flooding. Keep clear of the Kuala Selangor firefly mangroves. Links to the Taiping-Port Weld reopening.
+7. **Western Sarawak:** about 90 km in straight lines between stops (estimated); a real alignment would be longer. Compare following the Sematan-Lundu-Bau-Kuching road with a new alignment, and include a bus option. River crossings, flooding, and native customary rights consultation. Stunggang is very close to Lundu, so compare a halt with a feeder stop. The Kuching terminus and Greater Kuching stops are undecided; show the link to the ART, which stays a separate system.
+8. **Kuching-Miri:** about 635 km in straight lines between stops (estimated); a real alignment would be longer. Suggested stages, each useful alone: Kuching-Serian commuter, Sarikei-Sibu, Bintulu-Miri, then close the gaps, with timed buses meanwhile. Rajang and other river crossings, peat and soft ground, flooding, native customary rights. Compare following the Pan Borneo Highway with a new alignment. Test freight at Bintulu. Kapit connects at Sibu by river or bus; Mukah by bus from Selangau.
+
+Lines 9-11 all call at Kota Kinabalu, the Sabah hub. Straight-line estimates: 9 about 145 km, 10 about 140 km; 11 was about 240 km to Sandakan plus 250 km to Tawau before the added stops, so both are now somewhat longer.
+- The existing Sabah Railway runs Sembulan - Tanjung Aru - Beaufort - Tenom, 15 stations ([Bernama, April 2026](https://bernama.com/en/news.php?id=2549555)). Keep Tenom. Floods have suspended Beaufort-Tenom services ([The Star, September 2025](https://www.thestar.com.my/news/nation/2025/09/15/floods-beaufort-tenom-rail-services-suspended)).
+9. Upgrade the existing Beaufort-KK section first, then extend to Sipitang and Lawas. The Sindumin crossing needs Sarawak-Sabah immigration checks and two state governments. Brunei separates Lawas from Miri, so line 8 does not connect.
+10. Could through-run with line 9 at KK. Kudat end may suit a timed bus at first.
+11. Hardest: mountains near Kinabalu, protected areas, landslides, Orang Asal (native) land rights. Compare routes and a bus option. Test freight to Sandakan and Tawau ports. Kundasang is high in the hills (about 1,500 m, unverified): test whether rail can climb to it at all, against a lower alignment with a feeder bus or cableway. Kinabatangan: wildlife corridors and river flooding. Semporna: compare the spur with a timed bus from Kunak. Tamparuli could be an early commuter stage from KK.
