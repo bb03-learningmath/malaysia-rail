@@ -114,8 +114,12 @@ for s in stations.values():
     s["pop1"] = s["pop3"] = s["pop8"] = 0; s["state"] = s["district"] = None
     for g, w, n, c, di, si, part in grids:
         i, j = int((n - s["lat"]) / c), int((s["lon"] - w) / c)
-        if not (0 <= i < g.shape[0] and 0 <= j < g.shape[1]) or not si[i, j]: continue
-        s["state"] = D[part]["states"][si[i, j] - 1]; s["district"] = D[part]["districts"][di[i, j] - 1][1] if di[i, j] else None
+        if not (0 <= i < g.shape[0] and 0 <= j < g.shape[1]): continue
+        # A station on the coast can fall just outside the land outline: take the nearest land.
+        land = [(math.hypot(y - i, x - j), y, x) for y in range(max(0, i - 4), min(g.shape[0], i + 5)) for x in range(max(0, j - 4), min(g.shape[1], j + 5)) if si[y, x]]
+        if not land: continue
+        _, y, x = min(land)
+        s["state"] = D[part]["states"][si[y, x] - 1]; s["district"] = D[part]["districts"][di[y, x] - 1][1] if di[y, x] else None
         k = 18; a, b = max(0, i - k), max(0, j - k); q = g[a:i + k + 1, b:j + k + 1]
         yy, xx = np.mgrid[a:a + q.shape[0], b:b + q.shape[1]]
         d = np.hypot((xx + .5) * c + w - s["lon"], n - (yy + .5) * c - s["lat"]) * 111

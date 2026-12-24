@@ -344,7 +344,7 @@ $('#inspect').addEventListener('click', (e) => {
 });
 
 // ---- dialogs. The calendar waits while one is open. ----
-function dialog(html: string): HTMLDialogElement { const d = $<HTMLDialogElement>('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); d.onclick = (e) => { if ((e.target as HTMLElement).dataset.a === 'x') d.close(); }; return d; }
+function dialog(html: string): HTMLDialogElement { const d = $<HTMLDialogElement>('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; d.onclick = (e) => { if ((e.target as HTMLElement).dataset.a === 'x') d.close(); }; return d; }
 const langButtons = () => `<div class="row" role="group" aria-label="${t('menu.lang')}">${([['en', 'English'], ['ms', 'Bahasa Melayu']] as [Lang, string][]).map(([l, n]) => `<button data-lang="${l}" lang="${l}" aria-pressed="${l === getLang()}">${n}</button>`).join('')}</div>`;
 function onLang(d: HTMLElement, again: () => void) { d.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang as Lang); localStorage.setItem(LANG, b.dataset.lang!); document.documentElement.lang = getLang(); frame(); render(); again(); $(`#dlg [data-lang=${b.dataset.lang}]`).focus(); })); }
 function intro() {

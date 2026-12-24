@@ -175,7 +175,7 @@ export const stockOptions = (cur: StockId, freight: boolean) => (Object.keys(STO
 function serviceView(v: View, s: ServiceSpec, err: string) {
   const g = v.game, m = g.state.regions[s.region].reports.at(-1)?.byService[s.id], fr = STOCK[s.stock].freight, f = g.forecast(s.region), d = f.demand.services[s.id], c = f.shape[s.id], fare = g.fare(s), on = s.status === 'running';
   const live = v.live?.filter((x) => x.service === s.id);
-  return `<h2>${esc(serviceName(g, s))}</h2>${s.hasNote ? `<p>${t(K('note.' + s.id))}</p>` : ''}
+  return `<h2>${esc(serviceName(g, s))}</h2>${s.hasNote && s.src.trips !== 'invented' && s.src.status !== 'invented' ? `<p>${t(K('note.' + s.id))}</p>` : ''}
     <table>${row(t('d.status'), t(on ? 'd.running' : 'd.pausedState'), s.src.status)}${row(t('d.distance'), t('u.km', { n: Math.round(g.graph.routeVia(s.stops, wayOf(s.stock))?.km ?? 0) }))}${row(t('d.stops'), String(s.stops.length), s.src.stops)}
     ${c ? row(t('d.time'), dur(c.tripMin), 'estimated') + (c.heldMin >= 1 ? row(t('d.held'), dur(c.heldMin), 'estimated') : '') + row(t('d.sets'), String(c.sets), 'estimated') : ''}
     ${!fr && d && on ? row(t('d.ridersNow'), riders(now(v, s)), 'estimated') + row(t('d.ridersGoal'), riders(d.riders), 'estimated') + row(t('d.busiest'), t('d.ofCap', { n: int(d.peakLoad), cap: STOCK[s.stock].capacity }), 'estimated') : ''}

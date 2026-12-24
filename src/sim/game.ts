@@ -104,7 +104,7 @@ export class Game {
   nearStation(e: Edge) { return this.graph.stationAtNode.get(e.a) ?? this.graph.stationAtNode.get(e.b); }
   /** Has a station at either end that has been drained. */
   drained(e: Edge) { return [e.a, e.b].some((n) => { const s = this.graph.stationAtNode.get(n); return !!s && !!this.state.fit[s]?.drainage; }); }
-  load(state: GameState) { this.state = state; this.ownMemo.clear(); this.catchMemo.clear(); this.memo.clear(); this.today.clear(); this.cutMemo = null; this.graph = new RailGraph(applyChanges(this.net, state.changes)); for (const r of REGIONS) this.staff(r); }
+  load(state: GameState) { this.state = state; this.ownMemo.clear(); this.catchMemo.clear(); this.memo.clear(); this.today.clear(); this.cutMemo = null; this.graph = new RailGraph(applyChanges(this.net, state.changes)); /* Only a new game gets its first trains here: loading a save must not change it. */ if (state.day === 0) for (const r of REGIONS) this.staff(r); }
   /** The map has changed: a halt or a passing loop has opened. */
   remap() { this.graph = new RailGraph(applyChanges(this.net, this.state.changes)); this.ownMemo.clear(); this.catchMemo.clear(); this.bump(); }
   /** Something that affects ridership or the timetable has changed. */
@@ -284,7 +284,8 @@ export class Game {
       if (this.has('haltHosts')) for (const s of this.graph.stations.values()) if (s.kind === 'halt' && st.stationCondition[s.id]) { const c = st.stationCondition[s.id]; c.known = Math.round(c.now); c.seen = st.day; }
     }
     st.day++; st.minute = CALENDAR.dayStart; this.today.clear();
-    if (dayOfMonth(st.day) === 1) for (const [id, c] of Object.entries(st.edgeCondition)) st.planned[id] = c.track.now;
+    // Slower track means longer trips, so a service can need another train although nobody changed it.
+    if (dayOfMonth(st.day) === 1) { for (const [id, c] of Object.entries(st.edgeCondition)) st.planned[id] = c.track.now; for (const r of REGIONS) this.staff(r); }
     morning(this);
     const fresh = st.alerts.slice(last ? st.alerts.indexOf(last) + 1 : 0);
     if (st.alerts.length > 200) st.alerts.splice(0, st.alerts.length - 200);
@@ -424,8 +425,9 @@ export class Game {
       const mine = this.trainsOf(s.id).sort((a, b) => +(a.tenure === 'owned') - +(b.tenure === 'owned')), need = f.shape[s.id]?.sets ?? 0;
       for (const t of mine) if (t.type !== s.stock) { t.service = null; if (t.status !== 'workshop') t.status = 'spare'; }
       const fit = mine.filter((t) => t.type === s.stock);
-      while (fit.length > need) { const i = Math.max(0, fit.findIndex((t) => t.status !== 'workshop')), t = fit.splice(i, 1)[0]; t.service = null; if (t.status !== 'workshop') t.status = 'spare'; }
-      for (const t of fit) t.cars = s.cars ?? STOCK[t.type].cars;
+      // A train in the workshop keeps its place, and the spare that stands in for it is not one too many.
+      const on = fit.filter((t) => t.status !== 'workshop'); while (on.length > need) { const t = on.shift()!; t.service = null; t.status = 'spare'; }
+      for (const t of fit) if (t.service) t.cars = s.cars ?? STOCK[t.type].cars;
     }
     for (const s of this.services(r)) {
       let have = this.trainsOf(s.id).length; const need = f.shape[s.id]?.sets ?? 0;
@@ -440,7 +442,7 @@ export class Game {
 
   validate(s: ServiceSpec, fare?: Pick<FareTable, 'base' | 'perKm'>): Result {
     if (s.stops.length < 2) return no('twoStops');
-    if (s.cars && (s.cars < CARS.min || s.cars > CARS.max || !Number.isInteger(s.cars))) return no('cars', { min: CARS.min, max: CARS.max });
+    if (s.cars !== null && (s.cars < CARS.min || s.cars > CARS.max || !Number.isInteger(s.cars))) return no('cars', { min: CARS.min, max: CARS.max });
     if (new Set(s.stops).size !== s.stops.length) return no('repeatStop');
     if (!Number.isInteger(s.tripsPerDay) || s.tripsPerDay < 1 || s.tripsPerDay > TIMETABLE.sampleTripsMax) return no('trips', { max: TIMETABLE.sampleTripsMax });
     if (!(s.firstDep >= CALENDAR.dayStart && s.lastDep < 24 * 60 && s.firstDep <= s.lastDep)) return no('times');

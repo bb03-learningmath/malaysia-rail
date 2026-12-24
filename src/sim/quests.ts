@@ -35,7 +35,7 @@ export const FINDERS: Record<string, (g: Game) => Ctx | null> = {
 /** What a choice or an ending can change. */
 export const EFFECTS: Record<string, (g: Game, e: Effect, r: QuestRun) => void> = {
   pay: (g, e, r) => g.pay('peninsula', 'quests', 'q.' + r.id, e.n!),
-  monthly: (g, e, r) => { g.state.standing.push({ id: `s${g.state.nextId++}`, region: 'peninsula', perMonth: e.n!, name: { key: `q.${r.id}.pay.${e.name}` }, quest: r.id, flag: e.name! }); g.state.quests.flags[e.name!] = 1; },
+  monthly: (g, e, r) => { g.state.standing.push({ id: `s${g.state.nextId++}`, region: 'peninsula', perMonth: e.n!, name: { key: `q.${r.id}.pay.${e.name}.${e.n}` }, quest: r.id, flag: e.name! }); g.state.quests.flags[e.name!] = 1; },
   stopMonthly: (g, e) => { g.state.standing = g.state.standing.filter((s) => s.flag !== e.name); g.state.quests.flags[e.name!] = 0; },
   flag: (g, e) => { g.state.quests.flags[e.name!] = e.n!; },
   until: (g, e) => { g.state.quests.flags[e.name!] = g.state.day + e.n!; },

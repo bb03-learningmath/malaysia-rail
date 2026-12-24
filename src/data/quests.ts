@@ -199,7 +199,7 @@ export function questTexts(lang: 'en' | 'ms'): Record<string, string> {
     for (const k of ['title', 'people', 'cause', 'offer'] as const) out[`q.${q.id}.${k}`] = q[k][lang];
     for (const [id, s] of Object.entries(q.stages)) {
       if ('text' in s) out[`q.${q.id}.${id}`] = s.text[lang];
-      if (s.type === 'choice') for (const c of s.choices) { for (const k of ['label', 'cost', 'result'] as const) out[`q.${q.id}.${id}.${c.id}.${k}`] = c[k][lang]; for (const e of c.effects) if (e.text) out[`q.${q.id}.pay.${e.name}`] = e.text[lang]; }
+      if (s.type === 'choice') for (const c of s.choices) { for (const k of ['label', 'cost', 'result'] as const) out[`q.${q.id}.${id}.${c.id}.${k}`] = c[k][lang]; for (const e of c.effects) if (e.text) { out[`q.${q.id}.pay.${e.name}.${e.n}`] = e.text[lang]; out[`q.${q.id}.pay.${e.name}`] = e.text[lang]; /* the second key is for older saves */ } }
     }
   }
   return out;

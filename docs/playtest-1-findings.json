@@ -1,0 +1,1483 @@
+[
+ {
+  "id": "F01",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Sh2 (Pasir Gudang) still shows the 'Paused from 1 January 2027' text while Status is Running",
+  "evidence": "'Paused from 1 January 2027 after carrying no more than six passengers a day on average.' shown with 'Status | Running'; persists for months or years.",
+  "repro": "new game; edit sh2 trips=6 first=05:20 last=22:00 status=running; look sh2",
+  "by": [
+   "act1-fast",
+   "fare-extremes",
+   "hard-mode",
+   "hard-reckless",
+   "free-megabuild",
+   "feeder-buses",
+   "story-yes",
+   "timetables",
+   "long-game"
+  ]
+ },
+ {
+  "id": "F02",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Month-close alert appears three times with no region named",
+  "evidence": "'31 Jan 2027 [info] The accounts for January 2027 are closed.' three times each month. skills notes they are one per region (Peninsula, Sabah, Sarawak); look alerts names the region but day output does not.",
+  "repro": "new game; day 31; read the three lines",
+  "by": [
+   "loan-abuse",
+   "free-megabuild",
+   "city-routes",
+   "story-yes",
+   "sabah",
+   "rule-breaker",
+   "skills"
+  ]
+ },
+ {
+  "id": "F03",
+  "kind": "clarity",
+  "severity": "high",
+  "title": "Sabah and Sarawak views show the Peninsula story, goal, requests and events",
+  "evidence": "In Sabah: 'look story' reads 'The Pasir Gudang line carried about six people a day', header '[Pasir Gudang line 0 of 500 riders]', request 'Third Time This Year' points to e160 'East Coast Line'; log shows Pasir Gudang broken rail, Singapore link, Pahang roads, and Peninsula trains T28/T60/T1 breaking down. Sarawak shows the same Act 1 goal and Sabah events without region tags. Browser (Malay): Sabah view keeps 'Babak 1: Enam Penumpang' and '0 / 500 penumpang'.",
+  "repro": "new 28 normal; region sabah; look story; day 150; look story",
+  "by": [
+   "sabah",
+   "sarawak",
+   "browser-malay"
+  ]
+ },
+ {
+  "id": "F04",
+  "kind": "bug",
+  "severity": "high",
+  "title": "Alerts name trains T63 and T64 although the Peninsula fleet list ends at T62",
+  "evidence": "Fleet '62 trains', last T62. Alerts 'Train T63 broke down and no spare is free' (21 Jan 2027), '7 Aug 2027 · Sabah: Train T63 broke down', 'Train T64 broke down' (25 Nov 2027). May be related to F03: sabah reports Sabah trains are T63-T65.",
+  "repro": "new 11 normal; day 30; look trains; day 180",
+  "by": [
+   "first-timer"
+  ]
+ },
+ {
+  "id": "F05",
+  "kind": "bug",
+  "severity": "high",
+  "title": "'look plan' (and 'look buses') with a non-station or missing id throws a TypeError instead of an error message (reporters unsure whether game or rig)",
+  "evidence": "'THE GAME CRASHED: TypeError: Cannot read properties of undefined (reading 'region') at stationFacts (play.mjs:11696)' for h-daya, p65, kv1, cross, zzz, kuching, miri, no argument, and 'look buses kempas'; repeats in later 'problems' output. Valid station ids work; 'look zzz' answers \"Nothing called 'zzz'\". Several reporters believe it is the test tool; stack is in the rig's play.mjs.",
+  "repro": "new game; look plan zzz",
+  "by": [
+   "first-timer",
+   "act1-cheap",
+   "money-max",
+   "sandbox-lines",
+   "free-megabuild",
+   "projects-hostile",
+   "projects-kind",
+   "sarawak",
+   "story-no",
+   "numbers-auditor"
+  ]
+ },
+ {
+  "id": "F06",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Unknown stock type in 'new' crashes instead of refusing",
+  "evidence": "'TypeError: Cannot read properties of undefined (reading electric) at wayOf (play.mjs:397) at Game.validate (play.mjs:8630)'. Reporter says it may be the rig.",
+  "repro": "new stock=zzz stops=s186,s187 trips=8",
+  "by": [
+   "rule-breaker"
+  ]
+ },
+ {
+  "id": "F07",
+  "kind": "bug",
+  "severity": "low",
+  "title": "'do propose' with no such button on screen crashes",
+  "evidence": "'crash: command \"do propose\": TypeError: Cannot read properties of undefined (reading 'region') at propose (play.mjs:3438)'. Possibly harness.",
+  "repro": "new game; region peninsula; look kv1; do propose",
+  "by": [
+   "loan-abuse"
+  ]
+ },
+ {
+  "id": "F08",
+  "kind": "balance",
+  "severity": "high",
+  "title": "Pasir Gudang line stays far below the 500-rider goal with no visible lever",
+  "evidence": "Riders 69-105 a day over 1-6 years (e.g. 86 once settled; 74 in 2032); 'Months at the goal in a row: 0 of 3'; half goal (250) open. Halt and feeder bus do not visibly close the gap (72 with feeder bus, Feb 2029). 'Riders a day once settled' flat at 70-71 in hard mode.",
+  "repro": "new game; do the Act 1 service steps; day 365; look sh2; look story",
+  "by": [
+   "first-timer",
+   "act1-fast",
+   "act1-cheap",
+   "hard-mode",
+   "long-game"
+  ]
+ },
+ {
+  "id": "F09",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Pasir Gudang line loses heavily; fares cannot cover train costs at any setting",
+  "evidence": "Loses RM230,838-RM243,337 a month; fares RM18,001 vs train costs RM257,131. base=20 perkm=1: fares RM82,542, loss RM209,405, riders settle at 4; best 141 riders at RM0. With 6 trips: fares RM13,017, costs RM264,697; support RM10,000.",
+  "repro": "new 15 normal; edit sh2 status=running trips=8 base=20 perkm=1; day 80; look sh2; look money",
+  "by": [
+   "first-timer",
+   "fare-extremes",
+   "story-yes"
+  ]
+ },
+ {
+  "id": "F10",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Changing sh2 trips multiplies train cost with no preview",
+  "evidence": "Train costs last month RM40,499 then RM261,682 after trips 2 to 6; riders 27 to 75; loss to RM241,108. Save message only says 'A new timetable costs RM25,000'.",
+  "repro": "look sh2; edit sh2 trips=6; wait a month; look sh2",
+  "by": [
+   "long-game"
+  ]
+ },
+ {
+  "id": "F11",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "'Public support' per-trip loss figure is wrong (looks per rider, or matches neither)",
+  "evidence": "sh2 8 trips: RM300,671 'about RM101.10 for each trip' (about 480 trips would give RM626). kv3 RM4.68m 'RM6.21' equals per rider (per trip about RM2,500). Coach own116 RM228,562 'RM4,233' vs about RM159 per trip; sh2 'RM1,350', and 'RM261.94' matching neither. sh2 monthly loss RM227,998 also differs from last month result -RM236,967.",
+  "repro": "look kv3 (Public support); look sh2 after month end",
+  "by": [
+   "act1-fast",
+   "sandbox-lines",
+   "numbers-auditor"
+  ]
+ },
+ {
+  "id": "F12",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Public support button does not say who pays",
+  "evidence": "'[Agree on RM18,000 a month => do support|sh2]'; only afterwards money shows income 'Public support for services +RM18,000'.",
+  "repro": "do support|sh2; look money",
+  "by": [
+   "act1-fast"
+  ]
+ },
+ {
+  "id": "F13",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Bus costs are charged in January 2027 before any bus route exists",
+  "evidence": "January accounts 'Buses, less their fares' -RM69,724 (first-timer) and -RM232,778 (act1-cheap) while 'No bus routes yet'; first bus created 25 Feb. '24 drivers, 0 needed' shown.",
+  "repro": "new 13 normal; look buses s187; day 35; look money",
+  "by": [
+   "act1-cheap",
+   "first-timer"
+  ]
+ },
+ {
+  "id": "F14",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Breakdowns with no spare train recur for most of the game",
+  "evidence": "'63 at work, 0 spare'; about 12 'no spare is free' alerts in 18 months; hard mode about 35 through Oct 2028. Editing sh2 appears to take the only spare (61 at work, 1 spare, then none). Condition 66-77, called 'bad luck'. No visible way to add spares except leasing.",
+  "repro": "new 17 hard; look trains; edit sh2 trips=6 first=05:20 last=22:00 status=running; day 30; day 365; read alerts",
+  "by": [
+   "act1-fast",
+   "hard-mode"
+  ]
+ },
+ {
+  "id": "F15",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Lapsed or declined requests are filed as 'Finished' or 'Turned down' inconsistently, without saying they expired",
+  "evidence": "Unanswered 'Water at Kampung Seri Lembah' listed Finished (first-timer) and Turned down (hard-mode, neglect); unanswered 'The Last One Who Knows' listed Finished; declined request shows as 'Finished' while newest and moves to 'Turned down' when another is declined. No outcome or expiry alert.",
+  "repro": "seed 31 normal; do decline|third then do decline|night; look story after each. Unanswered: new game; day 30; day 90; look story",
+  "by": [
+   "first-timer",
+   "act1-cheap",
+   "hard-mode",
+   "projects-hostile",
+   "neglect",
+   "story-no"
+  ]
+ },
+ {
+  "id": "F16",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Request offer countdown does not match when it is closed",
+  "evidence": "6 Feb 2027 'The offer ends in 36 days' for Third Time This Year; listed Turned down 8 May 2027, about 91 days later, with no action.",
+  "repro": "new 27 normal; upkeep low; day 40; look story; day 130; look story",
+  "by": [
+   "neglect"
+  ]
+ },
+ {
+  "id": "F17",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Declining requests, even critical ones, has no visible consequence or follow-up",
+  "evidence": "Declined clinic request ('medicine for four days') and culvert request ('Something else is wrong'): no alert, story or line change over a year.",
+  "repro": "seed 31 normal; do decline|flood; do decline|third; read look story and look alerts for a year",
+  "by": [
+   "story-no"
+  ]
+ },
+ {
+  "id": "F18",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Night Shift promise is labelled 'factory vans' after choosing another option",
+  "evidence": "Chose 'Late bus only RM21,000' or 'Late train and a timed bus RM58,000'; promise list shows 'Night Shift: factory vans RM21,000/RM58,000 a month'.",
+  "repro": "new 30 normal; run sh2; wait for Night Shift; do accept|night; do choose|night|train; look story",
+  "by": [
+   "hard-mode",
+   "story-yes"
+  ]
+ },
+ {
+  "id": "F19",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Night Shift promise keeps being charged after the story ends",
+  "evidence": "'11 Jun 2027 Night Shift: it ended well.' Promise still listed 12 and 15 Jun; May accounts 'Requests and promises -RM59,145'.",
+  "repro": "As F18, continue to 11 Jun 2027; look story; look money",
+  "by": [
+   "story-yes"
+  ]
+ },
+ {
+  "id": "F20",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Stated durations and countdowns run well past the calendar (station works and halt build)",
+  "evidence": "Halt build quoted 129 days, took about 187 (94 days left after 60 days). Kempas works: moto 33 quoted/about 54 actual, shelter 40/63, gate 96/111, bus bay 70/110. Works started later matched estimates.",
+  "repro": "new 25 normal; take bid:2 on a halt and compare look projects countdown with date. new 23 free; do upgrade|s186|moto|0|night on day 1; compare finish date",
+  "by": [
+   "projects-kind",
+   "station-works"
+  ]
+ },
+ {
+  "id": "F21",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Halt takes about 27 months to open against a stated 15 to 18",
+  "evidence": "Study 1 Jan 2027; 'Taman Daya is ready' 4 Apr 2029; Act 1 stays unfinished.",
+  "repro": "new game; do propose|halt|h-daya; answer offers; day 800",
+  "by": [
+   "first-timer"
+  ]
+ },
+ {
+  "id": "F22",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Halt step and option labels are confusing",
+  "evidence": "'Step 2 of 9: talks with residents' while history says 'Study finished: the site works'. 'Drive piles: 14% more, 12 days' and 'Drain it and wait: 3% more, 70 days' do not say more of what.",
+  "repro": "new game; do propose|halt|h-daya; day 60; look projects",
+  "by": [
+   "first-timer"
+  ]
+ },
+ {
+  "id": "F23",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Builder step says three offers but lists two",
+  "evidence": "'Three builders have made offers. Choose one.' followed by only bid:0 (Tukang Lembah RM6.07m) and bid:1 (Kelah Merah RM6.25m).",
+  "repro": "new 12 normal; edit sh2 trips=8 status=running; do propose|halt|h-daya; advance to Step 7 (about 2 Feb 2028); look projects",
+  "by": [
+   "act1-fast"
+  ]
+ },
+ {
+  "id": "F24",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Builder bids fall outside the stated building-cost range",
+  "evidence": "Halt range RM6.70m-RM9.06m incl. RM1.38m promises; bid RM8.27m plus promises 9.65m, spent RM9.90m then RM9.94m with no explanation. JB bus: bid RM29.4m below range RM29.5m-38.7m.",
+  "repro": "new 25 normal; halt with offers; read look projects before and after bid:2",
+  "by": [
+   "projects-kind",
+   "city-routes"
+  ]
+ },
+ {
+  "id": "F25",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Paying for the better builder gives no visible benefit",
+  "evidence": "Payung Senja RM8.27m (129 days, 93% on time) took about 187 days, longer than the cheapest bid's quoted 144; no delivery penalty or bonus shown.",
+  "repro": "Compare bid text with completion date",
+  "by": [
+   "projects-kind"
+  ]
+ },
+ {
+  "id": "F26",
+  "kind": "bug",
+  "severity": "high",
+  "title": "Land approved although the stated blocker was never cleared",
+  "evidence": "'Families on railway land have no fair offer yet, so land approval is slow.' No offer made, groups still against; '10 Nov 2027 Land approved.'",
+  "repro": "seed 31 normal; do propose|halt|h-daya; make no offers; at 23 Aug 2027 look projects; advance 80 days",
+  "by": [
+   "story-no"
+  ]
+ },
+ {
+  "id": "F27",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "'Skip the talks' saves no visible time",
+  "evidence": "'Saves up to 40 days', but study still ran 45 days (1 Jan to 14 Feb); objection chance rose 40% to 90%.",
+  "repro": "new 24 normal; do propose|halt|h-daya; do skipTalks|p65; look projects; day 20; look projects",
+  "by": [
+   "projects-hostile"
+  ]
+ },
+ {
+  "id": "F28",
+  "kind": "clarity",
+  "severity": "high",
+  "title": "Residents' worries never revealed after skipping talks; trust cost not shown; town hall does not help",
+  "evidence": "'Main worry | not known yet' for all groups even after a court case; 'Everyone trusts you less' but no trust figure anywhere; objections about 90% and RM20,000 town hall did not lower it.",
+  "repro": "do propose|halt|h-daya; do skipTalks|p65; do offer|p65|townHall around day 115; look projects",
+  "by": [
+   "projects-hostile",
+   "act1-cheap"
+  ]
+ },
+ {
+  "id": "F29",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Skip-talks option disappears without warning",
+  "evidence": "Listed at steps 1 and 2, gone at step 3.",
+  "repro": "do propose|halt|h-daya; day 14; look projects; day 25; look projects",
+  "by": [
+   "projects-kind"
+  ]
+ },
+ {
+  "id": "F30",
+  "kind": "clarity",
+  "severity": "high",
+  "title": "Halt court stage has no timer and only two costly choices",
+  "evidence": "'Step 4 of 9: public display and objections' with no days left, unchanged about 95 days; 'Settle out of court: RM600,000' or 'Fight the case: 120 days, and trust falls' (amount unstated).",
+  "repro": "do propose|halt|h-daya; do skipTalks|p65; day 150; look projects",
+  "by": [
+   "projects-hostile"
+  ]
+ },
+ {
+  "id": "F31",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Making no offers on a halt leads to a court case costing RM600k",
+  "evidence": "Bandar Baru Seri Alam: all worries known, objections about 30%, then 24 Aug 2027 'A group has gone to court'; court let it proceed 21 Dec 2027.",
+  "repro": "Start halt study at Bandar Baru Seri Alam; make no offer; day 120; look projects",
+  "by": [
+   "act1-cheap"
+  ]
+ },
+ {
+  "id": "F32",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Care offers lower objections sharply at a visible cost (works)",
+  "evidence": "Objections about 40% to about 0% after four offers; costs about RM1.4m plus RM1.38m promises.",
+  "repro": "do propose|halt|h-daya; do offer|p65|townHall, parking, flooding, compensation",
+  "by": [
+   "projects-kind"
+  ]
+ },
+ {
+  "id": "F33",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Build offers wait with no deadline or reminder",
+  "evidence": "JB moto sat at 'Step 2 of 3: offers from builders' 2 Mar to 9 Aug 2027; nothing flagged it (Alerts not checked).",
+  "repro": "do upgrade|s134|moto|0|night; advance without answering",
+  "by": [
+   "station-works"
+  ]
+ },
+ {
+  "id": "F34",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Rail project stages show no expected date",
+  "evidence": "'review by the transport regulator and ministry' from 19 Oct 2027 to end of run with no days left.",
+  "repro": "new 19 sandbox; do line|cross|new|0|1; day 90; look lines",
+  "by": [
+   "sandbox-lines"
+  ]
+ },
+ {
+  "id": "F35",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Proposed railway cost is not shown as committed or when charged",
+  "evidence": "RM208m share shown; cash RM114m (21 Jun) to RM118m (19 Oct 2027), no commitment line.",
+  "repro": "do line|cross|new|0|1; look money and look lines over months",
+  "by": [
+   "sandbox-lines"
+  ]
+ },
+ {
+  "id": "F36",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Line cost ranges and option-table totals disagree",
+  "evidence": "'RM981m to RM1287m' before reserving, 'RM903m to RM1184m' after; table says 'RM299m, RM1506m end to end', above the range.",
+  "repro": "look lines before and after do reserve|cross|new; day 127",
+  "by": [
+   "sandbox-lines"
+  ]
+ },
+ {
+  "id": "F37",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "No way shown to answer residents' worries on new lines",
+  "evidence": "'Residents near Kluang - Batu Pahat have told you their worries. You have offered nothing yet.' Lines screen has no option.",
+  "repro": "Propose a line; day 60; look alerts",
+  "by": [
+   "sandbox-lines"
+  ]
+ },
+ {
+  "id": "F38",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "'Through built-up land' shows values far above 100%",
+  "evidence": "590% (Kluang-Batu Pahat), 460% (Kempas Baru-Pontian), 1030% (Seremban-Port Dickson).",
+  "repro": "seed 31 normal; look lines sh",
+  "by": [
+   "story-no"
+  ]
+ },
+ {
+  "id": "F39",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Level 4 message is skipped",
+  "evidence": "'30 Apr 2027 You reached level 3.' then '4 May 2027 You reached level 5.'",
+  "repro": "new 19 sandbox; day 127; read log",
+  "by": [
+   "sandbox-lines"
+  ]
+ },
+ {
+  "id": "F40",
+  "kind": "balance",
+  "severity": "high",
+  "title": "New coach line defaults to 24 trips each way for about 45 riders and loses about RM228k a month",
+  "evidence": "own116: 7 trains needed, riders 21 now / 45 settled, 'Busiest train 2 of 44', train costs RM229,006, fares RM444; no warning the default is far above demand.",
+  "repro": "new 19 sandbox; do study|mersing; day 127; do coach|mersing|0; do coach|mersing|1; do lineRun|mersing|coach; day 20; look own116",
+  "by": [
+   "sandbox-lines"
+  ]
+ },
+ {
+  "id": "F41",
+  "kind": "bug",
+  "severity": "high",
+  "title": "Overlapping trips on single track are accepted with no warning; waiting exceeds journey time (up to 17 h)",
+  "evidence": "sh2 38 min becomes 7 h 1 min (waiting 13 h 28 min) at 40 added trips, and 17 h 20 min at 90; own65 17 h 46 min, waiting 34 h 37 min, 202 trains needed. 'problems' shows none.",
+  "repro": "new 34 normal; new stock=shuttleDmu stops=s186,s187 trips=40 base=1.5 perkm=0.11; edit own65 trips=90 first=06:00 last=22:00; look own65; look sh2",
+  "by": [
+   "timetables",
+   "free-megabuild"
+  ]
+ },
+ {
+  "id": "F42",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Timetables needing far more trains than spare are accepted and auto-leased with no warning or cost preview",
+  "evidence": "trips=40: 'Trains needed 29' with 0 spare; costs RM343,470 then RM6.35m, loss RM6.26m, breakdown cancellations. 40-trip shuttle took fleet from 62 to 114 (52 leased).",
+  "repro": "edit sh2 trips=40 base=5 perkm=0.3; day 150; look sh2; look money",
+  "by": [
+   "fare-extremes",
+   "free-megabuild"
+  ]
+ },
+ {
+  "id": "F43",
+  "kind": "bug",
+  "severity": "high",
+  "title": "Lease and stabling charges keep rising with 0 trains leased",
+  "evidence": "After deleting own65: '62 trains, 0 of them leased', yet 'Train leases and stabling' -RM5.17m, -RM8.99m, -RM10.1m (was -RM905,263 with 218 leased).",
+  "repro": "After F41: delete own65; look trains; look money; day 20; look money; day 23; look money",
+  "by": [
+   "timetables"
+  ]
+ },
+ {
+  "id": "F44",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Frequency has no effect on ridership for the short shuttle",
+  "evidence": "'Riders a day now 64' at 12, 40 and 90 trips; Pasir Gudang total about 70-74.",
+  "repro": "new shuttle s186,s187; edit trips=12/40/90; look own65; look sh2",
+  "by": [
+   "timetables"
+  ]
+ },
+ {
+  "id": "F45",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "'Trains needed' is too low for the timetable shown",
+  "evidence": "sb1: 2 trips each way, journey 2 h 23, 07:45-13:40, 'Trains needed 1' (4th run would start about 14:54). ex3: 6 trips x 3 h 45 = 2,700 train-min vs 3 trains x 870 = 2,610; same at 8 trips with 4.",
+  "repro": "region sabah; look sb1. look ex3; edit ex3 trips=8; look ex3",
+  "by": [
+   "numbers-auditor"
+  ]
+ },
+ {
+  "id": "F46",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Carriages=0 accepted (edit) and silently becomes 4 on a new service",
+  "evidence": "'edit sh2 cars=0' OK and shows cars=0, though cars=30/50 refused 'Trains can have 2 to 12 carriages.'; new ... cars=0 OK, shows cars=4.",
+  "repro": "edit sh2 cars=0; look sh2; new stock=shuttleDmu stops=s186,s187 trips=2 base=1 cars=0",
+  "by": [
+   "rule-breaker",
+   "timetables"
+  ]
+ },
+ {
+  "id": "F47",
+  "kind": "bug",
+  "severity": "high",
+  "title": "Invalid status value silently resumes a paused service",
+  "evidence": "'edit sh2 status=flying' returns OK and Status goes from Paused to Running.",
+  "repro": "edit sh2 status=paused; edit sh2 status=flying; look sh2",
+  "by": [
+   "rule-breaker"
+  ]
+ },
+ {
+  "id": "F48",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Absurd city-route stop counts accepted",
+  "evidence": "stops=-5 gives 'OK (id b65)', stops=5000 gives 'OK (id b66)'; no refusal or clamp message.",
+  "repro": "city s186 mode=bus stops=-5 trips=40 ring=on; city s186 mode=bus stops=5000 trips=40; look buses s186",
+  "by": [
+   "rule-breaker"
+  ]
+ },
+ {
+  "id": "F49",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Passenger service accepts a freight locomotive with no warning",
+  "evidence": "'edit sh2 stock=freightLoco' OK, journey 44 min, no problem flagged.",
+  "repro": "edit sh2 stock=freightLoco; look sh2",
+  "by": [
+   "timetables"
+  ]
+ },
+ {
+  "id": "F50",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Invalid stop ids give misleading refusals",
+  "evidence": "s999: 'All stops must be in the same region.' stops=kuching,miri: 'A service needs at least two stops.'",
+  "repro": "new stock=shuttleDmu stops=s186,s999 trips=4",
+  "by": [
+   "timetables",
+   "sarawak"
+  ]
+ },
+ {
+  "id": "F51",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "'This service no longer exists' is used for unrelated bad inputs",
+  "evidence": "Returned for 'work sh2 type=inspect', 'work e2 type=inspect', 'busedit sh2 trips=-1', 'do nosuchbutton', 'do route|s186|s187'.",
+  "repro": "work sh2 type=inspect; work e2 type=inspect",
+  "by": [
+   "rule-breaker",
+   "story-yes"
+  ]
+ },
+ {
+  "id": "F52",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Fare refusal message omits the minimum",
+  "evidence": "'The boarding fare can be up to RM20 and the fare a km up to RM1.' for negative values.",
+  "repro": "edit sh2 base=-5 perkm=0.3",
+  "by": [
+   "fare-extremes"
+  ]
+ },
+ {
+  "id": "F53",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Timetable-change charge is unclear and may include refused saves",
+  "evidence": "Screen says RM25,000; 'Timetable changes -RM275,000' after one restore, one new service and refused attempts; each later save added RM25,000.",
+  "repro": "edit sh2 ...; new shuttle; a few refused edits; look money",
+  "by": [
+   "timetables"
+  ]
+ },
+ {
+  "id": "F54",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Diesel and supply price fixes are booked under 'Timetable changes' with no visible price effect",
+  "evidence": "'do tool|fuel' -RM100,000 and 'do supply' -RM150,000 appear as 'Timetable changes'; pump price stays '100% estimated'.",
+  "repro": "new 35 sandbox; do supply; look money; do tool|fuel; look money",
+  "by": [
+   "land-support",
+   "skills"
+  ]
+ },
+ {
+  "id": "F55",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Steel price fix saving cannot be seen and may cost more than market",
+  "evidence": "'Price now: 100% of the average'; without the contract the market fell to 99% (Mar) and 94% (Jul).",
+  "repro": "new 35 sandbox; do supply; day 105; compare with no-contract save",
+  "by": [
+   "land-support"
+  ]
+ },
+ {
+  "id": "F56",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Emergency reserve has no balance, and take-out amount differs from button and moves unexplained",
+  "evidence": "Button 'Take the reserve out: RM5.00m'; January ledger -RM2.90m (land-support -RM2.98m), take-out returns +RM2.90m; February +RM750,000 with no reason.",
+  "repro": "new 32 sandbox; do tool|reserveIn; day 31; look money; do tool|reserveOut; look money",
+  "by": [
+   "skills",
+   "land-support"
+  ]
+ },
+ {
+  "id": "F57",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Second grant application refused as 'already done or under way' instead of the one-a-year limit",
+  "evidence": "With station application pending, 'do fund|track' or 'access': 'REFUSED: That is already done or under way.' Apply buttons still offered.",
+  "repro": "new 32 sandbox; do fund|stations; do fund|track",
+  "by": [
+   "skills",
+   "land-support"
+  ]
+ },
+ {
+  "id": "F58",
+  "kind": "bug",
+  "severity": "high",
+  "title": "Approved RM30m station-works grant never appears in cash or gets drawn down",
+  "evidence": "'Grant approved for station works: RM30 million.' Grant line only +RM55.0m; 'RM30.0m left until 16 Mar 2030' unchanged through July while Stations charged to cash. Cash went RM121m to RM146m on 18 Mar.",
+  "repro": "new 35 sandbox; do fund|stations; day 76; look money; day 105; look money",
+  "by": [
+   "land-support"
+  ]
+ },
+ {
+  "id": "F59",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Monthly 'Planned track work and parts' charge with no work ordered",
+  "evidence": "January -RM220,000, June -RM250,000, unexplained.",
+  "repro": "new 35 sandbox; day 31; look money",
+  "by": [
+   "land-support"
+  ]
+ },
+ {
+  "id": "F60",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Concession cost has no ledger line",
+  "evidence": "Fares move about RM23.7m to RM22.5m; no concession line, so 'You earn less from each trip' cannot be sized.",
+  "repro": "new 35 sandbox; do concession|1; day 45; look money",
+  "by": [
+   "land-support"
+  ]
+ },
+ {
+  "id": "F61",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Fare response and concession behave sensibly (works)",
+  "evidence": "Settled riders RM0 141, RM1 132, RM3 117, RM10 76. Concession: trips not made 8,196 to 5,112 (or 8,014 to 4,915), no-vehicle share 17% to 24%.",
+  "repro": "edit sh2 base=X; day 40; look sh2; do concession|1; look money",
+  "by": [
+   "fare-extremes",
+   "skills"
+  ]
+ },
+ {
+  "id": "F62",
+  "kind": "balance",
+  "severity": "high",
+  "title": "Pausing the Klang Valley services raises monthly profit",
+  "evidence": "Result +RM7.92m to +RM12.2m; fares RM21.5m to 13.1m, running -RM42.0m to -31.3m, riders 31,069 to 10,872; grant RM55.0m unaffected.",
+  "repro": "new 14 normal; day 365; pause kv1, kv2, kv3; day 62; look money",
+  "by": [
+   "money-max"
+  ]
+ },
+ {
+  "id": "F63",
+  "kind": "balance",
+  "severity": "high",
+  "title": "Neglecting track upkeep is profitable; consequences come slowly and weakly",
+  "evidence": "Low upkeep: track -RM28.6m to -RM15.5/16.6m; cash RM120m to RM278m by May 2028, RM129m to RM334m by Nov 2028; condition 79 to 59, riders only -15% (57,735 to 48,821), frequent breakdowns and inspection warnings.",
+  "repro": "new 27 normal; upkeep low; autocare off; day 730; look money; look report",
+  "by": [
+   "money-max",
+   "neglect"
+  ]
+ },
+ {
+  "id": "F64",
+  "kind": "fun",
+  "severity": "medium",
+  "title": "Economy is flat with no cash sink or pressure",
+  "evidence": "Cash RM120m to RM296m in 19 months with no changes, 'Cash is not falling'; in a long game RM122m-134m from 2030 to 2033, 'Cash lasts about 182 months', no debt pressure in six years.",
+  "repro": "new 14 normal; day 365; look money",
+  "by": [
+   "money-max",
+   "long-game"
+  ]
+ },
+ {
+  "id": "F65",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Borrow and repay in the same month costs nothing",
+  "evidence": "loan 10000000 then loan -10000000: Loans owed RM0, Result RM0, no interest.",
+  "repro": "new 14 normal; loan 10000000; loan -10000000; look money",
+  "by": [
+   "money-max"
+  ]
+ },
+ {
+  "id": "F66",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Borrowing the full credit limit gives no warning",
+  "evidence": "'loan 400000000' OK; first warning 31 Mar 2027; 'Borrow RM10.0m' buttons still shown.",
+  "repro": "new hard game; loan 400000000; look money",
+  "by": [
+   "hard-reckless"
+  ]
+ },
+ {
+  "id": "F67",
+  "kind": "bug",
+  "severity": "high",
+  "title": "Ministry debt write-off can be undone at once by re-borrowing",
+  "evidence": "Loans owed RM200m after takeover; 'loan 200000000' OK, cash RM53.7m to RM254m, loans RM400m while 'Partly run by the ministry'.",
+  "repro": "Overdraw Peninsula until takeover; region peninsula; loan 200000000; look money",
+  "by": [
+   "loan-abuse"
+  ]
+ },
+ {
+  "id": "F68",
+  "kind": "bug",
+  "severity": "high",
+  "title": "Hard mode prints GAME OVER but the game continues with a ministry rescue",
+  "evidence": "'The ministry has taken over. In hard mode the game ends here.' GAME OVER, then 'Partly run by the ministry', loans RM400m to RM200m, rescue +RM121m, new service accepted.",
+  "repro": "new 18 hard; loan 400000000; upkeep high; day 150; look money",
+  "by": [
+   "hard-reckless"
+  ]
+ },
+ {
+  "id": "F69",
+  "kind": "clarity",
+  "severity": "high",
+  "title": "Takeover came 7 months before the stated rescue deadline with no progress shown or failed condition named",
+  "evidence": "Rescue 28 Mar 2030: 'By 28 Mar 2031 the account must be in the black...'; 31 Aug 2030 'The conditions were not met.'",
+  "repro": "Play Peninsula into rescue; compare deadline with verdict date",
+  "by": [
+   "loan-abuse"
+  ]
+ },
+ {
+  "id": "F70",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Overdraft critical alert repeats daily with no guidance or restriction",
+  "evidence": "'The account is overdrawn and there is no credit left...' about 150 times (Sep 2029-Aug 2030); 22 days running in hard mode; 'Nothing is restricted yet'.",
+  "repro": "loan 400000000; upkeep high; day 150; look alerts",
+  "by": [
+   "loan-abuse",
+   "hard-reckless"
+  ]
+ },
+ {
+  "id": "F71",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Overdraft has no penalty beyond loan interest",
+  "evidence": "Cash -RM91.2m; interest stays 6.3% on RM400m only (-RM2.15m to -RM2.48m).",
+  "repro": "At loan limit with negative cash, day 120; look money",
+  "by": [
+   "loan-abuse"
+  ]
+ },
+ {
+  "id": "F72",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Grant cut wording says percentage points but is a 10% cut",
+  "evidence": "'The monthly grant is now 10 percentage points lower.' RM55.0m to RM49.5m.",
+  "repro": "Reach rescue 28 Mar 2030; compare look money",
+  "by": [
+   "loan-abuse"
+  ]
+ },
+ {
+  "id": "F73",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Ministry freeze text is unclear about what is frozen",
+  "evidence": "'allows no new works', yet halt projects advance and new service OK; do propose|halt|h-larkin refused.",
+  "repro": "After takeover: look projects; do propose|halt|h-larkin; new ...",
+  "by": [
+   "hard-reckless"
+  ]
+ },
+ {
+  "id": "F74",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Hard mode shows no pressure and no lose condition",
+  "evidence": "Cash RM117m to RM92.4m over 22 months, 'Bills are paid and there is room to plan'; no screen states what ends a run.",
+  "repro": "new 17 hard; day 365; look money; look story",
+  "by": [
+   "hard-mode"
+  ]
+ },
+ {
+  "id": "F75",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Cash forecast falls from 123 to 54 months with no explanation",
+  "evidence": "Average month -RM923,475 (May 2027) to -RM2.02m (Oct 2028).",
+  "repro": "new 17 hard; day 90; look money; day 365; look money",
+  "by": [
+   "hard-mode"
+  ]
+ },
+ {
+  "id": "F76",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Peninsula cash drops about RM53m with no ledger entry",
+  "evidence": "Status bar RM185m (2 Aug 2032) to RM132m (1 Oct 2032); reports say Aug RM131m, Sep RM132m.",
+  "repro": "do support|sh2 earlier; play to Aug 2032; day 60; compare with look report",
+  "by": [
+   "long-game"
+  ]
+ },
+ {
+  "id": "F77",
+  "kind": "bug",
+  "severity": "low",
+  "title": "Sabah accounts lines do not add to the Result",
+  "evidence": "March 2027 lines sum to about -8,449 vs Result -RM7,176 (gap about 1,270).",
+  "repro": "region sabah; look money",
+  "by": [
+   "numbers-auditor"
+  ]
+ },
+ {
+  "id": "F78",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Sabah cash drop and planned-work cost not shown",
+  "evidence": "Cash RM7.66m (Feb) to RM5.03m (Mar 2027); signals overhaul on e222 showed no cost.",
+  "repro": "work e222 type=overhaul part=signals method=full; look care; day 150; look report",
+  "by": [
+   "sabah"
+  ]
+ },
+ {
+  "id": "F79",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Report history lists have duplicated, out-of-order entries at the end",
+  "evidence": "'... April 2027: 58,848 Jan 27: 57,937 Apr 27: 58,848'; 'Nov 30: RM122m Oct 32: RM130m' in Riders a day and Cash at month end, both regions.",
+  "repro": "After first month close: look report",
+  "by": [
+   "loan-abuse",
+   "numbers-auditor",
+   "long-game"
+  ]
+ },
+ {
+  "id": "F80",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Daily riders swing about 30-40% with no explanation while monthly figures are flat",
+  "evidence": "'Riders yesterday' 63,282 to 41,010 to 70,560; 42,745 to 78,072; report monthly 59,000-66,000.",
+  "repro": "Read top bar at 60-day steps; compare look report",
+  "by": [
+   "act1-cheap",
+   "long-game"
+  ]
+ },
+ {
+  "id": "F81",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Terms sourced, estimated, invented, unverified are never explained",
+  "evidence": "'Running invented', '2 sourced', '38 min estimated', 'halt here: unverified' beside 'invented'.",
+  "repro": "new game; look projects; look sh2",
+  "by": [
+   "first-timer"
+  ]
+ },
+ {
+  "id": "F82",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Feeder bus candidate list reorders between looks while commands use the index",
+  "evidence": "Option 3 'Kampung Pasir Putih' RM19,216 later 'Taman Kota Masai' RM37,136; Taman Rinting RM32,673 to 34,566.",
+  "repro": "look buses s187 on 1 Jan and again days later",
+  "by": [
+   "act1-cheap"
+  ]
+ },
+ {
+  "id": "F83",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Pasir Gudang may offer no feeder-bus route at all",
+  "evidence": "'No bus routes yet. No useful route is left from this station.' Only 'Draw your own route'. (Other reporters saw four routes, see F84.)",
+  "repro": "look buses s187",
+  "by": [
+   "feeder-buses"
+  ]
+ },
+ {
+  "id": "F84",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Feeder bus options all show the same near-zero gain",
+  "evidence": "Four routes each '0 to 1 more train riders a day', RM32,673-40,302 a month.",
+  "repro": "seed 31 normal; look buses s187",
+  "by": [
+   "story-no"
+  ]
+ },
+ {
+  "id": "F85",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "No button found to create a feeder bus route from the New route screen (unconfirmed, possibly rig)",
+  "evidence": "'Station Choose a station()' dropdown and 'Setting up a route costs RM60,000' with no do command; Act 1 bus step stayed open.",
+  "repro": "look buses after picking a station",
+  "by": [
+   "story-yes"
+  ]
+ },
+ {
+  "id": "F86",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Act 1 feeder-bus step does not say which station",
+  "evidence": "'Run a feeder bus timed to the trains'; a timed Seremban bus did not tick it.",
+  "repro": "Build Seremban bus; look story",
+  "by": [
+   "city-routes"
+  ]
+ },
+ {
+  "id": "F87",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "busedit operator=/by=/run= returns OK but changes nothing",
+  "evidence": "Operator stays 'your own drivers'; only 'do operator|b65|selasih' works (undocumented).",
+  "repro": "new 21 free; city s57 mode=bus stops=5 trips=40 ring=on; busedit b65 operator=selasih; look buses",
+  "by": [
+   "city-routes"
+  ]
+ },
+ {
+  "id": "F88",
+  "kind": "bug",
+  "severity": "low",
+  "title": "Turning follow-timetable on does not change the bus wait",
+  "evidence": "At 8 trips wait 37 min with follow off and on (later 42); line still 'Timed to the trains'; at 40 trips 6 min.",
+  "repro": "After F87 route: busedit b65 trips=8; busedit b65 follow=on; look buses",
+  "by": [
+   "city-routes"
+  ]
+ },
+ {
+  "id": "F89",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Bus 'Out of step' with 66 min wait but 0% missed connections; saving does not clear it",
+  "evidence": "'Out of step', wait 66 min, missed 0%, by bus 0%; after busTime: 34 min, missed 8%, 4%.",
+  "repro": "do bus|s186|0|8; edit sh2 status=running trips=6 first=05:20 last=18:40; day 2; look buses",
+  "by": [
+   "feeder-buses"
+  ]
+ },
+ {
+  "id": "F90",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Untiming a bus route leaves town riders unchanged",
+  "evidence": "Station users by bus 16% to 4%, wait 9 to 26 min, town riders 376 unchanged, missed 0%.",
+  "repro": "do busTime|b65|0; look buses",
+  "by": [
+   "feeder-buses"
+  ]
+ },
+ {
+  "id": "F91",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Paused bus route still shows as timed with riders and cost",
+  "evidence": "After busStop: '✓ Timed to the trains', riders 242, cost RM85,927, no 'Paused' line; re-saving shows buses needed 3, RM139,545.",
+  "repro": "do bus|s186|0|8; do busStop|b65; look buses",
+  "by": [
+   "feeder-buses"
+  ]
+ },
+ {
+  "id": "F92",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Route setup cost not refunded on removal; charges while paused unconfirmed",
+  "evidence": "RM60,000 setup charged (-81,866 to -141,866), not refunded; pause/restart left money line unchanged.",
+  "repro": "do bus|s186|0|8; do busStop|b66; do busRemove|b66; look money",
+  "by": [
+   "feeder-buses"
+  ]
+ },
+ {
+  "id": "F93",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Bus hold refusal does not name the skill",
+  "evidence": "'REFUSED: You need a skill for this first.' Screen elsewhere says 'Connection control (level 10)'.",
+  "repro": "do bus|s186|0|8; busedit b65 hold=5",
+  "by": [
+   "feeder-buses"
+  ]
+ },
+ {
+  "id": "F94",
+  "kind": "fun",
+  "severity": "low",
+  "title": "Bus edits, refusals and late-wait setting behave as described (works)",
+  "evidence": "trips=12 gives 2 buses, room 55; trips=0 refused 'Choose between 1 and 60'; hold=8 missed 4%, hold=0 missed 6%.",
+  "repro": "busedit b65 trips=12 fare=2; busedit b78 hold=8 / hold=0; look buses",
+  "by": [
+   "feeder-buses",
+   "skills"
+  ]
+ },
+ {
+  "id": "F95",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Seremban bus shows 0% of station users arriving by bus for months",
+  "evidence": "'Station users who come by bus 0%' while 'Riders who stay in town 415'.",
+  "repro": "city s57 mode=bus stops=5 trips=40 ring=on; day 120; look buses",
+  "by": [
+   "city-routes"
+  ]
+ },
+ {
+  "id": "F96",
+  "kind": "balance",
+  "severity": "medium",
+  "title": "Seremban tram costs about five times the JB Sentral rapid bus",
+  "evidence": "Seremban RM160m-210m (4 stops, tram) vs JB RM29.5m-38.7m (6 stops, brt).",
+  "repro": "city s57 mode=tram stops=4 trips=30; city s134 mode=brt stops=6 trips=40 ring=on; look projects",
+  "by": [
+   "city-routes"
+  ]
+ },
+ {
+  "id": "F97",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Tram refused at a station with a queued rapid bus, message gives no real reason",
+  "evidence": "'REFUSED: That is already done or under way.' for tram at s134 after brt.",
+  "repro": "city s134 mode=brt stops=6 trips=40 ring=on; city s134 mode=tram stops=4 trips=30",
+  "by": [
+   "city-routes"
+  ]
+ },
+ {
+  "id": "F98",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Station work effects are vague or unverifiable ('almost none', 'under 1 min to under 1 min')",
+  "evidence": "Moto promised '23 to 39 more trips a day', after building shows 'almost none' with no before/after. Gates: 'from under 1 min to under 1 min'; RM8.40m footbridge 'The queue is no shorter.'",
+  "repro": "look plan s187 (More exit gates, Second footbridge); build moto at s186 and compare look plan before/after",
+  "by": [
+   "station-works",
+   "story-yes",
+   "sarawak"
+  ]
+ },
+ {
+  "id": "F99",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Built station works still show a Build button",
+  "evidence": "'✓ built' with '[Build: RM1.05m]'; pressing gives 'REFUSED: That is already done or under way.'",
+  "repro": "do upgrade|s187|moto|0|night; wait; look plan s187",
+  "by": [
+   "station-works"
+  ]
+ },
+ {
+  "id": "F100",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Selected options are not marked on upkeep and halt-pick lists",
+  "evidence": "No marker after 'upkeep low'; buttons still read 'include' after picking.",
+  "repro": "upkeep low; look money; do pick|h-daya; look projects",
+  "by": [
+   "skills"
+  ]
+ },
+ {
+  "id": "F101",
+  "kind": "fun",
+  "severity": "low",
+  "title": "Joint halt application gives the promised 30% saving (works)",
+  "evidence": "Three studies RM450,000 vs joint RM315,000.",
+  "repro": "new 32 sandbox; do pick x3; do propose|halt|h-daya,h-alam,h-putih; look money",
+  "by": [
+   "skills"
+  ]
+ },
+ {
+  "id": "F102",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Station-works halt study countdown matched its finish (works)",
+  "evidence": "'35 days left' on 9 Aug 2027, finished 12 Sep; contrast F20.",
+  "repro": "do propose|halt|h-daya; day 75; look projects",
+  "by": [
+   "station-works"
+  ]
+ },
+ {
+  "id": "F103",
+  "kind": "bug",
+  "severity": "low",
+  "title": "'find' does not return the halt site named on the project card",
+  "evidence": "'find Taman Daya' returns 'none' while look projects lists it.",
+  "repro": "new 24 normal; find Taman Daya",
+  "by": [
+   "projects-hostile"
+  ]
+ },
+ {
+  "id": "F104",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Inspection warnings flood the alert list",
+  "evidence": "About 18 near-identical 'poor condition' warnings on 25 Sep 2028 and about 10 more next day.",
+  "repro": "new 27 normal; upkeep low; autocare off; day 635; look alerts",
+  "by": [
+   "neglect"
+  ]
+ },
+ {
+  "id": "F105",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Spare parts at zero for two years with no visible effect",
+  "evidence": "'Parts in store' 30 then 0 from 1 Apr 2027 to 31 Dec 2028; repairs continue.",
+  "repro": "new 27 normal; day 730; look care",
+  "by": [
+   "neglect"
+  ]
+ },
+ {
+  "id": "F106",
+  "kind": "fun",
+  "severity": "low",
+  "title": "Crew backlog builds visibly and reads as believable neglect (works)",
+  "evidence": "'Crews free 0 of 6', several 'No trains can pass. Waiting for a crew.'",
+  "repro": "neglect run to day 730; look care",
+  "by": [
+   "neglect"
+  ]
+ },
+ {
+  "id": "F107",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Kota Bharu washout labelled Perak",
+  "evidence": "'Washed-out track on the railway near Kota Bharu (Perak).'",
+  "repro": "new 18 hard; day 20; look alerts",
+  "by": [
+   "hard-reckless"
+  ]
+ },
+ {
+  "id": "F108",
+  "kind": "balance",
+  "severity": "low",
+  "title": "Same East Coast Line spot washes out repeatedly",
+  "evidence": "Tanah Merah: 24 Jan, 10 Feb, 17 Feb, 29 Jun, 10 Jul 2027 with upkeep high; not in weakest sections.",
+  "repro": "new hard game; day 120; look alerts",
+  "by": [
+   "hard-reckless"
+  ]
+ },
+ {
+  "id": "F109",
+  "kind": "bug",
+  "severity": "low",
+  "title": "New service shows riders a day before any time has passed",
+  "evidence": "New Kempas Baru-JB Sentral service shows '292 riders a day' on 1 Jan 2027.",
+  "repro": "new stock=commuterEmu stops=s186,s134 trips=30 base=1.5 perkm=0.11; look services",
+  "by": [
+   "hard-reckless"
+  ]
+ },
+ {
+  "id": "F110",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Sabah timetable edit shows instant riders despite 'months to respond'; guide note goes stale",
+  "evidence": "'Riders a day now 2,607' immediately (from 843) beside 'Riders take a few months to respond'; text still 'Two return trips a day' after trips=6.",
+  "repro": "region sabah; edit sb1 trips=6 first=05:20 last=22:00; look sb1",
+  "by": [
+   "sabah"
+  ]
+ },
+ {
+  "id": "F111",
+  "kind": "balance",
+  "severity": "high",
+  "title": "Sabah cash drains with sensible service and no income lever",
+  "evidence": "Cash RM7.71m (Jan) to RM3.68m (Jun), 'Cash lasts about 7 months'; sb1 -RM325,947, fares RM117,333 vs running -RM479,946.",
+  "repro": "edit sb1 trips=6 first=05:20 last=22:00; day 150; look money; look report",
+  "by": [
+   "sabah"
+  ]
+ },
+ {
+  "id": "F112",
+  "kind": "fun",
+  "severity": "medium",
+  "title": "Sabah has little to do early",
+  "evidence": "'Only southern Johor can get new halts for now.'; lines 'come in a later part of the game'; second track at level 45.",
+  "repro": "region sabah; look projects; look lines; look skills; look story",
+  "by": [
+   "sabah"
+  ]
+ },
+ {
+  "id": "F113",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Duplicate route accepted and a train leased without notice",
+  "evidence": "Second Beaufort-Tenom service 'OK (id own79)'; 'T80 leased'; -RM132,610 on 16 riders.",
+  "repro": "new stock=ruralRailcar stops=s145,s150 trips=2 base=1.5 perkm=0.11; look trains; day 150; look report",
+  "by": [
+   "sabah"
+  ]
+ },
+ {
+  "id": "F114",
+  "kind": "bug",
+  "severity": "medium",
+  "title": "Tanjung Aru shows zero catchment despite boardings and 124k+ near bus stops",
+  "evidence": "Boardings 221, 'People within 1/3/8 km 0', bus options 124,408 and 135,685 people.",
+  "repro": "look s136; look buses s136",
+  "by": [
+   "sabah"
+  ]
+ },
+ {
+  "id": "F115",
+  "kind": "clarity",
+  "severity": "medium",
+  "title": "Sarawak track grant accepted though region has no line, then refused with no reason",
+  "evidence": "65% chance; 'The application for new track was turned down.'; next 'in 199 days'.",
+  "repro": "region sarawak; do fund|track; day 120; look alerts",
+  "by": [
+   "sarawak"
+  ]
+ },
+ {
+  "id": "F116",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Sarawak credit limit is unexplained and larger than Sabah's",
+  "evidence": "Sarawak RM120m (no railway), Sabah RM30.0m, Peninsula RM400m.",
+  "repro": "region sarawak; look money; region sabah; look money",
+  "by": [
+   "sarawak"
+  ]
+ },
+ {
+  "id": "F117",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Empty Sarawak is explained on services/trains but not on projects or search",
+  "evidence": "'Sarawak has no working railway...'; 'find Kuching/Sibu/Miri' none; projects only mentions southern Johor.",
+  "repro": "region sarawak; look services; find Kuching; look projects",
+  "by": [
+   "sarawak"
+  ]
+ },
+ {
+  "id": "F118",
+  "kind": "bug",
+  "severity": "low",
+  "title": "Raw 'Choose a station()' placeholder appears as a destination",
+  "evidence": "'To Choose a station(); Beaufort(s145); ...'",
+  "repro": "region sabah; look s150",
+  "by": [
+   "sarawak"
+  ]
+ },
+ {
+  "id": "F119",
+  "kind": "fun",
+  "severity": "high",
+  "title": "Act 2 stalls after its first step for years",
+  "evidence": "'1 steps done; the act asks for 4... 0 riders a day now. The goal is 5,000.' from 2031 to 2033; sh2 does not count, no southern service built.",
+  "repro": "new game; do study|cross; day 60 steps to 2033; look story",
+  "by": [
+   "long-game"
+  ]
+ },
+ {
+  "id": "F120",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "'Run passenger trains again' step completes on the day of the edit with no riders yet",
+  "evidence": "Edit and 'Step done' both 14 Feb 2027; riders appear later (25 on 16 Mar).",
+  "repro": "seed 31 normal; edit sh2 trips=6 first=05:20 last=22:00 status=running; day 1; look story",
+  "by": [
+   "story-no"
+  ]
+ },
+ {
+  "id": "F121",
+  "kind": "bug",
+  "severity": "low",
+  "title": "'6 trips each way for 30 days' step ticks after 29 days",
+  "evidence": "Restarted 5 Feb 2027, step done 6 Mar 2027.",
+  "repro": "edit sh2 trips=6 first=05:20 last=18:40 status=running; day 60; look alerts",
+  "by": [
+   "numbers-auditor"
+  ]
+ },
+ {
+  "id": "F122",
+  "kind": "layout",
+  "severity": "low",
+  "title": "Phone: Menu dialog top rows appear clipped under the header",
+  "evidence": "Dialog starts about y=50; language, export/import and new-game controls not visible (may be scroll position).",
+  "repro": "390px phone; click Start; click Menu; screenshot",
+  "by": [
+   "browser-phone"
+  ]
+ },
+ {
+  "id": "F123",
+  "kind": "layout",
+  "severity": "low",
+  "title": "Phone: map label 'George Town' cut off at left edge",
+  "evidence": "Reads 'eorgetown'.",
+  "repro": "390px phone; click Start; screenshot map",
+  "by": [
+   "browser-phone"
+  ]
+ },
+ {
+  "id": "F124",
+  "kind": "layout",
+  "severity": "low",
+  "title": "Phone: zoom control covers right-edge labels and attribution",
+  "evidence": "Partial 'ncy' and 'm'; reset-bearing button overlaps OpenStreetMap attribution.",
+  "repro": "390px phone; click Start; screenshot map",
+  "by": [
+   "browser-phone"
+  ]
+ },
+ {
+  "id": "F125",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Malay UI: inconsistent money formats",
+  "evidence": "'RM120 juta', 'RM8.00 juta', 'RM55.0 juta', 'RM150,000'.",
+  "repro": "Bahasa Melayu; header, Wang, Projek, Baiki",
+  "by": [
+   "browser-malay"
+  ]
+ },
+ {
+  "id": "F126",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Malay UI: licence name left in English",
+  "evidence": "'tersedia di bawah Open Database Licence'.",
+  "repro": "Bahasa Melayu; open Menu; Data section",
+  "by": [
+   "browser-malay"
+  ]
+ },
+ {
+  "id": "F127",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Malay UI: train condition numbers are unlabelled and the tag is misplaced",
+  "evidence": "Column 'Keadaan' shows bare 90, 83, 77; 'belum pernah diperiksa' sits by T3 link.",
+  "repro": "Bahasa Melayu; click Tren",
+  "by": [
+   "browser-malay"
+  ]
+ },
+ {
+  "id": "F128",
+  "kind": "layout",
+  "severity": "low",
+  "title": "Header progress caption crowds its bar",
+  "evidence": "'0 / 500 penumpang' sits on the bar's bottom edge with no gap.",
+  "repro": "Bahasa Melayu; zoom top-right header tile",
+  "by": [
+   "browser-malay"
+  ]
+ },
+ {
+  "id": "F129",
+  "kind": "clarity",
+  "severity": "low",
+  "title": "Malay UI: repeated wording in monthly heading",
+  "evidence": "'Bulan ini' then 'Bulan ini setakat ini'.",
+  "repro": "Bahasa Melayu; click Wang",
+  "by": [
+   "browser-malay"
+  ]
+ }
+]

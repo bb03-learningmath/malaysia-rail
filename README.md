@@ -120,6 +120,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 | `public/data/`, `public/terrain/` | Processed map data, committed so the game runs offline |
 | `scripts/data/` | Scripts that rebuild that data. `run_all.sh` runs them in order |
 | `tests/` | Tests, including checks against real figures |
+| `playtest/` | Bots that play the game without a browser, and the tools they use. Not part of the game |
 | `DESIGN.md` | Full plan and requirements |
 | `DATA.md` | Sources, licences, labels and gaps |
 | `APPROVALS.md` | How railway approval works in life, and how the game simplifies it |
