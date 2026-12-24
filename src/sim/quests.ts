@@ -1,6 +1,6 @@
 /** Runs the quests described in src/data/quests.ts. Facts, finders and effects are the only words a quest may use. */
 import { ACT1, FAULTS, QUESTS } from '../config/works';
-import { DELAY } from '../config/balance';
+import { DELAY, wayOf } from '../config/balance';
 import { QUESTS_DATA, type Cond, type Effect, type Quest } from '../data/quests';
 import { calendarMonth } from './calendar';
 import type { Game, Result } from './game';
@@ -24,8 +24,10 @@ export const FACTS: Record<string, { min: number; max: number; get: (g: Game, r:
 const on = (g: Game) => lineServices(g).filter((s) => s.status === 'running');
 /** Finds the place a quest is about, or null when there is none. */
 export const FINDERS: Record<string, (g: Game) => Ctx | null> = {
-  line: (g) => { const s = on(g)[0] ?? g.service('sh2'); if (!s) return null; const way = g.graph.routeVia(s.stops); return way ? { service: s.id, edge: way.steps[Math.floor(way.steps.length / 2)].edge.id, station: s.stops[s.stops.length - 1] } : null; },
+  line: (g) => { const s = on(g)[0] ?? g.service('sh2'); if (!s) return null; const way = g.graph.routeVia(s.stops, wayOf(s.stock)); return way ? { service: s.id, edge: way.steps[Math.floor(way.steps.length / 2)].edge.id, station: s.stops[s.stops.length - 1] } : null; },
   pasirGudang: (g) => { const s = g.net.stations.find((x) => x.name === 'Pasir Gudang' && x.playable); return s && on(g).some((x) => x.stops.includes(s.id)) ? { station: s.id } : null; },
+  /** A stop on a new line that trains or coaches have served for a while. */
+  newStop: (g) => { const s = [...g.graph.stations.values()].find((x) => x.id.startsWith('n-') && g.state.services.some((y) => y.status === 'running' && y.fare && y.stops.includes(x.id)) && Object.values(g.state.lines).some((l) => l!.since !== undefined && g.state.day - l!.since > 30)); return s ? { station: s.id } : null; },
   repeatCulvert: (g) => { const n: Record<string, number> = {}; for (const f of g.state.past) if (f.kind === 'washout' && g.state.weak[f.at] && f.day > g.state.day - 365) n[f.at] = (n[f.at] ?? 0) + 1; const e = Object.keys(n).find((k) => n[k] >= 2); return e ? { edge: e } : null; },
   signalFault: (g) => { const f = g.state.past.find((x) => x.kind === 'signalFault' && x.days >= 2 && x.day > g.state.day - 30); return f ? { edge: f.at } : null; },
   floodedEast: (g) => { const wet = DELAY.monsoon.peninsula[calendarMonth(g.state.day)] > 0.015; const f = wet && g.state.faults.find((x) => x.region === 'peninsula' && (x.kind === 'washout' || x.kind === 'flood') && g.isEast(x.at) && x.day >= g.state.day - 1 && !g.state.weak[x.at]); return f ? { edge: f.at, fault: f.id } : null; },

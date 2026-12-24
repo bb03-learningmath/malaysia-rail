@@ -11,7 +11,8 @@ export const setLang = (l: Lang) => { lang = l; };
 export const isKey = (k: string): k is TextKey => k in TEXT.en;
 /** `{n|day|days}` picks the word for one or for several. `month` counts months since January 2027. A value starting with @ is itself a text key. */
 export function t(key: TextKey, args: Record<string, string | number> = {}): string {
-  return TEXT[lang][key].replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (_, k: string, one: string, many: string) => (Number(args[k]) === 1 ? one : many)).replace(/\{(\w+)\}/g, (_, k: string) => {
+  const text = TEXT[lang][key]; if (text === undefined) throw new Error(`no text: ${key}`);
+  return text.replace(/\{(\w+)\|([^|}]*)\|([^}]*)\}/g, (_, k: string, one: string, many: string) => (Number(args[k]) === 1 ? one : many)).replace(/\{(\w+)\}/g, (_, k: string) => {
     const v = args[k];
     if (k === 'month' && typeof v === 'number') return monthName(v);
     if (typeof v === 'string' && v[0] === '@' && isKey(v.slice(1))) return t(v.slice(1) as TextKey);

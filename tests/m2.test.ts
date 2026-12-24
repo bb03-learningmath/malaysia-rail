@@ -40,9 +40,10 @@ describe('feeder buses', () => {
     const none = g.forecast('peninsula').demand.boardings[b]; expect(on(false)).toBeGreaterThan(none); expect(on(true)).toBeGreaterThan(on(false));
   });
   it('riders leave gradually after a bus is withdrawn', () => {
-    const { g, b } = ends(); g.addBus(b, g.ideas(b)[0], 8, true); run(g, 150); const at = () => g.state.regions.peninsula.riders.sh2, before = at();
-    g.removeBus(g.state.buses[0].id); run(g, 3); const soon = at(); run(g, 150); const later = at();
-    expect(soon).toBeGreaterThan(before * 0.85); expect(later).toBeLessThan(soon * 0.95);
+    // Two games on the same seed: one keeps the bus, the other withdraws it. Comparing them leaves out ordinary growth.
+    const play = (keep: boolean) => { const { g, b } = ends(), at = () => g.state.regions.peninsula.riders.sh2; g.addBus(b, g.ideas(b)[0], 8, true); run(g, 90); if (!keep) g.removeBus(g.state.buses[0].id); run(g, 3); const soon = at(); run(g, 100); return { soon, later: at() }; };
+    const kept = play(true), lost = play(false);
+    expect(lost.soon).toBeGreaterThan(kept.soon * 0.97); expect(lost.later).toBeLessThan(kept.later * 0.95);
   }, 60_000);
 });
 describe('stations', () => {
@@ -75,5 +76,5 @@ it('a sandbox game has every skill', () => { const g = fresh(); g.state.player.s
 it('all halt sites can be proposed', () => { const g = fresh(); for (const s of SITES) expect(propose(g, 'halt', [s.id]).ok, s.id).toBe(true); });
 it('reads a Milestone 1 save', () => {
   const g = fresh(), { rev: _r, planned: _p, faults: _f, past: _q, works: _w, buses: _b, projects: _j, standing: _s, quests: _u, player: _l, tools: _t, act: _a, relations: _e, trust: _v, fit: _i, ...old } = JSON.parse(serialize(g.state));
-  const up = deserialize(JSON.stringify({ ...old, version: 2 }), net); expect(up.version).toBe(4); expect(up.act.done).toEqual([]); g.load(up); run(g, 5); expect(g.state.day).toBe(5);
+  const up = deserialize(JSON.stringify({ ...old, version: 2 }), net); expect(up.version).toBe(5); expect(up.act.done).toEqual([]); g.load(up); run(g, 5); expect(g.state.day).toBe(5);
 });

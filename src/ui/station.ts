@@ -1,5 +1,5 @@
 /** The station view: a 3D picture, the weakest point, and the works that can be built. The picture itself is in station3d.ts. */
-import { DEMAND, STOCK } from '../config/balance';
+import { DEMAND, STOCK, wayOf } from '../config/balance';
 import { BUILD, PIECES } from '../config/m3';
 import { PROJECTS } from '../config/works';
 import { t } from '../i18n';
@@ -52,7 +52,7 @@ function withFit(g: Game, id: string, u: UpgradeId, slot?: number): Game { retur
 export function stationSide(g: Game, ui: StationUi): string {
   const id = ui.id, err = `<p class="error" role="alert" id="sperr">${esc(ui.err)}</p>`; if (ui.work) return err + workView(g, ui);
   const s = g.graph.stations.get(id)!, st = g.state, fit = st.fit[id] ?? {}, f = stationFacts(g, id), trust = st.trust[id], row = (k: string, v: string) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`, queue = ['stairs', 'bridge', 'gates'].includes(f.weakest), rent = rentPerDay(g, id, st.regions[s.region].boardings[id] ?? 0);
-  const passing = g.services(s.region).filter((x) => x.fare && !x.stops.includes(id) && x.stops.length > 1 && g.graph.routeVia(x.stops)?.steps.slice(0, -1).some((q) => (q.forward ? q.edge.b : q.edge.a) === s.node));
+  const passing = g.services(s.region).filter((x) => x.fare && !x.stops.includes(id) && x.stops.length > 1 && g.graph.routeVia(x.stops, wayOf(x.stock))?.steps.slice(0, -1).some((q) => (q.forward ? q.edge.b : q.edge.a) === s.node));
   return `${err}<p class="note"><b>${t('sp.bottleneck', { what: t(K('sp.b.' + f.weakest)) })}</b>${queue ? ` ${t('sp.queueOnly')}` : ''}</p>
     <table>${row(t('st.boardings'), (f.boardings ? int(f.boardings) : t('st.none')) + tag('estimated'))}${row(`${t('sp.score')} <small>${t('sp.scoreWhy')}</small>`, t('sp.scoreOf', { n: f.score }) + tag('estimated'))}${trust === undefined ? '' : row(t('sp.trust'), t('sp.scoreOf', { n: Math.round(trust) }) + tag('invented'))}${f.trainM ? `<tr><td colspan="2">${t('sp.train', { n: f.trainM })}</td></tr>` : ''}</table>
     ${f.boardings ? `<h3>${t('sp.moment')}</h3><table>${row(t('sp.people', { n: int(f.flow.people) }), tag('estimated'))}${row(t('sp.clear'), mins(f.flow.clear))}${row(t('sp.change'), mins(f.flow.change))}${twoSides(g, id) ? row(t('sp.step'), t(fit.lifts ? 'sp.stepYes' : 'sp.stepNo')) : ''}${rent ? row(t('sp.rent'), t('cost.month', { n: rm(rent * 30.4) })) : ''}</table>` : ''}

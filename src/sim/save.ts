@@ -1,5 +1,5 @@
 import { firstCondition } from './assets';
-import { newExtras, newMoney, newRegion, newRules, REGIONS } from './game';
+import { newExtras, newMoney, newRegion, newRules, newSouth, REGIONS } from './game';
 import type { GameState, Msg, Network } from './types';
 import { applyChanges } from './world';
 
@@ -12,7 +12,7 @@ export function deserialize(text: string, net?: Network): GameState {
   let o: any;
   try { o = JSON.parse(text); } catch { fail('notJson'); }
   if (o?.game !== 'restoring-malayan-rail') fail('notSave');
-  if (![2, 3, 4].includes(o.version)) fail('version', { version: String(o.version) });
+  if (![2, 3, 4, 5].includes(o.version)) fail('version', { version: String(o.version) });
   const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x), list = Array.isArray;
   const good = num(o.seed) && num(o.day) && num(o.minute) && num(o.nextId) && [o.services, o.fares, o.trains, o.depots, o.changes, o.alerts].every(list) && o.edgeCondition && o.stationCondition &&
     REGIONS.every((r) => { const x = o.regions?.[r]; return x && num(x.cash) && num(x.loan) && ['low', 'normal', 'high'].includes(x.upkeep) && list(x.entries) && list(x.days) && list(x.reports) && x.riders; }) &&
@@ -23,9 +23,10 @@ export function deserialize(text: string, net?: Network): GameState {
   if (net) {
     let now: Network = net; try { now = applyChanges(net, o.changes); } catch { fail('map'); }
     const stations = new Set(now.stations.map((s) => s.id)), edges = new Set(now.edges.map((e) => e.id));
-    if (o.services.some((s: any) => s.stops.some((x: string) => !stations.has(x))) || Object.keys(o.edgeCondition).some((x) => !edges.has(x)) || (o.buses ?? []).some((b: any) => !stations.has(b.station))) fail('map');
+    if (o.services.some((s: any) => s.stops.some((x: string) => !stations.has(x))) || Object.keys(o.edgeCondition).some((x) => !edges.has(x)) || (o.dev && Object.keys(o.dev).some((x) => !stations.has(x))) || (o.buses ?? []).some((b: any) => !stations.has(b.station))) fail('map');
     if (o.version === 2) o = upgrade(o, net);
     if (o.version === 3) o = upgrade3(o);
+    if (o.version === 4) o = { ...newSouth(), ...o, relations: { council: {}, ...o.relations }, version: 5 };
   }
   const { game: _g, ...state } = o;
   return state as GameState;

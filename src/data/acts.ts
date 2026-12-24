@@ -1,0 +1,7 @@
+/** Acts 2 and 3. `need` in src/config/m4.ts says how many steps the act asks for before its target counts. Texts are in src/i18n/m4.ts under "act.". */
+export const ACT2_STEPS = [
+  { id: 'case2', xp: 1000 }, { id: 'sea', xp: 2500 }, { id: 'west', xp: 4000 }, { id: 'pontian', xp: 4000 }, { id: 'kempas', xp: 2500 }, { id: 'city', xp: 4000 }, { id: 'target2', xp: 12000 },
+];
+export const ACT3_STEPS = [
+  { id: 'dickson', xp: 5000 }, { id: 'melaka', xp: 7000 }, { id: 'sitiawan', xp: 7000 }, { id: 'fair', xp: 4000 }, { id: 'town', xp: 3000 }, { id: 'target3', xp: 20000 },
+];

@@ -5,6 +5,7 @@
  */
 import { DEMAND as D } from '../config/balance';
 import { ACCESS, BUS } from '../config/works';
+import { modeOf, operatorOf, roundKm, speedOf, vehiclesOf } from './city';
 import { wait } from './demand';
 import { haversineKm, type RailGraph } from './graph';
 import type { BusRoute, PopCells } from './types';
@@ -25,18 +26,18 @@ export function ownCells(g: RailGraph, cells: PopCells, served: string[], id: st
 const legKm = (s: { lon: number; lat: number }, stops: [number, number][]) => { let km = 0, a: [number, number] = [s.lon, s.lat]; return stops.map((b) => { km += haversineKm(a[0], a[1], b[0], b[1]) * BUS.detour; a = b; return km; }); };
 
 /** Felt minutes from a stop to the platform: walk to the stop, change, ride and fare. */
-export const busFelt = (rideKm: number, waitMin: number, fare: number, saved = 0) => BUS.stopWalkMin + wait4(waitMin) + (rideKm / BUS.kmh) * 60 + (fare / D.valueOfTimePerHour) * 60 - saved;
+export const busFelt = (rideKm: number, waitMin: number, fare: number, saved = 0, kmh: number = BUS.kmh) => BUS.stopWalkMin + wait4(waitMin) + (rideKm / kmh) * 60 + (fare / D.valueOfTimePerHour) * 60 - saved;
 const wait4 = (m: number) => Math.min(m, D.waitShortCap) * D.waitWeightShort + Math.max(0, m - D.waitShortCap) * D.waitWeightLong;
 
 export interface Connection { route: BusRoute; wait: number }
 /** Access gain of a station, and the share of its users who come by bus. */
-export function accessGain(g: RailGraph, own: OwnCell[], id: string, routes: Connection[], saved: number): { gain: number; busShare: number; byRoute: Record<string, number> } {
-  const s = g.stations.get(id)!, km = routes.map((r) => legKm(s, r.route.stops)), byRoute: Record<string, number> = {}; let foot = 0, all = 0;
+export function accessGain(g: RailGraph, own: OwnCell[], id: string, routes: Connection[], saved: number, jam = 0): { gain: number; busShare: number; byRoute: Record<string, number> } {
+  const s = g.stations.get(id)!, km = routes.map(({ route: r }) => { const k = legKm(s, r.stops), all = k[k.length - 1] || 1; return k.map((x) => (r.loop ? r.km / 2 : (x / all) * r.km)); }), kmh = routes.map((r) => speedOf(r.route, jam)), byRoute: Record<string, number> = {}; let foot = 0, all = 0;
   for (const [lon, lat, p, d] of own) {
     const walk = Math.exp(-d / D.catchDecayKm); foot += p * walk; let best = walk, who = '';
     if (d > BUS.innerKm) routes.forEach((r, k) => r.route.stops.forEach((q, i) => {
       if (haversineKm(lon, lat, q[0], q[1]) > BUS.stopReachKm) return;
-      const v = Math.exp(-ACCESS.perMin * Math.max(0, busFelt(km[k][i], r.wait, r.route.fare, saved))); if (v > best) { best = v; who = r.route.id; }
+      const v = Math.exp(-ACCESS.perMin * Math.max(0, busFelt(km[k][i], r.wait, r.route.fare, saved + modeOf(r.route).like, kmh[k]))); if (v > best) { best = v; who = r.route.id; }
     }));
     all += p * best; if (who) byRoute[who] = (byRoute[who] ?? 0) + p * best;
   }
@@ -44,7 +45,7 @@ export function accessGain(g: RailGraph, own: OwnCell[], id: string, routes: Con
   return { gain: foot > 0 ? all / foot : 1, busShare: Object.values(byRoute).reduce((a, b) => a + b, 0), byRoute };
 }
 
-export interface RouteIdea { to: string; stops: [number, number][]; km: number; people: number }
+export interface RouteIdea { to: string; stops: [number, number][]; km: number; people: number; path?: [number, number][]; narrow?: number; loop?: boolean }
 /** Possible routes from a station, best first: up to six stops through the busiest areas in one direction. Drawn as straight lines, so only a sketch. */
 export function routeIdeas(g: RailGraph, own: OwnCell[], id: string, places: Place[], taken: BusRoute[]): RouteIdea[] {
   const s = g.stations.get(id)!, out: (RouteIdea & { score: number })[] = [], cos = Math.cos((s.lat * Math.PI) / 180);
@@ -75,8 +76,8 @@ export function routeIdeas(g: RailGraph, own: OwnCell[], id: string, places: Pla
   });
 }
 /** Buses needed: how many round trips overlap. */
-export const vehicles = (r: Pick<BusRoute, 'km' | 'trips'>) => Math.max(1, Math.ceil(((2 * (r.km / BUS.kmh) * 60 + 2 * BUS.layoverMin) * r.trips) / D.operatingMinutes));
-export const busCostPerMonth = (r: BusRoute) => (r.km * 2 * r.trips * 30.4 * BUS.costPerKm + vehicles(r) * BUS.vehiclePerMonth) * (r.council ? 1 - BUS.councilShare : 1);
+export const vehicles = (r: BusRoute) => vehiclesOf(r, 0);
+export const busCostPerMonth = (r: BusRoute) => (roundKm(r) * r.trips * 30.4 * modeOf(r).costPerKm + vehicles(r) * modeOf(r).vehicle) * operatorOf(r).cost * (r.council ? 1 - BUS.councilShare : 1);
 
 /**
  * Average wait to change between bus and train.

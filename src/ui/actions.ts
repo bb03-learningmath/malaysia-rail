@@ -5,9 +5,13 @@ import type { Game, Result } from '../sim/game';
 import { learn } from '../sim/progress';
 import { signSupply } from '../sim/building';
 import { askFund } from '../sim/finance';
+import { hireDrivers, setCare, setOperator } from '../sim/city';
+import { develop } from '../sim/develop';
+import { firstService, reserveLine, setHub, studyLine } from '../sim/lines';
+import { askSupport } from '../sim/support';
 import { answer, offer, propose, setMethod, skipTalks, survey } from '../sim/projects';
 import { accept, cancelStanding, choose, decline } from '../sim/quests';
-import type { MeasureId, RegionId, UpgradeId } from '../sim/types';
+import type { LineId, MeasureId, RegionId, UpgradeId } from '../sim/types';
 
 const OK: Result = { ok: true };
 export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d = '']: string[]): Result {
@@ -19,6 +23,18 @@ export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d 
     case 'standing': cancelStanding(g, a); return OK;
     case 'propose': return propose(g, a as 'halt', b.split(','));
     case 'upgrade': return propose(g, 'upgrade', [a], b as UpgradeId, { slot: c === '' ? undefined : +c, method: d === 'close' ? 'close' : 'night' });
+    case 'study': return studyLine(g, a as LineId);
+    case 'reserve': return reserveLine(g, a as LineId, b as 'new');
+    case 'line': return propose(g, 'line', [a], undefined, { route: b as 'new', wired: c === '1', tracks: d === '2' ? 2 : 1 });
+    case 'coach': return propose(g, 'coach', [a], undefined, { lanes: b === '1' });
+    case 'lineRun': { const s = firstService(g, a as LineId, b as 'rail'); return g.addService({ region: 'peninsula', stock: s.stock, stops: s.stops, tripsPerDay: s.tripsPerDay, base: 1.5, perKm: 0.11 }); }
+    case 'hub': return setHub(g, a, b === '1');
+    case 'develop': return develop(g, a, b as 'compact');
+    case 'support': return askSupport(g, a);
+    case 'concession': st.concession = a === '1'; g.bump(); g.choice(); return OK;
+    case 'drivers': return hireDrivers(g, +a);
+    case 'care': return setCare(g, +a as 0);
+    case 'operator': return setOperator(g, a, b);
     case 'crossing': return propose(g, 'crossing', [a], undefined, { guard: b as 'bridge' });
     case 'survey': return survey(g, a);
     case 'method': return setMethod(g, a, b as 'night');

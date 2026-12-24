@@ -1,6 +1,6 @@
 {
   "name": "restoring-malayan-rail",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Restoring Malayan Rail: a browser railway management game",
   "scripts": {
     "start": "vite --open",

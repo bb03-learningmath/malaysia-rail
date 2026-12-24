@@ -1,11 +1,8 @@
 /** Checks the opening position against published figures. Sources are in DATA.md. */
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { Game, newGame } from '../src/sim/game';
-const read = (f: string) => JSON.parse(readFileSync(`public/data/${f}.json`, 'utf8'));
-const net = read('network');
+import { fresh } from './world';
 it('opens close to real ridership and freight income', () => {
-  const g = new Game(net, read('cells'), newGame(1, net, read('services'))); g.editService('sh2', { status: 'running' });
+  const g = fresh(1); g.editService('sh2', { status: 'running' });
   const d = g.forecast('peninsula').demand.services, sum = (p: RegExp) => Object.entries(d).filter(([k]) => p.test(k)).reduce((a, [, v]) => a + v.riders, 0);
   const near = (v: number, lo: number, hi: number) => { expect(v).toBeGreaterThan(lo); expect(v).toBeLessThan(hi); };
   near(sum(/^(kv|nk)/), 38_000, 50_000);     // commuter: about 44,000 a day [S]

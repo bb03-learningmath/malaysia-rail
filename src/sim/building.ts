@@ -14,7 +14,7 @@ export function signSupply(g: Game): Result {
   const t = g.state.tools, r = g.state.regions.peninsula; if (t.supplyUntil > g.state.day) return g.no('already'); if (r.cash < MATERIALS.fee) return g.no('noCash');
   t.supplyPrice = marketPrice(g.state.seed, g.state.day); t.supplyUntil = g.state.day + MATERIALS.contractDays; g.pay('peninsula', 'changes', 'supply', MATERIALS.fee); g.choice(); return { ok: true };
 }
-export const buildFactor = (p: Project) => (p.method === 'close' ? (p.kind === 'double' ? DOUBLE.closed : STATION_METHOD.close) : { days: 1, cost: 1 });
+export const buildFactor = (p: Project) => (p.method === 'close' ? (p.kind === 'double' || p.kind === 'wire' ? DOUBLE.closed : STATION_METHOD.close) : { days: 1, cost: 1 });
 /** Three offers. They differ in price, time and how far the firm can be relied on. */
 export function drawBids(g: Game, p: Project, days: number): Bid[] {
   const st = g.state, order = FIRMS.map((f) => ({ f, u: rand(st.seed, 'bidder', st.day, p.id + f.id) })).sort((a, b) => a.u - b.u).slice(0, BUILD.bids), ground = p.surveyed && SOIL[p.soil!].bad ? 1 + BUILD.survey.priced + BUILD.pile.cost : 1;

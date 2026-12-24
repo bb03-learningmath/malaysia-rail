@@ -1,5 +1,5 @@
 export type RegionId = 'peninsula' | 'sabah' | 'sarawak';
-export type StockId = 'commuterEmu' | 'expressEmu' | 'dieselLoco' | 'shuttleDmu' | 'ruralRailcar' | 'freightLoco';
+export type StockId = 'commuterEmu' | 'expressEmu' | 'dieselLoco' | 'shuttleDmu' | 'ruralRailcar' | 'freightLoco' | 'coach';
 /** `unverified`: reported somewhere, but the source itself has not been read yet. */
 export type Label = 'sourced' | 'estimated' | 'invented' | 'unverified';
 export type LineStatus = 'open' | 'disused' | 'abandoned' | 'construction' | 'proposed';
@@ -13,10 +13,10 @@ export interface Msg { key: string; args?: Record<string, string | number> }
 /** One stretch of centreline between two nodes. */
 export interface Edge {
   id: string; a: string; b: string; region: RegionId; line: string;
-  km: number; tracks: 1 | 2; electrified: boolean; gaugeMm: number | null; status: LineStatus;
+  km: number; tracks: 1 | 2 | 4; electrified: boolean; gaugeMm: number | null; status: LineStatus;
   use: 'passenger' | 'freight' | 'none'; maxKmh: number | null;
   /** false for metro, light rail and similar systems run by others: shown, never operated. */
-  playable: boolean; system: 'metre' | 'standard' | 'metro';
+  playable: boolean; /** `road`: a coach line on ordinary roads. */ system: 'metre' | 'standard' | 'metro' | 'road';
   coords: [number, number][];
   src: Partial<Record<'tracks' | 'electrified' | 'gaugeMm' | 'status' | 'use' | 'maxKmh' | 'line' | 'km', Label>>;
 }
@@ -24,21 +24,29 @@ export interface Station {
   id: string; name: string; region: RegionId; node: string; lon: number; lat: number;
   kind: 'station' | 'halt'; status: LineStatus; loop: boolean;
   state: string | null; district: string | null; pop1: number; pop3: number; pop8: number;
-  playable: boolean;
+  playable: boolean; /** Jobs, schools and hospitals near a new stop. */ around?: Partial<Record<string, number>>;
   src: Partial<Record<'name' | 'kind' | 'status' | 'loop' | 'position' | 'population', Label>>;
 }
 export interface NetNode { id: string; lon: number; lat: number; region: RegionId; station?: string; loop: boolean }
 export interface Network {
   meta: { osmDate: string; built: string; [k: string]: unknown };
   nodes: NetNode[]; edges: Edge[]; stations: Station[];
+  /** Possible new lines: see scripts/data/9_build_lines.py. */ lines?: Record<LineId, LineData>;
 }
+export type LineId = 'cross' | 'mersing' | 'pontian' | 'dickson' | 'melaka' | 'sitiawan';
+/** `bus` is the way of a coach on ordinary roads, from the start station. */
+export type RouteId = 'old' | 'road' | 'new' | 'bus';
+/** One possible route. grade in per mille, dig in metres of cutting or bank, homes = residents in a strip 120 m wide, town in km. */
+export interface RouteData { parts: [number, number][][]; parts_km: number[]; km: number; grade: number; dig: number; radius: number; kmh: number; town: number; homes: number; rivers: number; roads: number }
+export interface LineData { join: { kind: 'station' | 'node' | 'edge'; at: string; km?: number }; start: string; coach: boolean; replaces: string[]; stops: { id: string; name: string; lon: number; lat: number; state: string; district: string; pop: [number, number, number]; around?: Partial<Record<string, number>> }[]; routes: Partial<Record<RouteId, RouteData>> }
 /** Populated grid cells near the railway: lon, lat, people. */
 export type PopCells = [number, number, number][];
 /** A change the player has made to the map. `onEdge` and `atKm` refer to the section as it was in the original map data. */
 export type MapChange =
   | { day: number; kind: 'edge'; id: string; set: Partial<Pick<Edge, 'status' | 'tracks' | 'electrified' | 'maxKmh' | 'use'>> }
   | { day: number; kind: 'station'; id: string; set: Partial<Pick<Station, 'status' | 'kind' | 'loop'>> }
-  | { day: number; kind: 'addStation'; station: Station; onEdge: string; atKm: number };
+  | { day: number; kind: 'addStation'; station: Station; onEdge: string; atKm: number }
+  | { day: number; kind: 'addLine'; id: LineId; route: RouteId; how: 'rail' | 'coach' | 'lanes'; wired: boolean; tracks: 1 | 2 };
 
 // ---- Services and fares ----
 
@@ -88,7 +96,7 @@ export interface TripLeg { kind: LegKind; mode: 'walk' | 'train'; minutes: numbe
 
 // ---- Money ----
 
-export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve' | 'shops' | 'capitalGrant' | 'sandbox';
+export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve' | 'shops' | 'capitalGrant' | 'sandbox' | 'support' | 'land';
 /** Positive = money in. `ref` is the service, train, edge or station it belongs to. */
 export interface Entry { day: number; cat: Category; ref: string; amount: number }
 
@@ -123,7 +131,7 @@ export interface RegionState {
 }
 export type FundId = 'stations' | 'track' | 'access';
 export type AlertLevel = 'info' | 'warning' | 'critical';
-export interface Alert { day: number; level: AlertLevel; region: RegionId; msg: Msg; target?: { kind: 'service' | 'station' | 'edge' | 'money' | 'report' | 'project' | 'quest' | 'care' | 'bus' | 'skills'; id: string } }
+export interface Alert { day: number; level: AlertLevel; region: RegionId; msg: Msg; target?: { kind: 'service' | 'station' | 'edge' | 'money' | 'report' | 'project' | 'quest' | 'care' | 'bus' | 'skills' | 'line'; id: string } }
 
 // ---- Failures and maintenance ----
 
@@ -150,24 +158,36 @@ export interface BusRoute {
   trips: number; fare: number; hold: number; status: 'running' | 'paused';
   /** The train timetable it was timed to; null = not timed. Out of step when that timetable has changed. */
   timedTo: string | null; follow: boolean; council: boolean; since: number;
+  mode?: UrbanMode; /** A ring: buses go round one way. */ loop?: boolean;
+  /** Along the streets, and the share of it on narrow ones. */ path?: [number, number][]; narrow?: number;
+  operator?: string; /** Kept in the player's own hands when a manager runs the rest. */ hands?: boolean;
 }
 /** Works added with Milestone 3. */
 export type PieceId = 'moto' | 'bridge' | 'gates' | 'cross' | 'lifts' | 'raise' | 'comfort' | 'shops' | 'drainage';
 export type UpgradeId = 'gate' | 'shelter' | 'busBay' | 'platform' | PieceId;
 /** What has been built at a station. `at` says where: a plot number, or the place of the second footbridge. */
 export type StationFit = Partial<Record<Exclude<UpgradeId, 'platform'>, true>> & { platformM?: number; at?: Partial<Record<UpgradeId, number>> };
+export type UrbanMode = 'bus' | 'brt' | 'tram';
+export type GroupKey = 'car' | 'moto' | 'none';
+export type DevPlan = 'compact' | 'affordable' | 'traders' | 'capture' | 'market' | 'protect';
+export interface DevSite { plan: DevPlan; developer: string; since: number; /** Homes built, and those still empty. */ homes: number; empty: number; out: number; traders: number; runoff: number; cars: number; earned: number }
+export type CaseId = 'nothing' | 'coach' | 'lanes' | 'old' | 'road' | 'new';
+/** What a study found for one answer to a travel need. Money in RM, riders a day. */
+export interface CaseOption { id: CaseId; cost: number; agency: number; minutes: number; riders: number; perYear: number }
+export interface LineState { due?: number; /** A study under way: answers worked out so far. */ part?: CaseOption[]; study?: CaseOption[]; reserved?: { route: RouteId; day: number }; since?: number }
+export interface SupportDeal { service: string; perMonth: number; trips: number; until: number; misses: number }
 export type SoilId = 'firm' | 'fill' | 'soft' | 'peat';
 export interface Bid { firm: string; price: number; days: number }
 export interface Detail { crossings: Crossing[]; around: Record<string, Partial<Record<'school' | 'campus' | 'hospital' | 'work' | 'shops' | 'busStops', number>>> }
 /** A place where a road crosses the track on the level. `share` is the distance along the section of the original map. road: 1 service road to 5 main road. */
 export interface Crossing { id: string; edge: string; share: number; at: [number, number]; road: number; n: string }
-export type StageId = 'study' | 'talks' | 'submission' | 'display' | 'land' | 'permits' | 'tender' | 'build' | 'inspection' | 'done';
+export type StageId = 'study' | 'talks' | 'submission' | 'display' | 'environment' | 'land' | 'permits' | 'tender' | 'build' | 'inspection' | 'done';
 export type GroupId = 'homeowners' | 'traders' | 'commuters' | 'landowners' | 'reserve';
 export type Concern = 'noise' | 'compensation' | 'flooding' | 'parking' | 'jobs' | 'access';
 export type MeasureId = 'townHall' | Concern | 'layout' | 'move';
 export interface Group { id: GroupId; size: number; support: number; concern: Concern; known: boolean }
 export interface Project {
-  id: string; kind: 'halt' | 'loop' | 'upgrade' | 'double' | 'crossing'; region: RegionId; started: number;
+  id: string; kind: 'halt' | 'loop' | 'upgrade' | 'double' | 'crossing' | 'line' | 'coach' | 'wire' | 'feeder' | 'urban'; region: RegionId; started: number;
   /** Halt: site id. Loop and upgrade: station id. Double track: section id. Crossing: crossing id. */
   at: string; upgrade?: UpgradeId;
   stage: StageId; left: number; days: number; stages: StageId[];
@@ -178,6 +198,7 @@ export interface Project {
   /** Where in the station plan it goes. */ slot?: number;
   /** What the ground is like, and whether anybody has looked. */ soil?: SoilId; surveyed?: boolean;
   bids?: Bid[]; firm?: string; method?: 'night' | 'close'; step?: string; guard?: 'barriers' | 'bridge';
+  route?: RouteId; wired?: boolean; tracks?: 1 | 2; lanes?: boolean; /** Part of every bill that the governments pay. */ share?: number; /** City route to open when the work is done. */ bus?: BusRoute;
   log: { day: number; msg: Msg }[];
 }
 
@@ -189,7 +210,7 @@ export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 4; seed: number;
+  version: 5; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -214,7 +235,7 @@ export interface GameState {
   /** People with a special reason to use a station, such as shift workers with a bus. */
   extra: Record<string, number>;
   projects: Project[]; quests: QuestState; standing: Standing[];
-  relations: { federal: number; state: Record<string, number> };
+  relations: { federal: number; state: Record<string, number>; council: Record<string, number> };
   /** Trust of the people living near a station, 0 to 100; 50 at the start. */
   trust: Record<string, number>;
   act: { done: string[]; streak: number; target: number; won: number | null; reviewed: boolean };
@@ -226,4 +247,11 @@ export interface GameState {
   flow: Record<string, { on: number; chg: number }>;
   /** Level crossings that have been improved. */
   guards: Record<string, 'barriers' | 'bridge'>;
+  lines: Partial<Record<LineId, LineState>>;
+  /** Stations where trains wait for each other. */ hubs: Record<string, true>;
+  roads: { fuel: number; /** Day a state's main roads were last widened. */ wide: Record<string, number>; rts: boolean };
+  concession: boolean; dev: Record<string, DevSite>; support: SupportDeal[];
+  /** Extra megawatts by feeding point. */ feeders: Record<string, number>;
+  buses2: { care: 0 | 1 | 2; budget: number; drivers: number; training: { day: number; n: number }[] };
+  acts: { done: string[]; streak: number; won2: number | null; won3: number | null };
 }

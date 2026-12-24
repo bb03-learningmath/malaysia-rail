@@ -9,7 +9,7 @@
  * A train only ever waits at a place where others can pass it, so the result cannot deadlock.
  * Simplification: a passing place can hold any number of waiting trains.
  */
-import { CONDITION, STOCK, TIMETABLE } from '../config/balance';
+import { CONDITION, STOCK, TIMETABLE, wayOf } from '../config/balance';
 import type { RailGraph, RouteStep } from './graph';
 import type { ServiceSpec } from './types';
 
@@ -97,7 +97,7 @@ export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition:
   const plans: Plan[] = [];
   for (const s of services) {
     if (s.status !== 'running' || s.tripsPerDay <= 0) continue;
-    const el = STOCK[s.stock].electric;
+    const el = wayOf(s.stock);
     const down = g.routeVia(s.stops, el), up = g.routeVia([...s.stops].reverse(), el);
     if (!down || !up || !down.steps.length) { failed.push(s.id); continue; }
     const free = down.steps.reduce((x, st) => x + runMinutes(g, st, s.stock, condition, tune), 0) + (s.stops.length - 2) * STOCK[s.stock].stopPenaltyMin * tune.stop;
@@ -148,7 +148,8 @@ export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition:
           single.get(q.step.edge.id)!.add(go, go + total + TIMETABLE.singleClearMin);
         }
       } else {
-        const key = p.steps[i].edge.id + (p.steps[i].forward ? '>' : '<');
+        // On four tracks the fast trains have a pair of their own.
+        const key = p.steps[i].edge.id + (p.steps[i].forward ? '>' : '<') + (p.steps[i].edge.tracks === 4 && (p.s.category === 'express' || p.s.category === 'night') ? 'f' : '');
         if (!lanes.has(key)) lanes.set(key, new Lane());
         go = lanes.get(key)!.earliest(t, total, TIMETABLE.headwayMin);
         lanes.get(key)!.add(go, go + total);

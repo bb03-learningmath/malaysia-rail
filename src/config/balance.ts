@@ -36,6 +36,7 @@ export const STOCK: Record<StockId, {
   dieselLoco:  { maxKmh: 100, stopPenaltyMin: 4.0, capacity: 400, seats: 400, costPerTrainKm: 34, leasePerMonth: 260_000, keepPerMonth: 80_000,  electric: false, freight: false, cars: 7, carM: 20, axleLoadT: 20, wearPer100k: 7, builtFrom: 2003, builtTo: 2006 },
   shuttleDmu:  { maxKmh: 90,  stopPenaltyMin: 2.2, capacity: 400, seats: 220, costPerTrainKm: 20, leasePerMonth: 170_000, keepPerMonth: 50_000,  electric: false, freight: false, cars: 4, carM: 20, axleLoadT: 14, wearPer100k: 6, builtFrom: 2019, builtTo: 2021 },
   ruralRailcar:{ maxKmh: 60,  stopPenaltyMin: 2.0, capacity: 140, seats: 90,  costPerTrainKm: 11, leasePerMonth: 70_000,  keepPerMonth: 22_000,  electric: false, freight: false, cars: 2, carM: 18, axleLoadT: 11, wearPer100k: 9, builtFrom: 2005, builtTo: 2016 },
+  coach:       { maxKmh: 90,  stopPenaltyMin: 2.0, capacity: 44, seats: 44, costPerTrainKm: 3.4, leasePerMonth: 17_000, keepPerMonth: 9_000, electric: false, freight: false, cars: 1, carM: 12, axleLoadT: 6, wearPer100k: 9, builtFrom: 2022, builtTo: 2026 },
   freightLoco: { maxKmh: 70,  stopPenaltyMin: 6.0, capacity: 0,   seats: 0,   costPerTrainKm: 21, leasePerMonth: 230_000, keepPerMonth: 70_000,  electric: false, freight: true,  cars: 12, carM: 15, axleLoadT: 20, wearPer100k: 7, builtFrom: 2003, builtTo: 2014 },
 };
 
@@ -54,13 +55,13 @@ export const DEMAND = {
   /** Waiting: the first minutes feel long; beyond that people plan around the timetable, but a gap of hours still hurts. */
   waitWeightShort: 1.8,       // [E] weight on the first `waitShortCap` minutes of average wait
   waitShortCap: 10,           // [E]
-  waitWeightLong: 0.33,       // [E] weight on every further minute of half-headway
+  waitWeightLong: 0.56,       // [E] weight on every further minute of half-headway
   accessMin: 14,              // [E] walk or lift to the station
   egressMin: 10,              // [E]
   changeMin: 4,               // [E] walking time between platforms when changing
   transferPenaltyMin: 12,     // [E] dislike of changing trains, on top of the wait
   valueOfTimePerHour: 14,     // [E] RM an hour, turns fares into minutes
-  expressMinute: 0.85,        // [E] how long a minute feels in a reserved seat on a fast train, against 1 on other trains
+  expressMinute: 0.62,        // [E] how long a minute feels in a reserved seat on a fast train, against 1 on other trains
   peakShare: { express: 1.1, frequent: 2.2, sparse: 1.2 }, // [E] load of the busiest train against the all-day average
   latePenaltyMin: 45,         // [E] minutes added when no train is on time (scales with lateness)
   crowdPenaltyMin: 20,        // [E] minutes added at 100% over seated capacity
@@ -68,11 +69,11 @@ export const DEMAND = {
   roadDetour: 1.25,           // [E] road distance / straight-line distance
   roadCostPerKm: 0.22,        // [E] RM a km for fuel, tolls and wear, shared between occupants
   roadFixedMin: 8,            // [E] parking and walking for a car trip
-  logitPerMin: 0.028,         // [E] how sharply people react to a minute of extra cost
+  logitPerMin: 0.0238,        // [E] how sharply people react to a minute of extra cost
   /** Total travel between two places = gravityK * Pa^a * Pb^a / (km + kmOffset)^b */
-  gravityK: 0.084,            // calibrated; see tests/calibration.test.ts
+  gravityK: 0.086,            // calibrated; see tests/calibration.test.ts
   /** travel: how much people travel compared with the Peninsula. railBias: built-in preference for road, in logit units. Calibrated. */
-  region: { peninsula: { travel: 1, railBias: 1.5 }, sabah: { travel: 1.9, railBias: -2 }, sarawak: { travel: 1, railBias: 1.5 } } as Record<RegionId, { travel: number; railBias: number }>,
+  region: { peninsula: { travel: 1, railBias: 1.9 }, sabah: { travel: 1.9, railBias: -2.45 }, sarawak: { travel: 1, railBias: 1.5 } } as Record<RegionId, { travel: number; railBias: number }>,
   gravityA: 0.5,              // [E]
   gravityB: 0.9,              // [E]
   kmOffset: 6,                // [E]
@@ -158,3 +159,6 @@ export const LOAN = { annualRate: 0.048, step: 10_000_000, minStep: 1_000_000 };
 
 /** Fare limits in the service editor, RM. */
 export const FARE_LIMITS = { baseMax: 20, perKmMax: 1 };
+
+/** What each type can run on: any track, only track with wire, or ordinary roads. */
+export const wayOf = (s: StockId): boolean | 'road' => (s === 'coach' ? 'road' : STOCK[s].electric);

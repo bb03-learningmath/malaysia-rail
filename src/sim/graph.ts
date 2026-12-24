@@ -9,6 +9,8 @@ export function haversineKm(lon1: number, lat1: number, lon2: number, lat2: numb
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
+/** What a vehicle can run on: any track, only track with wire, or the road. */
+export type Way = boolean | 'road';
 export class RailGraph {
   readonly nodes = new Map<string, NetNode>();
   readonly edges = new Map<string, Edge>();
@@ -28,16 +30,16 @@ export class RailGraph {
   }
 
   /** Shortest route over open, playable track. Null when the two places are not joined. */
-  route(fromNode: string, toNode: string, electricOnly = false): Route | null {
-    const key = `${fromNode}|${toNode}|${electricOnly}`;
+  route(fromNode: string, toNode: string, way: Way = false): Route | null {
+    const key = `${fromNode}|${toNode}|${way}`;
     const hit = this.cache.get(key);
     if (hit !== undefined) return hit;
-    const res = this.search(fromNode, toNode, electricOnly);
+    const res = this.search(fromNode, toNode, way);
     this.cache.set(key, res);
     return res;
   }
 
-  private search(from: string, to: string, electricOnly: boolean): Route | null {
+  private search(from: string, to: string, way: Way): Route | null {
     const dist = new Map<string, number>([[from, 0]]);
     const prev = new Map<string, { node: string; step: RouteStep }>();
     const heap = new MinHeap<string>();
@@ -50,7 +52,7 @@ export class RailGraph {
       if (u === to) break;
       for (const step of this.adj.get(u) ?? []) {
         const e = step.edge;
-        if (e.status !== 'open' || !e.playable || (electricOnly && !e.electrified)) continue;
+        if (e.status !== 'open' || !e.playable || (way === 'road') !== (e.system === 'road') || (way === true && !e.electrified)) continue;
         const v = step.forward ? e.b : e.a;
         const d = dist.get(u)! + e.km;
         if (d < (dist.get(v) ?? Infinity)) { dist.set(v, d); prev.set(v, { node: u, step }); heap.push(d, v); }
@@ -64,11 +66,11 @@ export class RailGraph {
   }
 
   /** Route through every stop in order. */
-  routeVia(stationIds: string[], electricOnly = false): Route | null {
+  routeVia(stationIds: string[], way: Way = false): Route | null {
     const steps: RouteStep[] = [];
     let km = 0;
     for (let i = 1; i < stationIds.length; i++) {
-      const r = this.route(this.stations.get(stationIds[i - 1])!.node, this.stations.get(stationIds[i])!.node, electricOnly);
+      const r = this.route(this.stations.get(stationIds[i - 1])!.node, this.stations.get(stationIds[i])!.node, way);
       if (!r) return null;
       steps.push(...r.steps); km += r.km;
     }
