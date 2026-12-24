@@ -65,7 +65,7 @@ No cost was published. Sources: [The Star](https://www.thestar.com.my/news/natio
 
 ## Approval in the game
 
-The times below are invented, and most are shorter than in life. A halt adds up to about 14 months if nothing goes wrong.
+The times below are invented, and most are shorter than in life. A halt adds up to about 15 months if nothing goes wrong, including offers from builders.
 Extra talks, objections and rain can add months. A passing loop is a stretch of second track where trains on a single line can pass. The numbers are in `src/config/works.ts`.
 
 | Stage | Halt | Passing loop | What can go wrong |
@@ -81,7 +81,7 @@ Extra talks, objections and rain can add months. A passing loop is a stretch of 
 
 Simplified on purpose:
 
-- A halt on an open line needs no environmental assessment, and the game says so. No rule was found either way. New lines in Milestone 4 will need one.
+- A halt on an open line needs no environmental assessment, and the game says so. No rule was found either way. New lines do need one.
 - The public display is shorter than the three months seen in practice.
 - The council, state and ministry are not separate steps, and planning permission is part of the regulator's review.
 - One application can cover up to three small halts once the player reaches level 20. This is a game rule.

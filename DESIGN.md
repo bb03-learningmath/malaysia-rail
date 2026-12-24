@@ -7,7 +7,7 @@ This file merges two briefs from the game's owner: the original prompt, and addi
 Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements. Part E records later
 changes from `docs/chat-essentials.md` and was approved the same day. The additions are kept in `docs/design-additions.md`.
 
-**What is built:** Milestones 1 to 4 of seven (Part B). README.md describes the game as it plays today.
+**What is built:** Milestones 1 to 6 of seven (Part B). Milestone 7, with local factories, Acts 5 and 6 and the final balancing, is not started. README.md describes the game as it plays today.
 
 # Part A. Contradictions and how they are resolved
 
@@ -127,7 +127,7 @@ Pace: the scripted players need about 15 game years for Acts 1 to 4 and end them
 
 Choices made while building: leasing by the month stays, so nobody has to order trains to win an act. Borrowed drivers fill gaps by default at a price, and a player who turns that off loses trains instead. The ministry pays about half of a passenger train, and a little more in the year before an election. General inflation is left out because all money in the game is in 2027 ringgit. Train prices rise by 1.5% a year on top of that.
 
-**Milestone 7:** as in the table in D1.
+**Milestone 7, not started:** local train factories (D12), Acts 5 and 6, and the final balancing.
 
 # Part C. Milestone 1 data model changes
 
@@ -370,7 +370,7 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 - Add a "follow a passenger" view showing one trip door to door, with time and cost for each part. Also show why people chose not to travel.
 - Add a station access score, and a map layer showing how many people can reach each station within 15, 30 and 45 minutes.
 
-Milestone 2 needs walking, feeder buses, timed transfers and the ridership formula. The rest belongs to Milestone 4; Part B lists what 4a left open.
+Milestone 2 needs walking, feeder buses, timed transfers and the ridership formula. The rest belongs to Milestone 4; Milestones 4a and 4b built it (Part B).
 
 ### Quest chain: "The Last 25 Kilometres"
 

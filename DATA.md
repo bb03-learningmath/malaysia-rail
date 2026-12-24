@@ -102,7 +102,7 @@ events such as haze or a closed highway happen, and what the answers cost are in
 
 | What the game uses | Source | Label |
 |---|---|---|
-| Ten new electric sets for the southern shuttle, more than RM200 million | [RTM, June 2026](https://berita.rtm.gov.my/nasional/senarai-berita-nasional/senarai-artikel/peruntukan-rm200-juta-untuk-10-set-tren-baharu-shuttle-selatan/), read through a search summary | sourced |
+| Ten new electric trains (sets) for the Shuttle Selatan service in Johor, more than RM200 million | [RTM, June 2026](https://berita.rtm.gov.my/nasional/senarai-berita-nasional/senarai-artikel/peruntukan-rm200-juta-untuk-10-set-tren-baharu-shuttle-selatan/), read through a search summary | sourced |
 | Two to three years from order to delivery | [Malay Mail, 20 June 2026](https://www.malaymail.com/news/malaysia/2026/06/20/why-diesel-anthony-loke-defends-shuttle-selatan-choice-to-avoid-years-of-waiting/224511), read through a search summary | sourced |
 | Prices of all other kinds of train, wagons, buses and trams | Worked out from the first row by length and kind, or judged | estimated |
 | Four payments, penalties by the day, lifetimes, training times | Common in such contracts, not taken from one of them | estimated |
