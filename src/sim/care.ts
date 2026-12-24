@@ -2,6 +2,7 @@
 import { DELAY, MAINTENANCE, STOCK } from '../config/balance';
 import { CONDITION } from '../config/balance';
 import { CREWS, FAULTS, METHODS, PARTS, PROTECT, WORKS } from '../config/works';
+import { WINTER } from '../config/m11';
 import { PIECE_EFFECT } from '../config/m3';
 import { runoffAt } from './develop';
 import { DEAL6 } from '../config/m6';
@@ -14,7 +15,7 @@ import { less } from './mastery';
 import type { Game, Result } from './game';
 import { rand } from './rng';
 import type { Train } from './timetable';
-import type { Condition, Edge, Fault, FaultKind, Msg, Part, RegionId, Work, WorkMethod, WorkType } from './types';
+import type { Condition, Edge, Fault, FaultKind, LineId, Msg, Part, RegionId, Work, WorkMethod, WorkType } from './types';
 
 const PARTS_OF: Part[] = ['track', 'signals', 'wire', 'bridges'];
 /** Risk of failure against the risk at the reference condition. Never zero. */
@@ -53,6 +54,7 @@ export function disruption(g: Game, r: RegionId): Disruption {
   for (const p of st.projects) if (p.region === r && (p.kind === 'double' || p.kind === 'wire') && p.stage === 'build' && p.method === 'close' && !p.ask) { d.blocked.set(p.at, 'all'); d.buses.add(p.at); }
   for (const [id, e] of cableEdges(g, r)) if (cableStops(g, id)) { d.blocked.set(e, 'all'); d.buses.add(e); }
   for (const e of slideEdges(g, r)) d.blocked.set(e, 'all');
+  for (const e of winterEdges(g, r)) { d.blocked.set(e, 'all'); d.buses.add(e); }
   for (const [e, min] of Object.entries(voltSlow(g, r))) d.slow.set(e, (d.slow.get(e) ?? 0) + min);
   d.any = !!(d.blocked.size || d.slow.size || d.stranded.size);
   return d;
@@ -86,9 +88,12 @@ function describe(g: Game, e: Edge, part: Part, c: Condition, weak: boolean): Pi
 }
 export const protectedBy = (g: Game, edge: string, how: 'drains' | 'ultrasonic' | 'clearing') => (g.state.protect[edge]?.[how] ?? -1) >= g.state.day;
 
+/** Coast lines that the player closes from November to January. No train runs, so no train is caught by a washout. */
+export const winterShut = (g: Game, edge: string, day = g.state.day) => { const m = /^L-(\w+)-/.exec(edge); return !!m && !!g.state.winter[m[1] as LineId] && WINTER.months.includes(calendarMonth(day)); };
+export const winterEdges = (g: Game, r: RegionId) => (r === 'peninsula' && Object.keys(g.state.winter).length ? [...g.graph.edges.keys()].filter((e) => winterShut(g, e)) : []);
 /** Chance that a part of a section fails on a given day. */
 export function edgeRisk(g: Game, e: Edge, part: Part, day = g.state.day): number {
-  const st = g.state, c = st.edgeCondition[e.id][part]; if (!c) return 0;
+  const st = g.state, c = st.edgeCondition[e.id][part]; if (!c || winterShut(g, e.id, day)) return 0;
   const weak = part === 'bridges' && st.weak[e.id];
   let p = (FAULTS.perKmYear[part] * (weak ? Math.max(FAULTS.weakKm, e.km) : e.km) * hazard(c.now)) / 365;
   if (part === 'bridges') p *= (0.4 + FAULTS.rain * DELAY.monsoon[e.region][calendarMonth(day)]) * (weak ? FAULTS.weakSpot : 1) * (protectedBy(g, e.id, 'drains') ? PROTECT.drains : 1) * (g.drained(e) ? PIECE_EFFECT.drainage : 1) * runoffAt(g, g.nearStation(e));

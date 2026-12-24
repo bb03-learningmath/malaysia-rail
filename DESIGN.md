@@ -3,11 +3,11 @@
 The player runs a fictional public rail agency in Peninsular Malaysia, Sabah and Sarawak: setting timetables, winning approval for
 projects, building them, and keeping trains and track in order. New readers should start with Part D, which has the requirements. Part B lists what is built. Parts A and C record how the plan was made and can be skipped.
 
-This file merges two briefs from the game's owner: the original prompt, and additions of 24 December 2026. It is the single source of truth. Where Part E differs from Part D, Part E wins.
-Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements. Part E records later
-changes from `docs/chat-essentials.md` and was approved the same day, except E9. That section records later items. Its first group (electric metre-gauge lines, power outages and station features) was built as Milestone 8. More lines and cableways followed as Milestone 9, and the train museum with new ways to buy trains as Milestone 10. The rest, which covers the wider economy, freight near homes and workers, waits for the owner. The additions are kept in `docs/design-additions.md`.
+This file merges two briefs from the game's owner: the original prompt, and additions of 24 December 2026. It is the single source of truth for the design. Where Part E differs from Part D, Part E wins.
+The owner has approved all parts. Part E records later
+changes from `docs/chat-essentials.md`. Its last section, E9, holds the items that became Milestones 8 to 11. The additions are kept in `docs/design-additions.md`.
 
-**What is built:** Milestones 1 to 10 (Part B). README.md describes the game as it plays today.
+**What is built:** Milestones 1 to 11 (Part B). README.md describes the game as it plays today.
 
 # Part A. Contradictions and how they are resolved
 
@@ -172,6 +172,24 @@ Choices made while building, confirmed by the owner: closed lines that the playe
 4. Nine checks for whether a train fits: gauge, width and height, axle load, platform height, couplers, wire, signals, climate and spare parts. A used train must have its gauge, platform height and signals changed where they differ. Changes to couplers and climate can be left out, and then it breaks down more.
 5. At most 50 types of train, counted over trains in service and on order. A type from a family the agency already has costs less to add and to keep.
 
+**The owner's decisions for lines 1 to 6: done on 24 December 2026**
+
+The files in [docs/proposed-lines](docs/proposed-lines/README.md) hold the decisions, and the eleven lines are listed in E9. The numbers below are the numbers of the lines. The game follows the decisions like this (`src/config/m9.ts` and `src/sim/lines.ts`):
+1. Cross-Johor, the line from Kluang, has two branches at Ayer Hitam, to Batu Pahat and to Yong Peng. From Yong Peng a line can go on to Muar, and the game warns when it would run beside the west coast line. Tangkak gets a line from Muar, and no link from there to the main line.
+2. On the west coast the game suggests Tampin to Melaka first. Trains that skip stations need passing loops or a second track.
+3. Northern: between Gerik and Jeli only a bus runs. The railway stays in the game as a rejected study with its price. A railway from Jeli to Tanah Merah is optional. Older saves that already have a railway there keep it.
+4. True East Coast: the line from Johor Bahru to Kota Tinggi comes first. The coast north of it and Muadzam Shah get a bus before any railway. The player can close the coast lines from November to January, with buses in their place.
+5. Johor X runs as four direct routes to JB Sentral: from Kukup, the Port of Tanjung Pelepas, Pasir Gudang and Desaru. Desaru is reached by way of Kota Tinggi, and the bridge comes later. Passenger trains to the port wait for passing loops.
+6. The north-west coast line leaves the existing railway at Shah Alam. Teluk Intan gets a bus to Tapah Road first.
+
+Six lines were added for this, which makes 53 with the 47 of Milestone 9. No line of Milestone 9 changed its route.
+
+**Milestone 11, economy, goods trains near homes and workers: done on 24 December 2026**
+1. Seven kinds of good and bad times, drawn from the seed (`src/sim/economy.ts`): boom, slump, high interest, dear oil, weak ringgit, short supplies and trade that moves away. None starts before March 2028. Each is announced three months ahead, and 78% of the forecasts come true. Each hurts somewhere and helps somewhere, and has one or two answers. Calm mode switches them off.
+2. Four ways past people's homes for the goods trains of a contract (`src/sim/homes.ts`). The minutes in the comparison come from the real timetable, run on eight sample days for each way. Goods trains always wait for passenger trains, so the table shows both how long goods trains wait and how late they make others.
+3. Rules for the workers of building firms, an own crew, apprentices, housing and four invented people with goals (`src/sim/workers.ts`). A test over 40 seeds checks that recruiting through a cheap agent costs more for the same work than fair recruitment.
+4. Until the player decides something about workers or goods trains, neither changes any cost. Good and bad years affect every game, and the scripted players still have to win each act with them.
+
 # Part C. Milestone 1 data model changes
 
 A record of the plan made before Milestone 1 was written. "Now" in this part means the code as it stood then.
@@ -225,7 +243,7 @@ A record of the plan made before Milestone 1 was written. "Now" in this part mea
 - Peninsula: current network plus closed lines such as Tampin-Melaka and Taiping-Port Weld.
 - Sabah: the separate Tanjung Aru-Beaufort-Tenom line.
 - Sarawak: mainly new-build, with the old Kuching line as a historical scenario.
-- No rail link between regions. Each has its own budget, terrain, demand and approval rules.
+- No rail link between the Peninsula, Sabah and Sarawak, except the line to Lawas that Milestone 9 added. Each has its own budget, terrain, demand and approval rules.
 
 ## Core loop
 
@@ -270,6 +288,8 @@ Research the real process first: railway approval, land acquisition, environment
 Southern Johor, starting January 2027. The passenger service is paused after averaging about six riders a day on two trips each way. Planned halts: Taman Daya, Bandar Baru Seri Alam and Pasir Putih. The player can also propose Taman Abad, Kampung Melayu Majidee and Larkin (no source found for these, so labelled invented), or extend passenger service west towards Tanjung Pelepas. Winning means reaching a ridership target while staying solvent. This scenario is Act 1 of the main quest.
 
 ## D1. Milestones
+
+Milestones 1 to 7 come from the two briefs. Milestones 8 to 11 were added later and are listed in E9.
 
 | Milestone | From the original prompt | Added on 24 December 2026 |
 |---|---|---|
@@ -675,7 +695,7 @@ These are the English counts in a window 1,440 pixels wide, without the closed d
 
 ## E9. New items from the updated essentials file
 
-Recorded on 24 December 2026 from [docs/chat-essentials.md](docs/chat-essentials.md), sections 1, 2 and Part A. **Status:** the items with proposed Milestones 8, 9 and 10 were approved and built the same day, see Part B. The items for Milestone 11 are recorded and not approved for building. Rows marked **built** are done. The first table and the one on station features describe the game as it was before Milestone 8. Two files support this section: [docs/ktmb-fleet.md](docs/ktmb-fleet.md), a list of real train classes, and [the map of the eleven lines](docs/maps/malayan-rail-proposed-lines.png), drawn by `docs/maps/map-proposed-lines.py`. That script also needs a coastline file, `land.json`, which is not in the repository.
+Recorded on 24 December 2026 from [docs/chat-essentials.md](docs/chat-essentials.md), sections 1, 2 and Part A. **Status:** the items with proposed Milestones 8, 9 and 10 were approved and built the same day, see Part B. Milestone 11 followed later the same day. Rows marked **built** are done. The first table and the one on station features describe the game as it was before Milestone 8. Two files support this section: [docs/ktmb-fleet.md](docs/ktmb-fleet.md), a list of real train classes, and [the map of the eleven lines](docs/maps/malayan-rail-proposed-lines.png), drawn by `docs/maps/map-proposed-lines.py`. That script also needs a coastline file, `land.json`, which is not in the repository.
 
 Item numbers from A1 to A17 are those of the essentials file, not parts of this one. When this was recorded, Milestones 1 to 7 were finished, so new work needed new milestones. Four were proposed: 8 for track, power and stations, 9 for lines and cableways, 10 for trains and the museum, and 11 for the economy and workers.
 
@@ -693,9 +713,9 @@ Item numbers from A1 to A17 are those of the essentials file, not parts of this 
 | Train museum (A16) | A catalogue in two wings, metre and standard gauge, with real classes to read about and invented trains to order | Orders are placed in the Trains tab, for general types | 6 | 10, **built** |
 | Buying trains (A17) | New, joint order, local assembly, lease, used or rebuilt, with checks that a train fits | All routes except the joint order. Gauge, wire and axle load are checked, and platform length when a train is made longer. The outline of the train, platform height, couplers, signalling and climate are not | 6, 7 | 10, **built** |
 | At most 50 train types (A17) | A limit on types, not on the number of trains, with families that share parts | 8 general types and no limit | 6 | 10, **built** |
-| Economy (A14) | Warnings of booms, recessions and changes in prices and interest, with choices and a calm mode | Diesel, electricity and exchange rates move. The basic interest rate does not. There are no booms, recessions or calm mode | 5, 6 | 11 |
-| Freight near homes (A14) | Freight only after a customer signs. Compare loops, night paths and separate routes | New goods traffic starts with a contract. The comparison is missing | 4 | 11 |
-| Workers (A14) | Migrant and local workers, fair recruitment, welfare, apprentices, responsibility for subcontractors | Drivers and technicians are hired and trained. The rest is missing | 6 | 11 |
+| Economy (A14) | Warnings of booms, recessions and changes in prices and interest, with choices and a calm mode | Diesel, electricity and exchange rates move. The basic interest rate does not. There are no booms, recessions or calm mode | 5, 6 | 11, **built** |
+| Freight near homes (A14) | Freight only after a customer signs. Compare loops, night paths and separate routes | New goods traffic starts with a contract. The comparison is missing | 4 | 11, **built** |
+| Workers (A14) | Migrant and local workers, fair recruitment, welfare, apprentices, responsibility for subcontractors | Drivers and technicians are hired and trained. The rest is missing | 6 | 11, **built** |
 
 All figures for cableways are invented until they are researched. The owner's estimate for lines 1 to 11 is about 150 trains for an hourly service and about 300 for a half-hourly one.
 

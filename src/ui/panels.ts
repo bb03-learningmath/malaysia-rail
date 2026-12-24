@@ -18,6 +18,7 @@ import { SKILLS } from '../data/skills';
 import type { Fault, MeasureId, Part, Project, WorkMethod, WorkType } from '../sim/types';
 import { esc, fixed, int, pct, rm, tag } from './dom';
 import { actNow } from '../sim/acts';
+import { workersPart } from './people';
 import { masteryPart, seasonPart } from './season';
 import { farPart, renewPart } from './borneo';
 import { latePart } from './network';
@@ -74,7 +75,7 @@ export function projectsTab(v: View) {
   const g = v.game, st = g.state, mine = live(g).filter((p) => p.region === v.region), done = st.projects.filter((p) => p.region === v.region && p.stage === 'done');
   const sites = v.region === 'peninsula' ? SITES.filter((s) => !g.graph.stations.has(s.id) && !live(g).some((p) => p.at === s.id)) : [], joint = g.has('joint'), cost = PROJECTS.cost.study;
   return `<h2>${t('pj.title')}</h2><p class="why">${t('pj.intro')}</p>${mine.length ? mine.map((p) => projectCard(v, p)).join('') : `<p>${t('pj.none')}</p>`}
-    ${renewPart(v)}<h3 ${actNow(g) === 1 ? 'data-open' : ''}>${t('pj.sites')}</h3>${v.region !== 'peninsula' ? `<p>${t('pj.where')}</p>` : `<p>${t('pj.estimate', { ...costRange(g, PROJECTS.cost.halt), study: rm(cost) })} ${tag('invented')}</p>`}
+    ${workersPart(v)}${renewPart(v)}<h3 ${actNow(g) === 1 ? 'data-open' : ''}>${t('pj.sites')}</h3>${v.region !== 'peninsula' ? `<p>${t('pj.where')}</p>` : `<p>${t('pj.estimate', { ...costRange(g, PROJECTS.cost.halt), study: rm(cost) })} ${tag('invented')}</p>`}
     ${sites.map((s) => { const at = siteOn(g, s.id)!; return `<article class="card"><h4>${esc(s.name)}</h4><p>${t('pj.people', { n: int(at.pop.pop1) })}. ${t(s.branch ? 'pj.branch' : 'pj.main')}<br><small>${t('pj.plan')}</small> ${tag(s.src)}</p><div class="row">${btn(`propose|halt|${s.id}`, t('pj.propose', { cost: rm(cost) }), { main: !v.picked.size })}${btn(`site|${s.id}`, t('pj.show'))}${joint ? btn(`pick|${s.id}`, t('pj.pick'), { pressed: v.picked.has(s.id) }) : ''}</div></article>`; }).join('')}
     ${joint && v.picked.size > 1 ? `<div class="row">${btn(`propose|halt|${[...v.picked].join(',')}`, `${t('pj.joint')}: ${rm(cost * 0.7 * v.picked.size)}`, { main: true })}</div>` : ''}
     ${done.length ? `<h3>${t('pj.done')}</h3><ul class="plain">${done.map((p) => `<li>${esc(projectName(g, p))} <small>${dateName(p.log.at(-1)!.day)}, ${rm(p.paid)}</small></li>`).join('')}</ul>` : ''}`;

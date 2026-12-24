@@ -1,4 +1,5 @@
 /** Builds the HTML of each panel from the game state. No events here: buttons carry data attributes that main.ts listens for. */
+import { econPart } from './people';
 import { COSTS, FARE_LIMITS, LOAN, MAINTENANCE, REGION_BUDGET, RESCUE, STOCK, TIMETABLE, wayOf } from '../config/balance';
 import { dateName, monthName, monthShort, say, t } from '../i18n';
 import type { TextKey } from '../i18n/en';
@@ -99,7 +100,7 @@ function moneyTab(v: View) {
     <h3>${t('m.ahead')}</h3>${last ? `<table>${row(t('m.aheadRun'), signedRm(o.running))}${o.building ? row(t('m.aheadBuild'), signedRm(o.building)) : ''}</table><p>${Number.isFinite(o.months) ? t('m.aheadMonths', { n: Math.floor(o.months), all: Number.isFinite(o.withLoan) ? Math.floor(o.withLoan) : '–' }) : t('m.aheadUp')} ${tag('estimated')}</p>` : `<p>${t('m.aheadNone')}</p>`}
     ${ledger(t('m.soFar'), soFar)}
     <h3>${t('m.funds')}</h3><p class="why">${t('m.fundsWhy')}</p>${st.funds.map((f) => `<p>${t('m.fundLeft', { purpose: t(K('fund.' + f.purpose)), n: rm(f.left), date: dateName(f.until) })}</p>`).join('')}${st.bid ? `<p>${t('m.fundWait', { purpose: t(K('fund.' + st.bid.purpose)), date: dateName(st.bid.day) })}</p>` : day - st.lastBid < FUND_RULES.gap ? `<p>${t('why.fundWait', { n: FUND_RULES.gap - (day - st.lastBid) })}</p>` : `<p>${t('m.fundChance', { n: pct(fundChance(g, r)) })} ${tag('invented')}</p><div class="row col">${(Object.keys(FUNDS) as FundId[]).map((f) => btn(`fund|${f}`, t('m.fundAsk', { purpose: t(K('fund.' + f)), n: rm(FUNDS[f].amount[r]) }))).join('')}</div>`}
-    ${fairPart(v)}${ticketPart(v)}${govPart(v)}
+    ${econPart(g)}${fairPart(v)}${ticketPart(v)}${govPart(v)}
     <h3>${t('m.loans')}</h3><p>${t('m.interest', { n: fixed(g.loanRate(r) * 100, 1) })} ${tag('estimated')}</p>
     <div class="row"><button data-loan="${step}" data-k="borrow">${t('m.borrow', { n: rm(step) })}</button><button data-loan="${-step}" data-k="repay" ${st.loan ? '' : 'disabled'}>${t('m.repay', { n: rm(Math.min(step, st.loan || step)) })}</button></div>
     ${r === 'peninsula' ? `<h3>${t('m.supply')}</h3><p>${t('m.supplyNow', { n: pct(materialPrice(g)) })} ${tag('invented')}</p>${tools.supplyUntil > day ? `<p>${t('m.supplyOn', { date: dateName(tools.supplyUntil) })}</p>` : btn('supply', t('m.supplySign', { n: rm(MATERIALS.fee) }))}` : ''}

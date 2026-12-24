@@ -6,6 +6,7 @@ import type { Game, Result } from './game';
 import { rel, trust } from './projects';
 import { finalMood } from './final';
 import { big } from './mastery';
+import { econ } from './economy';
 import { pick, rand } from './rng';
 import type { RegionId, ServiceSpec } from './types';
 
@@ -34,10 +35,10 @@ export function moodOf(g: Game, r: RegionId, s: ServiceSpec, tripKm: number): Da
   if (h) want *= long ? HOLIDAYS[h.id].long : HOLIDAYS[h.id].local;
   for (const e of st.events.active) if (e.region === r) { const k = EVENTS[e.id], f = e.fixed ? { ...k, ...k.fix } : k; want *= (long ? f.long : f.local) ?? 1; late += f.late ?? 0; }
   const plan = h ? Math.max(st.rush, (st.quests.flags.rush ?? 0) > st.day ? 2 : 0) : 0, more = plan && long ? RUSH.extra[plan] + big(g, 'rush') : 0;
-  const hard = finalMood(g); want *= hard.want; late += hard.late;
+  const hard = finalMood(g), ec = econ(g); want *= hard.want * (long ? ec.long : ec.local); late += hard.late;
   return { want, room: (h && long ? RUSH.oneWay : 1) * (1 + more), cost: 1 + more * RUSH.cost[plan], late: late + (long ? RUSH.late[plan] : 0) };
 }
-export const goodsMood = (g: Game, r: RegionId) => g.state.events.active.reduce((a, e) => a * (e.region === r && !e.fixed ? EVENTS[e.id].goods ?? 1 : 1), 1);
+export const goodsMood = (g: Game, r: RegionId) => g.state.events.active.reduce((a, e) => a * (e.region === r && !e.fixed ? EVENTS[e.id].goods ?? 1 : 1), econ(g).goods);
 
 /** Called for each region as its day closes, with the people carried and those who found no room. */
 export function countRush(g: Game, r: RegionId, carried: number, away: number) {

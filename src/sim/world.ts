@@ -2,7 +2,7 @@
 import { COACH, LINES } from '../config/m4';
 import { CABLE, MOUNTAIN } from '../config/m9';
 import { haversineKm } from './graph';
-import type { Edge, LineData, MapChange, NetNode, Network, RegionId, Station } from './types';
+import type { Edge, LineData, LineId, MapChange, NetNode, Network, RegionId, Station } from './types';
 
 const lengthOf = (c: [number, number][]) => c.slice(1).reduce((x, p, i) => x + haversineKm(c[i][0], c[i][1], p[0], p[1]), 0);
 /** Point at a share of the way along a line, and the index of the corner before it. */
@@ -57,6 +57,7 @@ function lay(net: Network, nodes: NetNode[], edges: Edge[], stations: Station[],
   if (c.route === 'old') for (const id of l.replaces) { const i = edges.findIndex((e) => e.id === id); if (i >= 0) edges.splice(i, 1); }
   nodes.find((n) => n.id === last)!.loop = true;
   r.parts.forEach((coords, i) => {
+    if (!road && laid(net, edges.map((e) => e.id), c.id, i, r.parts.length)) { last = at(stops[i].id); return; }
     const s = stops[i], [lon, lat] = coords[coords.length - 1], had = stations.find((x) => x.id === s.id), node = had?.node ?? nodeOf(s.id);
     // A place that already has a coach stop gets its station there.
     if (!had) { nodes.push({ id: node, lon, lat, region, station: s.id, loop: true }); stations.push(stopOf(l, s.id, lon, lat, road)); } else if (!road && had.id.startsWith('n-')) had.kind = stopOf(l, s.id, lon, lat).kind;
@@ -70,6 +71,11 @@ function lay(net: Network, nodes: NetNode[], edges: Edge[], stations: Station[],
     }
     last = node;
   });
+}
+/** Is there track of another line between the stops of part `i` already? */
+export function laid(net: Network, edges: string[], id: LineId, i: number, parts: number): boolean {
+  const pair = (l: LineId, k: number, n: number) => { const d = net.lines![l], s = d.stops.slice(d.stops.length - n), a = k ? s[k - 1].id : d.stops.length > n ? d.stops[d.stops.length - n - 1].id : d.join.kind === 'station' ? d.join.at : ''; return a && [a, s[k].id].sort().join(); }, want = pair(id, i, parts); if (!want) return false;
+  return edges.some((e) => { const m = /^L-(\w+)-(\d+)(?:\.0)?$/.exec(e); if (!m || m[1] === id) return false; const l = m[1] as LineId, n = Object.entries(net.lines![l].routes).find(([k]) => k !== 'bus' && k !== 'cable')![1].parts.length; return pair(l, +m[2], n) === want; });
 }
 export const nodeOf = (stop: string) => 'n-' + stop;
 export function stopOf(l: LineData, id: string, lon: number, lat: number, road = false): Station {

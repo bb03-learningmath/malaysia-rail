@@ -2,6 +2,7 @@
 import { monthIndex, monthStart } from './calendar';
 import { DEMAND as D } from '../config/balance';
 import { AFFORD, BORDER, GROUPS, GROWTH, PULL, ROADS } from '../config/m4';
+import { econ } from './economy';
 import type { Game } from './game';
 import { rand } from './rng';
 import type { Detail, GroupKey, Station } from './types';
@@ -44,7 +45,7 @@ export function spotOf(g: Game, id: string): Spot {
   return { jam: base.jam * (1 - relief) * (1 + (dev?.cars ?? 0)), park: base.park };
 }
 /** Pump price against that of January 2027. */
-export function fuelPrice(g: Game): number { const y = today(g) / 365, ph = rand(g.state.seed, 'pump', 0) * 6.28; return g.state.roads.fuel * (1 + ROADS.fuelSwing * (Math.sin(y * 2.7 + ph) - Math.sin(ph))); }
+export function fuelPrice(g: Game): number { const y = today(g) / 365, ph = rand(g.state.seed, 'pump', 0) * 6.28; return econ(g).pump * g.state.roads.fuel * (1 + ROADS.fuelSwing * (Math.sin(y * 2.7 + ph) - Math.sin(ph))); }
 export const roadNet = (g: Game): RoadNet => { const m = new Map<string, Spot>(); return { fuel: fuelPrice(g), concession: g.state.concession, at: (id) => m.get(id) ?? (m.set(id, spotOf(g, id)), m.get(id)!) }; };
 
 /** Once a year: petrol subsidies may shrink, and states widen roads. The border railway opens in its first weeks. */

@@ -25,7 +25,7 @@ describe('roads', () => {
   });
 });
 describe('new lines', () => {
-  it('every line has a file, stops and at least one answer that is not a railway', () => { expect(LINE_IDS).toHaveLength(47); for (const l of LINE_IDS) { const d = net.lines[l]; expect(d.routes.bus, l).toBeTruthy(); for (const [k, r] of Object.entries<any>(d.routes)) { expect(r.km, l + k).toBeGreaterThan(6); expect(r.parts.length).toBe(r.parts_km.length); } } });
+  it('every line has a file, stops and at least one answer that is not a railway', () => { expect(LINE_IDS).toHaveLength(53); for (const l of LINE_IDS) { const d = net.lines[l]; expect(d.routes.bus, l).toBeTruthy(); for (const [k, r] of Object.entries<any>(d.routes)) { expect(r.km, l + k).toBeGreaterThan(6); expect(r.parts.length).toBe(r.parts_km.length); } } });
   it('a study compares all answers fairly: coaches are cheapest, trains run through', () => {
     const g = fresh(1), c = caseFor(g, 'dickson'), by = Object.fromEntries(c.map((x) => [x.id, x])); expect(c.map((x) => x.id)).toEqual(['nothing', 'coach', 'lanes', 'old', 'road', 'new']);
     expect(by.coach.cost).toBeLessThan(by.lanes.cost); expect(by.lanes.minutes).toBeLessThan(by.coach.minutes); for (const x of c) { expect(x.agency).toBeLessThanOrEqual(x.cost); expect(Number.isFinite(x.riders + x.perYear + x.minutes)).toBe(true); }
@@ -74,4 +74,4 @@ describe('land, support and power', () => {
   }, 400_000);
   it('power is enough at the start, and too much load slows trains', () => { const g = rich(); expect(loads(g).every((f) => f.level !== 'red')).toBe(true); expect(slowed(g)).toEqual({}); for (const s of g.state.services) if (/^(kv|nk)/.test(s.id)) s.tripsPerDay = 90; g.bump(); expect(loads(g).some((f) => f.level !== 'green')).toBe(true); g.state.feeders = {}; });
 });
-it('takes saves from Milestone 3', () => { const g = fresh(3); run(g, 3); const o = JSON.parse(serialize(g.state)); for (const k of ['lines', 'hubs', 'roads', 'dev', 'support', 'feeders', 'buses2', 'acts', 'concession']) delete o[k]; delete o.relations.council; o.version = 4; const s = deserialize(JSON.stringify(o), net); expect(s.version).toBe(12); g.load(s); run(g, 32); expect(g.state.buses2.care).toBe(0); expect(newGame).toBeTruthy(); }, 400_000);
+it('takes saves from Milestone 3', () => { const g = fresh(3); run(g, 3); const o = JSON.parse(serialize(g.state)); for (const k of ['lines', 'hubs', 'roads', 'dev', 'support', 'feeders', 'buses2', 'acts', 'concession']) delete o[k]; delete o.relations.council; o.version = 4; const s = deserialize(JSON.stringify(o), net); expect(s.version).toBe(13); g.load(s); run(g, 32); expect(g.state.buses2.care).toBe(0); expect(newGame).toBeTruthy(); }, 400_000);

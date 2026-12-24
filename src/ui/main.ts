@@ -39,6 +39,7 @@ import { propose } from '../sim/projects';
 import { Streets, type StreetData } from '../sim/streets';
 import { setCare } from '../sim/city';
 import * as V from './views';
+import { askPaths } from './people';
 
 type Speed = keyof typeof SPEEDS;
 const SAVE = 'restoring-malayan-rail', LANG = SAVE + '-lang', LOW = SAVE + '-low', DAY = CALENDAR.dayEnd - CALENDAR.dayStart;
@@ -248,6 +249,7 @@ $('#panel').addEventListener('click', (e) => {
   if (b.dataset.svc) select({ kind: 'service', id: b.dataset.svc }, true);
   if (b.dataset.a === 'new') newService();
   if (b.dataset.upkeep) { game.setUpkeep(region, b.dataset.upkeep as Upkeep); save(); render(); }
+  if (b.dataset.paths) { askPaths(b.dataset.paths); render(); return; }
   if (b.dataset.loan) { const n = +b.dataset.loan, r = n > 0 ? game.borrow(region, n) : game.repay(region, -n); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (b.dataset.alert) {
     const [r, kind, id] = b.dataset.alert.split('|'); if (r !== region) setRegion(r as RegionId);

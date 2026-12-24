@@ -48,6 +48,7 @@ export const LINES = {
     muar: ['Batu Pahat', 'Parit Raja', 'Ayer Hitam', 'Kluang'], kukup: ['Pontian', 'Pekan Nanas', 'Kangkar Pulai', 'Kempas Baru', 'JB Sentral'], masjidtanah: ['Port Dickson', 'Lukut', 'Seremban'], selangor: ['Klang', 'Shah Alam', 'Subang Jaya', 'KL Sentral'], telukintan: ['Sabak Bernam', 'Sekinchan', 'Kuala Selangor', 'Kapar', 'Klang', 'Shah Alam', 'KL Sentral'],
     kotatinggi: ['Kempas Baru', 'JB Sentral'], endau: ['Kota Tinggi', 'Ulu Tiram', 'Kempas Baru', 'JB Sentral'], kuantan: ['Endau', 'Mersing', 'Jemaluang', 'Kota Tinggi', 'Kempas Baru', 'JB Sentral'], penawar: [], muadzam: [],
     kulim: ['Bukit Mertajam', 'Butterworth'], gerik: ['Sungai Petani', 'Bukit Mertajam', 'Butterworth'], jeli: ['Gerik', 'Baling', 'Kuala Ketil', 'Sungai Petani', 'Bukit Mertajam', 'Butterworth'],
+    yongpeng: ['Ayer Hitam', 'Kluang'], yongmuar: ['Yong Peng', 'Ayer Hitam', 'Kluang'], tangkak: ['Muar'], tanahmerah: ['Tanah Merah', 'Pasir Mas'], tapah: ['Tapah Road', 'Ipoh'], resort: ['Kota Tinggi', 'Kempas Baru', 'JB Sentral'],
     rengit: ['Pontian', 'Pekan Nanas', 'Kangkar Pulai', 'Kempas Baru', 'JB Sentral'],
     senai: ['Kempas Baru', 'JB Sentral'],
     pelepas: ['Skudai', 'Kempas Baru', 'JB Sentral'],
@@ -71,7 +72,7 @@ export const LINES = {
     sandakan: ['Ranau', 'Tamparuli', 'Tuaran', 'Kota Kinabalu', 'Tanjung Aru'],
     tawau: ['Telupid'],
     semporna: ['Kunak'] } as Record<LineId, string[]>,
-  act: { cross: 2, mersing: 2, pontian: 2, dickson: 3, melaka: 3, sitiawan: 3, tuaran: 4, sipitang: 4, kidurong: 6, miri: 6, serian: 6, muar: 7, kukup: 7, masjidtanah: 7, selangor: 7, telukintan: 7, kotatinggi: 7, endau: 7, kuantan: 7, penawar: 7, muadzam: 7, kulim: 7, gerik: 7, jeli: 7, rengit: 8, senai: 8, pelepas: 8, rantau: 8, tebrau: 8, setia: 8, coast: 8, desaru: 8, pengerang: 8, sematan: 8, samarahan: 8, sibu: 8, betong: 8, selangau: 8, lawas: 8, belud: 8, kudat: 8, tamparuli: 8, ranau: 8, kundasang: 8, sandakan: 8, tawau: 8, semporna: 8 } as Record<LineId, 2 | 3 | 4 | 6 | 7 | 8>, // 8: no act asks for it
+  act: { cross: 2, mersing: 2, pontian: 2, dickson: 3, melaka: 3, sitiawan: 3, tuaran: 4, sipitang: 4, kidurong: 6, miri: 6, serian: 6, muar: 7, kukup: 7, masjidtanah: 7, selangor: 7, telukintan: 7, kotatinggi: 7, endau: 7, kuantan: 7, penawar: 7, muadzam: 7, kulim: 7, gerik: 7, jeli: 7, yongpeng: 8, yongmuar: 8, tangkak: 8, tanahmerah: 8, tapah: 8, resort: 8, rengit: 8, senai: 8, pelepas: 8, rantau: 8, tebrau: 8, setia: 8, coast: 8, desaru: 8, pengerang: 8, sematan: 8, samarahan: 8, sibu: 8, betong: 8, selangau: 8, lawas: 8, belud: 8, kudat: 8, tamparuli: 8, ranau: 8, kundasang: 8, sandakan: 8, tawau: 8, semporna: 8 } as Record<LineId, 2 | 3 | 4 | 6 | 7 | 8>, // 8: no act asks for it
   level: { 2: 71, 3: 151, 7: 621, 8: 250 } as Record<2 | 3 | 7 | 8, number>, // the lines of an act open at this level if the act before it is not won yet
   wide: { kmh: 1.3, cost: 1.18 },           // [E] standard gauge against metre gauge
   borneoTrips: { rail: 10, coach: 14, lanes: 24 }, // [I] in a study

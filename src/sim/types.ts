@@ -36,7 +36,7 @@ export interface Network {
 }
 export type LineId = 'cross' | 'mersing' | 'pontian' | 'dickson' | 'melaka' | 'sitiawan' | 'tuaran' | 'sipitang' | 'kidurong' | 'miri' | 'serian'
   | 'muar' | 'kukup' | 'kotatinggi' | 'endau' | 'kuantan' | 'gerik' | 'jeli' | 'selangor' | 'telukintan' | 'masjidtanah' | 'kulim' | 'penawar' | 'muadzam'
-  | 'rengit' | 'senai' | 'pelepas' | 'rantau' | 'tebrau' | 'setia' | 'coast' | 'desaru' | 'pengerang' | 'sematan' | 'samarahan' | 'sibu' | 'betong' | 'selangau' | 'lawas' | 'belud' | 'kudat' | 'tamparuli' | 'ranau' | 'kundasang' | 'sandakan' | 'tawau' | 'semporna';
+  | 'yongpeng' | 'yongmuar' | 'tangkak' | 'tanahmerah' | 'tapah' | 'resort' | 'rengit' | 'senai' | 'pelepas' | 'rantau' | 'tebrau' | 'setia' | 'coast' | 'desaru' | 'pengerang' | 'sematan' | 'samarahan' | 'sibu' | 'betong' | 'selangau' | 'lawas' | 'belud' | 'kudat' | 'tamparuli' | 'ranau' | 'kundasang' | 'sandakan' | 'tawau' | 'semporna';
 /** `bus` is the way of a coach on ordinary roads, from the start station. */
 export type RouteId = 'old' | 'road' | 'new' | 'bus' | 'cable';
 export type How = 'rail' | 'coach' | 'lanes' | 'cable';
@@ -65,6 +65,7 @@ export interface ServiceSpec {
   /** Carriages per train; null = the normal length for its type. */
   cars: number | null;
   fare: string;                        // id of a FareTable; '' for freight
+  /** Sections where a goods train has a track of its own round the town: there it is in nobody's way. */ apart?: string[];
   status: 'running' | 'paused';
   /** Extra trips each way at peak times. */
   peakExtra?: number;
@@ -224,7 +225,9 @@ export interface Claim { id: string; at: [number, number]; near: string; kind: '
 export interface Deal { fed: number; state: number; owner: 'federal' | 'state' | 'joint'; operator: 'agency' | 'joint'; local: 0 | 1 | 2; revenue: 0 | 10 | 20; over: 'agency' | 'shared' }
 export type Want = 'cost' | 'rural' | 'industry' | 'climate' | 'cities' | 'jobs';
 export interface Gov { leader: number; wants: [Want, Want]; next: number; met: number; since: number }
-export interface FreightDeal { id: string; price: number; service: string; until: number; tonnes: number; moved: number; last: number; misses: number }
+export interface FreightDeal { id: string; price: number; service: string; until: number; tonnes: number; moved: number; last: number; misses: number; /** How its trains pass homes, and the day from which they can. */ path?: 'day' | 'night' | 'loops' | 'apart'; pathDay?: number; pathOpen?: true; walls?: true }
+/** The people who build. `owed`: those of the crew who still pay back a recruiter. */
+export interface WorkersState { rule: 'none' | 'promise' | 'check'; recruit: 'fair' | 'cheap'; homes: 'basic' | 'good'; crew: number; owed: number; local: number; coming: { day: number; n: number; kind: 'fair' | 'cheap' | 'learn' }[]; frozen: number; goals: Record<string, number>; met: string[]; found: number }
 
 // ---- Quests, levels ----
 
@@ -234,7 +237,7 @@ export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 12; seed: number;
+  version: 13; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -280,7 +283,9 @@ export interface GameState {
   buses2: { care: 0 | 1 | 2; budget: number; drivers: number; training: { day: number; n: number }[] };
   acts: { done: string[]; streak: number; won2: number | null; won3: number | null; won4: number | null; won5: number | null; won6: number | null; won7: number | null };
   /** Governments by name: 'federal' or the state. */ gov: Record<string, Gov>;
-  /** Cableways: what has been added to each. */ cableways: Partial<Record<LineId, { gear?: true }>>; /** Papers are checked before boarding, not at the border. */ borderEarly: boolean;
+  /** Cableways: what has been added to each. */ cableways: Partial<Record<LineId, { gear?: true }>>; /** Papers are checked before boarding, not at the border. */ borderEarly: boolean; /** Day from which extra loops are ready, by line or 'port'. */ loops: Record<string, number>; /** Lines that close for the winter months, with buses in their place. */ winter: Partial<Record<LineId, true>>;
+  /** Good and bad years: the answers given so far, by the number of the spell. */ economy: { calm: boolean; done: Record<string, string> };
+  workers: WorkersState;
   /** Agreements in force, by line. */ deals: Partial<Record<LineId, Deal>>;
   freight: { deals: FreightDeal[]; terminals: Record<string, true> };
   /** Ways to a station besides walking and buses. */ last: Record<string, { bike?: true; hail?: true; vans?: number }>;

@@ -9,6 +9,8 @@ import { claimsDay, claimsDone, drawClaims, overrun, renewCost, renewed, renewEd
 import { SITES } from '../data/sites';
 import { buildFactor, drawBids, firmOf, onStep, soilAt, stepOf } from './building';
 import { calendarMonth } from './calendar';
+import { econ } from './economy';
+import { crewPace } from './workers';
 import type { Game, Result } from './game';
 import { gain, less } from './mastery';
 import { capitalStop, drawFund, fundFor, fundLeft } from './finance';
@@ -16,7 +18,7 @@ import { haversineKm } from './graph';
 import { rand, signed } from './rng';
 import { levelOf } from './progress';
 import { cityCost, cityShare, relCouncil } from './city';
-import { changesFor, coachCost, govShare, gaugeFor, lineCost, lineData, lineName, lineOpen, notOpen, builtAs, regionOfLine, waitsFor } from './lines';
+import { changesFor, coachCost, govShare, gaugeFor, lineCost, lineData, lineName, lineOpen, notOpen, builtAs, noRail, regionOfLine, waitsFor } from './lines';
 import { cannotBuild, openStage, stageCost, stageShare } from './factory';
 import { STAGES, SITES7 } from '../config/m7';
 import { bestSlot, cannot, isPiece, pieceCost } from './station';
@@ -101,7 +103,7 @@ export function propose(g: Game, kind: Project['kind'], at: string[], upgrade?: 
   if (kind === 'works') { if (!plan.works) return g.no('gone'); if (live(g).some((p) => p.kind === 'works')) return g.no('already'); const why = cannotBuild(g, plan.works, at[0]); if (why) return g.no(why); }
   if (kind === 'siding') { if (!g.graph.stations.has(at[0])) return g.no('gone'); if (st.freight.terminals[at[0]]) return g.no('already'); }
   if (kind === 'renew') { if (!RENEW[at[0]]) return g.no('gone'); if (renewed(g, at[0])) return g.no('already'); if (!renewOpen(g)) return g.no('regionFirst', { name: '@region.sabah', level: REGION_LEVEL.sabah }); }
-  if (kind === 'line' || kind === 'coach') { const l = at[0] as LineId, d = lineData(g, l); if (!d) return g.no('gone'); if (!lineOpen(g, l)) return notOpen(g, l); if (waitsFor(g, l, kind === 'line' && plan.route !== 'cable')) return g.no('lineFirst', { name: lineName(g, waitsFor(g, l, kind === 'line' && plan.route !== 'cable')!) }); if (live(g).some((p) => p.at === l)) return g.no('already'); if (kind === 'coach' ? builtAs(g, l).length : builtAs(g, l).some((c) => c.how === 'rail' || c.how === 'cable')) return g.no('already'); if (kind === 'line' && (d.coach !== (plan.route === 'cable') || !plan.route || plan.route === 'bus' || !d.routes[plan.route])) return g.no('gone'); if (kind === 'line' && !st.lines[l]?.study) return g.no('studyFirst'); if (kind === 'line') plan = plan.route === 'cable' ? { route: 'cable' } : { ...plan, wired: true, gauge: gaugeFor(g, l) }; if (plan.lanes && !g.has('transit')) return g.no('skill'); }
+  if (kind === 'line' || kind === 'coach') { const l = at[0] as LineId, d = lineData(g, l); if (!d) return g.no('gone'); if (!lineOpen(g, l)) return notOpen(g, l); if (waitsFor(g, l, kind === 'line' && plan.route !== 'cable')) return g.no('lineFirst', { name: lineName(g, waitsFor(g, l, kind === 'line' && plan.route !== 'cable')!) }); if (live(g).some((p) => p.at === l)) return g.no('already'); if (kind === 'line' && noRail(g, l)) return g.no(noRail(g, l)!); if (kind === 'coach' ? builtAs(g, l).length : builtAs(g, l).some((c) => c.how === 'rail' || c.how === 'cable')) return g.no('already'); if (kind === 'line' && (d.coach !== (plan.route === 'cable') || !plan.route || plan.route === 'bus' || !d.routes[plan.route])) return g.no('gone'); if (kind === 'line' && !st.lines[l]?.study) return g.no('studyFirst'); if (kind === 'line') plan = plan.route === 'cable' ? { route: 'cable' } : { ...plan, wired: true, gauge: gaugeFor(g, l) }; if (plan.lanes && !g.has('transit')) return g.no('skill'); }
   if (kind === 'wire') { const e = g.graph.edges.get(at[0]); if (!e || !e.playable || e.status !== 'open' || e.system !== 'metre' || e.use === 'none') return g.no('gone'); if (e.electrified) return g.no('already'); if (![e.a, e.b].some((n) => g.graph.adj.get(n)!.some((x) => x.edge.electrified && x.edge.playable))) return g.no('wireJoin'); }
   if (kind === 'feeder' && !g.graph.stations.has(at[0])) return g.no('gone');
   if (kind === 'urban' && plan.bus?.mode === 'metro') { if (!metroOpen(g)) return g.no('level', { n: METRO.level }); } else if (kind === 'urban' && !(plan.bus?.mode && plan.bus.mode !== 'bus' && g.has(plan.bus.mode === 'tram' ? 'trams' : 'transit'))) return g.no('skill');
@@ -190,8 +192,9 @@ export function projectsDay(g: Game) {
   for (const p of live(g)) {
     if (p.claims) claimsDay(g, p); if (p.ask) continue;
     const wet = p.stage === 'build' && DELAY.monsoon[p.region][calendarMonth(day)] > 0.015;
-    if (p.stage === 'build' && p.staged) pay(g, p, (buildCost(p) / p.days) * (wet ? P.monsoonSlow : 1));
-    p.left -= wet ? P.monsoonSlow : 1;
+    const step1 = (wet ? P.monsoonSlow : 1) * (p.stage === 'build' ? econ(g).pace * (p.staged ? crewPace(g) : 1) : 1);
+    if (p.stage === 'build' && p.staged) pay(g, p, (buildCost(p) / p.days) * step1);
+    p.left -= step1;
     if (p.stage === 'build' && p.firm) {
       const step = stepOf(1 - Math.max(0, p.left) / p.days);
       if (STEPS.indexOf(step) > STEPS.indexOf(p.step ?? 'ground')) { p.step = step; const x = onStep(g, p, step); if (x.ask) { p.ask = x.ask; p.blocked = { key: 'block.ground', args: { soil: '@soil.' + p.soil } }; p.surveyed = true; tell(g, p, 'alert.ground', 'warning'); continue; } if (x.late) { p.left += x.late; p.days += x.late; note(g, p, 'late', { n: x.late }); tell(g, p, 'alert.late'); } }

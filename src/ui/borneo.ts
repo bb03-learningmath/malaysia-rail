@@ -11,6 +11,7 @@ import { hubFits, lastGain, reachScore, rings } from '../sim/last';
 import { buildCost, live } from '../sim/projects';
 import type { CareId, Deal, LineId, Project, RegionId, ServiceSpec } from '../sim/types';
 import { esc, fixed, int, pct, rm, signedRm, tag } from './dom';
+import { pathPart } from './people';
 import { bar, btn } from './panels';
 import type { View } from './views';
 
@@ -25,7 +26,7 @@ export function goodsTab(v: View) {
     const o = offerFor(g, c), deal = st.deals.find((d) => d.id === c.id), head = `<b>${esc(c.name)}</b><br><small>${t('gd.from', { goods: t(K('gd.' + c.goods)), from: esc(c.from), to: esc(c.to) })}</small>`;
     const terminal = (i: 0 | 1) => { const id = o.ends![i], p = live(g).find((x) => x.kind === 'siding' && x.at === id); return `<p>${o.ready[i] ? `✓ ${t('gd.ready', { name: esc(name(g, id)) })}` : p ? t('gd.building', { name: esc(name(g, id)), stage: t(K('stage.' + p.stage)) }) : btn(`propose|siding|${id}`, t('gd.terminal', { name: esc(name(g, id)), n: rm(GOODS.terminal.cost) }))}</p>`; };
     return `<details class="card" data-goods="${c.id}" data-k="f-gd-${c.id}" ${deal ? 'open' : ''}><summary>${head}</summary><table>${row(t('gd.all', { n: int(c.tonnes) }), '')}${row(t('gd.road', { n: each(roadPrice(c)) }), '', 'estimated')}${o.load ? row(t('gd.train', { n: int(o.load.tonnes) }), '', 'estimated') : ''}</table>
-      ${o.load ? `<p class="why"><small>${t('gd.limit', { n: fixed(o.load.grade, 0) })}</small></p>` : `<p>${t('gd.noLine')}</p>`}${deal ? `<p>✓ ${t('gd.on', { price: each(deal.price), date: dateName(deal.until), n: int(deal.last), due: int(deal.tonnes / 12), miss: deal.misses })}</p>${bar(deal.last, deal.tonnes / 12, c.name)}<div class="row"><button class="link" data-svc="${deal.service}" data-k="gd-${c.id}">${t('a.show')}</button></div>`
+      ${o.load ? `<p class="why"><small>${t('gd.limit', { n: fixed(o.load.grade, 0) })}</small></p>` : `<p>${t('gd.noLine')}</p>`}${deal ? `<p>✓ ${t('gd.on', { price: each(deal.price), date: dateName(deal.until), n: int(deal.last), due: int(deal.tonnes / 12), miss: deal.misses })}</p>${bar(deal.last, deal.tonnes / 12, c.name)}<div class="row"><button class="link" data-svc="${deal.service}" data-k="gd-${c.id}">${t('a.show')}</button></div>${pathPart(g, deal)}`
         : o.load ? `${terminal(0)}${terminal(1)}${o.options.map((x, i) => btn(`goods|${c.id}|${i}`, t('gd.sign', { price: each(x.price), n: int(x.tonnes), trips: x.trips, year: signedRm(x.perYear) }), { cls: 'choice', off: !o.ready.every(Boolean) })).join('')}` : ''}</details>`;
   }).join('')}<p>${t('gd.rule', { y: GOODS.years, n: pct(GOODS.keep), m: GOODS.maxMisses })}</p>${v.region === 'sarawak' ? `<p class="why">${t('gd.back')}</p>` : ''}<p><span class="why">${t('gd.invented')}</span> ${tag('invented')}</p>`;
 }

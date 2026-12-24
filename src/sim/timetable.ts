@@ -18,7 +18,7 @@ export interface Tune { turnround: number; stop: number; run: number; /** Minute
 export const PLAIN: Tune = { turnround: TIMETABLE.turnroundMin, stop: 1, run: 1, extra: {} };
 
 /** `sec` groups legs that are entered as one section: a train may only wait before a section, never inside it. */
-export interface TrainLeg { step: RouteStep; enter: number; leave: number; sec: number }
+export interface TrainLeg { step: RouteStep; enter: number; leave: number; sec: number; /** On a track of its own. */ own?: boolean }
 /** Condition of the track on a section, 0 to 100. */
 export type TrackCondition = (edgeId: string) => number;
 export interface Train {
@@ -133,7 +133,8 @@ export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition:
       }
       const total = parts.reduce((x, q) => x + q.run + q.dwell, 0) - parts[parts.length - 1].dwell;
       let go: number;
-      if (p.steps[i].edge.tracks === 1) {
+      const own = !!p.s.apart && parts.every((q) => p.s.apart!.includes(q.step.edge.id));
+      if (own) go = t; else if (p.steps[i].edge.tracks === 1) {
         // Every edge in the section must be free for the whole passage (token working).
         go = t;
         for (let again = true; again;) {
@@ -159,7 +160,7 @@ export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition:
       t = go;
       for (const q of parts) {
         atStop = q.stop !== null;
-        legs.push({ step: q.step, enter: t, leave: t + q.run, sec });
+        legs.push({ step: q.step, enter: t, leave: t + q.run, sec, ...(own ? { own } : {}) });
         t += q.run;
         if (q.stop) { stops.push({ station: q.stop, arr: t, dep: t + q.dwell }); next++; }
         t += q.dwell;

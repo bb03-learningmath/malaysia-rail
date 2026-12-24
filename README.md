@@ -33,7 +33,7 @@ npm test
 
 The map fills the screen. A panel with tabs stands on the left, the details of whatever you choose appear on the right, the
 calendar is at the bottom, and money, goal, level and Menu are at the top. Good results raise your level, and some tools open
-only at a certain level. A game year takes about an hour at Normal speed and about 12 minutes at Fast.
+only at a certain level. Each town also has a level of trust in your agency. It falls after broken promises, forced land purchase or noise at night, and people who trust you less support your next project there less. A game year takes about an hour at Normal speed and about 12 minutes at Fast.
 
 The left panel starts with six tabs: Story, Services, Projects, Buses, Trains and Money. **More** shows the other seven: Lines, Goods, Repairs, Skills, Factory, Reports and Alerts.
 The game brings Lines, Goods and Factory into view when the story needs them. In a panel, a heading with a small triangle opens when you
@@ -68,7 +68,7 @@ Sabah's existing trains are yours from the first day. If you finish an act befor
 
 The line from Kempas Baru to Pasir Gudang in southern Johor is paused, because it carried about six people a day. The real
 service is due to pause on 1 January 2027, the day the game starts. Win by reaching 500
-riders a day for three months in a row, with at least one feeder bus running and the Peninsula's cash above zero. The Story tab lists the steps.
+riders a day for three months in a row, with at least one feeder bus (a local bus that brings people to the station) running and the Peninsula's cash above zero. The Story tab lists the steps.
 Each step below starts with the tab in the left panel where you do it, or **Map**.
 
 1. **Services:** under **South**, choose **Kempas Baru – Pasir Gudang**, set about 8 trips each way, save, and press **Restart service**. Few people ride until the first halt opens.
@@ -133,9 +133,13 @@ There are five endings. The one you get depends on what your railway does best. 
 
 ### All lines
 
-The Lines tab sorts the 47 lines you can build into eleven groups, such as West Coast or Kota Kinabalu to the east coast. Each line shows the act it belongs to. The 23 lines marked **extra** are not needed for any act. In the Peninsula they open when you win Act 3 or reach level 250. In Sabah and Sarawak they open with the region, at levels 250 and 500.
+The Lines tab sorts the 53 lines you can build into eleven groups, such as West Coast or Kota Kinabalu to the east coast. Each line shows the act it belongs to. The 29 lines marked **extra** are not needed for any act. In the Peninsula they open when you win Act 3 or reach level 250. In Sabah and Sarawak they open with the region, at levels 250 and 500.
 
 - **Mountains:** some lines need long tunnels and bridges, because a train climbs at most 25 metres in a kilometre. The line's card lists their length, and any length through protected land. Protected land makes the environment stage longer.
+- **Order of building:** some lines wait for others. The coast north of Kota Tinggi and the line to Teluk Intan need a bus first, and the bridge line to Desaru comes after the line by way of Kota Tinggi. The card of each line says what it waits for.
+- **Gerik to Jeli:** only a bus crosses these mountains. The card shows what a railway would cost, and why the agency's study rejected it.
+- **Passing loops:** a passing loop is a second track where trains meet. Passenger trains to Tanjung Pelepas, and trains on the west coast that skip stations, need loops first. You buy them on the line's card.
+- **Winter on the coast:** from November to January floods can wash out the lines along the east coast. You can close those lines for the three months, and buses run instead.
 - **Cableway:** Kundasang in Sabah, 717 m above the nearest railway town, can have a coach or a cableway. A study compares them. Wind, lightning and a yearly check stop the cableway on some days, and landslides close the road on others. Better equipment halves the stops for weather.
 - **The way to Lawas:** the line crosses from Sabah into Sarawak, so both state governments have to agree to the terms. Every train waits 16 minutes while papers are checked. You can pay for checks before people board, which cuts the wait to 5 minutes.
 
@@ -160,6 +164,12 @@ A railway usually loses more money each year than a coach. The Money and Service
 - **Track:** choose a piece of track on the map to add a second track (from level 45), four tracks (from level 100) or overhead wire. The same place shows the load on the power supply and the level crossings, which can be replaced with bridges.
 - **Money:** the Money tab shows how many months the cash lasts, separates running costs from building costs, and takes one application a year for a building grant. If the money runs out, the ministry puts in just enough to pay the bills and cuts your monthly grant. If the accounts are not back in order after a year, it takes over for another year: it writes off half the loan, sets the fares and allows no large works. In hard mode a takeover ends the game.
 
+### Economy, goods trains and building workers
+
+- **Good and bad years:** from the second year on, a boom, a slump, high interest or dear oil can change prices, riders and goods for some months. The Money tab announces each one three months ahead, and about one forecast in five is wrong. Each hurts in one place and helps in another, and you can pay for one measure against it. A button in the Money tab turns on calm mode, in which every year is ordinary.
+- **Goods trains and homes:** after you sign a contract in the Goods tab, **Compare the ways** shows four ways to run the trains: by day, at night, with more passing loops, or on their own track round the largest towns. The table gives the cost, the waiting time and how many people hear the trains. Trains at night cost trust in the towns every month. Noise walls cut the noise, and the loss of trust, by about half.
+- **The people who build:** in the Projects tab, after Act 1, you decide what building firms must do for their workers. From level 45 you can keep a crew of your own, with workers from abroad and local apprentices. A crew makes large works faster and a little cheaper. Workers hired through a cheap agent arrive in debt, many leave, and when it comes to light you pay them back with a fine.
+
 ### Trains and the people who run them
 
 When a timetable needs more trains, the game leases them by the month. No act needs bought trains, except that Act 5 asks for one of your own design. Buying is slower but costs less in the long run. All of this is in the Trains tab.
@@ -181,8 +191,8 @@ When a timetable needs more trains, the game leases them by the month. No act ne
 - **Repairs:** track, signals, wires, bridges and trains wear out and break down. The game plans the repairs for you unless you
   turn that off in the Repairs tab. To plan a job yourself, choose a piece of track on the map.
 - **Requests:** in the Story tab, people send requests for help. You can say no. Some promises cost money every month.
-- **Power failures:** the overhead wires get their power at feeding points, and one can fail for a few days. Trains and trams around it slow down, and people trust you less. The Repairs tab then offers five answers, such as telling passengers, sending a diesel engine or borrowing power from the next feeding point. In the Trains tab, under electricity, you can buy a second supply, which prevents failures, or batteries, which halve the harm. A button there turns random failures off.
-- **Holidays and events:** the Story tab announces long holidays, when long-distance trains fill up, and you can plan extra trains for them. Haze, heat, a cup final and other events last some days, and most have an answer you can pay for.
+- **Power failures:** the overhead wires get their power at feeding points, and one can fail for a few days. Trains and trams around it slow down, and people trust you less. The Repairs tab then offers five measures, such as telling passengers, sending a diesel engine or borrowing power from the next feeding point. In the Trains tab, under electricity, you can buy a second supply, which prevents failures, or batteries, which halve the harm. A button there turns random failures off.
+- **Holidays and events:** the Story tab announces long holidays, when long-distance trains fill up, and you can plan extra trains for them. Haze, heat, a cup final and other events last some days, and you can pay for a measure against most of them.
 - **Let staff do it:** for a monthly wage, staff keep the timetables or the feeder buses in order. You switch this on at the end of the Services tab, and can keep single services in your own hands.
 - **Skills:** good results earn experience points (XP). Each level brings a point to spend in the Skills tab, and larger unlocks come at every tenth level up to 80 and at level 100. From level 51, most levels bring a point for small lasting gains, such as track that wears more slowly. Larger skills go on up to level 750, and each level after that opens a colour for your trains.
 
@@ -207,8 +217,11 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - The electric trains for new lines are general types. Their prices are estimated, and no real train of 1,000 mm track was checked for Sabah or Sarawak.
 - Accidents are not simulated. Skipped checks lead to breakdowns and trains being stopped, never to injuries.
 - The routes the game suggests for feeder buses are drawn as straight lines. Only routes you draw yourself follow streets.
-- The 47 new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
-- Nobody, and no test program, has played with the 23 extra lines for years at a time. Tests check that each one can be built and carries passengers.
+- The 53 new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
+- Nobody, and no test program, has played with the 29 extra lines for years at a time. Tests check that each one can be built and carries passengers.
+- Good and bad years, what builders do to their workers, and the people named in the crew are invented. Wages, fees and quotas are rough guesses, not real figures.
+- The track for goods trains round the largest towns is not drawn on the map, and nobody living beside it is counted.
+- No person has played through several good and bad years, and the scripted players do not answer them.
 - Crocker Range Park in Sabah is missing from the map data for protected land, so the line to Ranau shows too little of it.
 - All figures for the cableway are invented. It is drawn as a line on the map, without pylons.
 - The checks for whether a train fits are simplified. Which used trains fail which check is decided by chance, not by real measurements.
@@ -246,6 +259,8 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 
 ## Where things are
 
+Each file in `src/config/` from `m3.ts` on is named after the milestone that added it.
+
 | Path | Contents |
 |---|---|
 | `src/config/balance.ts` | Balance numbers for trains, riders and money, commented and tagged sourced, estimated or invented |
@@ -259,6 +274,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 | `src/config/m8.ts` | The same for power failures, lifts and small station works |
 | `src/config/m9.ts` | The same for the extra lines, tunnels, the state border and the cableway |
 | `src/config/m10.ts` | The same for train types, joint orders, fit checks and museum designs |
+| `src/config/m11.ts` | The same for good and bad years, goods trains near homes, building workers and winter closures |
 | `src/data/` | Halt sites, skills, story steps, requests and museum exhibits |
 | `src/sim/` | The simulation. No browser code, no UI imports |
 | `src/i18n/` | All English and Malay text |

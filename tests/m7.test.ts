@@ -85,7 +85,7 @@ describe('the network and the last test', () => {
 });
 
 it('saves the factory and takes saves from Milestone 6', () => {
-  const g = rich(16); works(g, 4); W.setSteady(g, 'peninsula', 'shuttleDmu', 2); const back = deserialize(serialize(g.state), net); expect(back.factory).toEqual(g.state.factory); const o = JSON.parse(serialize(g.state)); delete o.factory; delete o.last6; delete o.help.works; delete o.acts.won5; delete o.acts.won7; o.version = 8; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(12); expect(up.factory.stage).toBe(0); expect(up.last6.state).toBe('none'); g.load(up); run(g, 2);
+  const g = rich(16); works(g, 4); W.setSteady(g, 'peninsula', 'shuttleDmu', 2); const back = deserialize(serialize(g.state), net); expect(back.factory).toEqual(g.state.factory); const o = JSON.parse(serialize(g.state)); delete o.factory; delete o.last6; delete o.help.works; delete o.acts.won5; delete o.acts.won7; o.version = 8; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(13); expect(up.factory.stage).toBe(0); expect(up.last6.state).toBe('none'); g.load(up); run(g, 2);
 });
 
 it('an old save keeps its progress when the levels go from 500 to 750', () => {
