@@ -14,7 +14,7 @@ export function firstCondition(seed: number, id: string): Condition {
 export function firstEdgeConditions(seed: number, g: RailGraph): Record<string, EdgeCondition> {
   const out: Record<string, EdgeCondition> = {};
   for (const e of g.net.edges) if (e.playable && e.status === 'open' && e.use !== 'none')
-    out[e.id] = { track: firstCondition(seed, e.id + 't'), signals: firstCondition(seed, e.id + 's'), wire: e.electrified ? firstCondition(seed, e.id + 'w') : null, bridges: null };
+    out[e.id] = { track: firstCondition(seed, e.id + 't'), signals: firstCondition(seed, e.id + 's'), wire: e.electrified ? firstCondition(seed, e.id + 'w') : null, bridges: firstCondition(seed, e.id + 'b') };
   return out;
 }
 
@@ -43,15 +43,16 @@ export function makeTrain(st: Pick<GameState, 'seed' | 'day'>, n: number, type: 
 }
 
 /** One day of wear, upkeep and routine inspection. Calls back when an inspection finds something in poor shape. */
-export function ageAssets(st: GameState, kmToday: Record<string, number>, poor: (kind: 'edge' | 'train', id: string, part: string, value: number, region: RegionId) => void, regionOf: (edge: string) => RegionId) {
+export function ageAssets(st: GameState, kmToday: Record<string, number>, poor: (kind: 'edge' | 'train', id: string, part: string, value: number, region: RegionId) => void, regionOf: (edge: string) => RegionId, wearOf: (edge: string) => number = () => 0, miss = 0) {
   const step = (c: Condition, id: string, settle: number, wear: number): boolean => {
     c.now = Math.min(99, Math.max(1, c.now + (settle - c.now) * K.driftPerDay - wear));
     if ((st.day + Math.floor(rand(st.seed, 'inspect-slot', 0, id) * K.inspectEvery)) % K.inspectEvery !== 0) return false;
-    c.known = Math.round(c.now); c.seen = st.day; return c.known < K.warnBelow;
+    // A routine inspection can miss damage, so the figure is never lower than the truth.
+    c.known = Math.min(99, Math.round(c.now + (c.now < 80 ? miss * rand(st.seed, 'misread', st.day, id) : 0))); c.seen = st.day; return c.known < K.warnBelow;
   };
   for (const [id, e] of Object.entries(st.edgeCondition)) {
     const r = regionOf(id), settle = MAINTENANCE[st.regions[r].upkeep].settle;
-    for (const part of ['track', 'signals', 'wire', 'bridges'] as const) { const c = e[part]; if (c && step(c, id + part, settle, 0)) poor('edge', id, part, c.known!, r); }
+    for (const part of ['track', 'signals', 'wire', 'bridges'] as const) { const c = e[part]; if (c && step(c, id + part, settle, wearOf(id))) poor('edge', id, part, c.known!, r); }
   }
   for (const [id, c] of Object.entries(st.stationCondition)) step(c, id, 78, 0);
   for (const t of st.trains) {

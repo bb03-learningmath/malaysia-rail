@@ -33,7 +33,7 @@ export interface Network {
 }
 /** Populated grid cells near the railway: lon, lat, people. */
 export type PopCells = [number, number, number][];
-/** A change the player has made to the map. Nothing creates these before Milestone 2. */
+/** A change the player has made to the map. `onEdge` and `atKm` refer to the section as it was in the original map data. */
 export type MapChange =
   | { day: number; kind: 'edge'; id: string; set: Partial<Pick<Edge, 'status' | 'tracks' | 'electrified' | 'maxKmh' | 'use'>> }
   | { day: number; kind: 'station'; id: string; set: Partial<Pick<Station, 'status' | 'kind' | 'loop'>> }
@@ -52,11 +52,17 @@ export interface ServiceSpec {
   cars: number | null;
   fare: string;                        // id of a FareTable; '' for freight
   status: 'running' | 'paused';
+  /** Extra trips each way at peak times. */
+  peakExtra?: number;
+  /** Goes first at passing places, whatever its type. */
+  priority?: boolean;
+  /** A cheaper pass for regular riders. */
+  pass?: boolean;
   /** Has a line "note.<id>" in the text files. */
   hasNote?: boolean;
   src: Partial<Record<'trips' | 'stops' | 'status' | 'stock', Label>>;
 }
-export interface FareTable { id: string; region: RegionId; base: number; perKm: number; src: Label }
+export interface FareTable { id: string; region: RegionId; base: number; perKm: number; src: Label; /** Share taken off between 10 am and 4 pm. */ offPeak?: number }
 
 // ---- Assets ----
 
@@ -69,8 +75,9 @@ export interface TrainUnit {
   src: Label;
 }
 export interface Depot { id: string; region: RegionId; station: string; src: Label }
-/** Track sections have separate conditions for each part. wire is null where there is none; bridges until surveyed. */
+/** Track sections have separate conditions for each part. wire is null where there is none. `bridges` covers bridges and culverts. */
 export interface EdgeCondition { track: Condition; signals: Condition; wire: Condition | null; bridges: Condition | null }
+export type Part = keyof EdgeCondition;
 
 // ---- Trips, door to door ----
 
@@ -80,7 +87,7 @@ export interface TripLeg { kind: LegKind; mode: 'walk' | 'train'; minutes: numbe
 
 // ---- Money ----
 
-export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue';
+export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve';
 /** Positive = money in. `ref` is the service, train, edge or station it belongs to. */
 export interface Entry { day: number; cat: Category; ref: string; amount: number }
 
@@ -100,12 +107,68 @@ export interface RegionState {
   /** Riders a day each service has built up, before weekday and season effects. */
   riders: Record<string, number>;
   boardings: Record<string, number>;
+  crews: number; parts: number; partsOnOrder: { day: number; n: number }[];
+  /** Area managers plan the maintenance and order parts themselves. */
+  autoCare: boolean;
+  /** Money set aside for emergencies. */
+  reserve: number;
 }
 export type AlertLevel = 'info' | 'warning' | 'critical';
-export interface Alert { day: number; level: AlertLevel; region: RegionId; msg: Msg; target?: { kind: 'service' | 'station' | 'edge' | 'money' | 'report'; id: string } }
+export interface Alert { day: number; level: AlertLevel; region: RegionId; msg: Msg; target?: { kind: 'service' | 'station' | 'edge' | 'money' | 'report' | 'project' | 'quest' | 'care' | 'bus' | 'skills'; id: string } }
+
+// ---- Failures and maintenance ----
+
+export type FaultKind = 'brokenRail' | 'signalFault' | 'wireDown' | 'washout' | 'flood' | 'landslide' | 'trainFault';
+export interface Fault {
+  id: string; day: number; region: RegionId; kind: FaultKind; part: Part | 'train';
+  /** Edge id, or train id for a broken-down train. */
+  at: string; left: number; cost: number;
+  steady: boolean; buses: boolean;
+  /** Condition when it failed: shown in the report on what went wrong. */
+  condition: number; known: number | null; cause: Msg; avoid: Msg;
+  /** A quest has taken over the decision: ordinary repair waits. */
+  heldBy?: string;
+}
+export interface PastFault { day: number; region: RegionId; kind: FaultKind; at: string; condition: number; cause: Msg; avoid: Msg; days: number }
+export type WorkType = 'inspect' | 'routine' | 'preventive' | 'overhaul' | 'drains' | 'ultrasonic' | 'clearing';
+export type WorkMethod = 'night' | 'weekend' | 'full';
+export interface Work { id: string; region: RegionId; edge: string; type: WorkType; part: Part; method: WorkMethod; buses: boolean; days: number; left: number; cost: number; auto?: boolean }
+
+// ---- Buses, stations and projects ----
+
+export interface BusRoute {
+  id: string; region: RegionId; station: string; to: string; stops: [number, number][]; km: number; people: number;
+  trips: number; fare: number; hold: number; status: 'running' | 'paused';
+  /** The train timetable it was timed to; null = not timed. Out of step when that timetable has changed. */
+  timedTo: string | null; follow: boolean; council: boolean; since: number;
+}
+export type UpgradeId = 'gate' | 'shelter' | 'busBay' | 'platform';
+export type StationFit = Partial<Record<Exclude<UpgradeId, 'platform'>, true>> & { platformM?: number };
+export type StageId = 'study' | 'talks' | 'submission' | 'display' | 'land' | 'permits' | 'build' | 'inspection' | 'done';
+export type GroupId = 'homeowners' | 'traders' | 'commuters' | 'landowners' | 'reserve';
+export type Concern = 'noise' | 'compensation' | 'flooding' | 'parking' | 'jobs' | 'access';
+export type MeasureId = 'townHall' | Concern | 'layout' | 'move';
+export interface Group { id: GroupId; size: number; support: number; concern: Concern; known: boolean }
+export interface Project {
+  id: string; kind: 'halt' | 'loop' | 'upgrade'; region: RegionId; started: number;
+  /** Halt: site id. Loop and upgrade: station id. */
+  at: string; upgrade?: UpgradeId;
+  stage: StageId; left: number; days: number; stages: StageId[];
+  /** Set when the player has to decide something before it can go on. */
+  blocked: Msg | null; ask: 'objections' | 'court' | 'money' | 'reinspect' | null;
+  groups: Group[]; measures: MeasureId[]; skippedTalks: boolean; moved: boolean; joint: boolean;
+  estimate: number; final: number; paid: number; staged: boolean; log: { day: number; msg: Msg }[];
+}
+
+// ---- Quests, levels ----
+
+export interface QuestRun { id: string; stage: string; since: number; ctx: Record<string, string>; result?: Msg }
+export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id: string; day: number; end: string }[]; flags: Record<string, number>; lastOffer: number }
+/** A running cost the player has promised to pay, such as a crossing keeper. */
+export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 2; seed: number;
+  version: 3; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -115,8 +178,25 @@ export interface GameState {
   changes: MapChange[];
   alerts: Alert[]; pauseAt: AlertLevel;
   nextId: number;
-  // Filled by later milestones.
-  projects: never[]; quests: Record<string, never>;
+  /** Condition of each section that today's timetable is planned for: updated monthly and when work ends. */
+  planned: Record<string, number>;
+  /** Goes up with every change that affects ridership or the timetable. */
+  rev: number;
+  faults: Fault[]; past: PastFault[]; works: Work[];
+  /** Day until which a section has cleared drains, a rail test or cut vegetation. */
+  protect: Record<string, Partial<Record<'drains' | 'ultrasonic' | 'clearing', number>>>;
+  /** Culverts with a hidden cause of failure, and whether it has been dealt with. */
+  weak: Record<string, boolean>;
+  /** Minutes added to every train on a section, by a decision such as a guarded crossing. */
+  slow: Record<string, number>;
+  buses: BusRoute[]; fit: Record<string, StationFit>;
+  /** People with a special reason to use a station, such as shift workers with a bus. */
+  extra: Record<string, number>;
+  projects: Project[]; quests: QuestState; standing: Standing[];
   relations: { federal: number; state: Record<string, number> };
-  player: { xp: number; skills: string[] };
+  /** Trust of the people living near a station, 0 to 100; 50 at the start. */
+  trust: Record<string, number>;
+  act: { done: string[]; streak: number; target: number; won: number | null; reviewed: boolean };
+  player: { xp: number; skills: string[]; sandbox: boolean; best: Record<string, number>; lastChoice: number; punctual: number };
+  tools: { fuelFixed: number; schoolAt: string; schoolUntil: number; pool: string; watch: string; cheapLoan: string[]; crewsDue: number; types: Record<string, number>; council: boolean };
 }

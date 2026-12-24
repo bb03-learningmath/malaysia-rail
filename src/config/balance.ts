@@ -117,14 +117,16 @@ export const MAINTENANCE = {
 export const CONDITION = {
   startMin: 62, startMax: 92, // [I] opening condition of each asset is drawn from this range
   driftPerDay: 0.0022,        // [E] share of the gap to the settling point closed each day (about half in 10 months)
+  wearPerTrain: 0.00009,      // [E] points lost for each train a day with a 14-tonne axle load
+  wetWear: 0.2,               // [E] points lost a day, times the monsoon figure below
   slowBelow: 60,              // trains start to lose time on a section below this
   slowPerPoint: 0.008,        // extra running time per point below it
   inspectEvery: 90,           // [E] days between routine inspections of one asset
-  neverInspected: 0.12,       // [I] share of assets with no inspection record on day one
+  neverInspected: 0.12,        // [I] share of assets with no inspection record on day one
   warnBelow: 55,              // an inspection that finds less than this raises an alert
 };
 
-/** Small daily delays. Breakdowns arrive in Milestone 2. */
+/** Small daily delays. Breakdowns are in works.ts. */
 export const DELAY = {
   chance: 0.09,               // [E] chance that a train meets a small problem on its trip
   perHour: 0.035,             // [E] added for each hour of the trip

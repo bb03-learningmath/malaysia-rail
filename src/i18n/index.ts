@@ -1,12 +1,14 @@
 import type { Msg } from '../sim/types';
 import { en, type TextKey } from './en';
 import { ms } from './ms';
+import { questTexts } from '../data/quests';
 export type Lang = 'en' | 'ms';
-const TEXT = { en, ms }, LOCALE = { en: 'en-MY', ms: 'ms-MY' };
+/** Quest texts live with the quests and are added here under keys that start with q. */
+const TEXT: Record<'en' | 'ms', Record<string, string>> = { en: { ...questTexts('en'), ...en }, ms: { ...questTexts('ms'), ...ms } }, LOCALE = { en: 'en-MY', ms: 'ms-MY' };
 let lang: Lang = 'en';
 export const getLang = () => lang;
 export const setLang = (l: Lang) => { lang = l; };
-export const isKey = (k: string): k is TextKey => k in en;
+export const isKey = (k: string): k is TextKey => k in TEXT.en;
 /** `month` counts months since January 2027. A value starting with @ is itself a text key. */
 export function t(key: TextKey, args: Record<string, string | number> = {}): string {
   return TEXT[lang][key].replace(/\{(\w+)\}/g, (_, k: string) => {

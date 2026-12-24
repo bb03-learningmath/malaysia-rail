@@ -13,6 +13,10 @@ import { CONDITION, STOCK, TIMETABLE } from '../config/balance';
 import type { RailGraph, RouteStep } from './graph';
 import type { ServiceSpec } from './types';
 
+/** Small changes to how trains run, from skills and decisions. */
+export interface Tune { turnround: number; stop: number; run: number; /** Minutes added to every train on a section. */ extra: Record<string, number> }
+export const PLAIN: Tune = { turnround: TIMETABLE.turnroundMin, stop: 1, run: 1, extra: {} };
+
 /** `sec` groups legs that are entered as one section: a train may only wait before a section, never inside it. */
 export interface TrainLeg { step: RouteStep; enter: number; leave: number; sec: number }
 /** Condition of the track on a section, 0 to 100. */
@@ -62,15 +66,18 @@ export function edgeSpeed(g: RailGraph, step: RouteStep, stock: ServiceSpec['sto
 export function conditionFactor(condition: number): number {
   return 1 + Math.max(0, CONDITION.slowBelow - condition) * CONDITION.slowPerPoint;
 }
-export function runMinutes(g: RailGraph, step: RouteStep, stock: ServiceSpec['stock'], condition: TrackCondition): number {
-  return (step.edge.km / edgeSpeed(g, step, stock)) * 60 * TIMETABLE.runningAllowance * conditionFactor(condition(step.edge.id));
+export function runMinutes(g: RailGraph, step: RouteStep, stock: ServiceSpec['stock'], condition: TrackCondition, tune: Tune = PLAIN): number {
+  return (tune.extra[step.edge.id] ?? 0) + tune.run * (step.edge.km / edgeSpeed(g, step, stock)) * 60 * TIMETABLE.runningAllowance * conditionFactor(condition(step.edge.id));
 }
 
-export function departures(s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep'>): number[] {
+type Times = Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep' | 'peakExtra'>;
+/** Extra peak trips: half in the morning, half in the evening. */
+function peakTimes(n: number): number[] { const am = Math.ceil(n / 2), at = (from: number, k: number, i: number) => Math.round(from + (90 * (i + 0.5)) / k); return Array.from({ length: n }, (_, i) => (i < am ? at(400, am, i) : at(1020, n - am, i - am))); }
+export function departures(s: Times): number[] {
   const n = s.tripsPerDay;
   if (n <= 0) return [];
-  if (n === 1) return [s.firstDep];
-  return Array.from({ length: n }, (_, i) => Math.round(s.firstDep + ((s.lastDep - s.firstDep) * i) / (n - 1)));
+  const base = n === 1 ? [s.firstDep] : Array.from({ length: n }, (_, i) => Math.round(s.firstDep + ((s.lastDep - s.firstDep) * i) / (n - 1)));
+  return s.peakExtra ? [...base, ...peakTimes(s.peakExtra)].sort((a, b) => a - b) : base;
 }
 
 const interval = (s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep'>) => (s.tripsPerDay > 1 ? (s.lastDep - s.firstDep) / (s.tripsPerDay - 1) : 24 * 60);
@@ -78,12 +85,12 @@ const interval = (s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep'>) 
  * On a quiet line one train goes out and comes back before the next departure, so the return trips leave later.
  * Otherwise trains leave both ends at the same time (offset 0).
  */
-export function returnOffset(s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep'>, tripMin: number): number {
-  const cycle = 2 * (tripMin + TIMETABLE.turnroundMin);
-  return interval(s) >= cycle && s.lastDep + cycle <= 27 * 60 ? Math.ceil((tripMin * 1.1 + TIMETABLE.turnroundMin) / 5) * 5 : 0;
+export function returnOffset(s: Times, tripMin: number, turn = TIMETABLE.turnroundMin): number {
+  const cycle = 2 * (tripMin + turn);
+  return !s.peakExtra && interval(s) >= cycle && s.lastDep + cycle <= 27 * 60 ? Math.ceil((tripMin * 1.1 + turn) / 5) * 5 : 0;
 }
 
-export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition: TrackCondition): Timetable {
+export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition: TrackCondition, tune: Tune = PLAIN): Timetable {
   const single = new Map<string, Slots>(), lanes = new Map<string, Lane>();
   const failed: string[] = [];
   type Plan = { s: ServiceSpec; dep: number; up: boolean; n: number; steps: RouteStep[]; stops: string[] };
@@ -93,14 +100,14 @@ export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition:
     const el = STOCK[s.stock].electric;
     const down = g.routeVia(s.stops, el), up = g.routeVia([...s.stops].reverse(), el);
     if (!down || !up || !down.steps.length) { failed.push(s.id); continue; }
-    const free = down.steps.reduce((x, st) => x + runMinutes(g, st, s.stock, condition), 0) + (s.stops.length - 2) * STOCK[s.stock].stopPenaltyMin;
-    const back = returnOffset(s, free);
+    const free = down.steps.reduce((x, st) => x + runMinutes(g, st, s.stock, condition, tune), 0) + (s.stops.length - 2) * STOCK[s.stock].stopPenaltyMin * tune.stop;
+    const back = returnOffset(s, free, tune.turnround);
     departures(s).forEach((dep, n) => {
       plans.push({ s, dep, up: false, n, steps: down.steps, stops: s.stops });
       plans.push({ s, dep: dep + back, up: true, n, steps: up.steps, stops: [...s.stops].reverse() });
     });
   }
-  const rank = (s: ServiceSpec) => (STOCK[s.stock].freight ? 2 : s.category === 'express' || s.category === 'night' ? 0 : 1);
+  const rank = (s: ServiceSpec) => (s.priority ? -1 : STOCK[s.stock].freight ? 2 : s.category === 'express' || s.category === 'night' ? 0 : 1);
   // Ids break ties, so the order never depends on input order.
   plans.sort((a, b) => rank(a.s) - rank(b.s) || a.dep - b.dep || (a.s.id < b.s.id ? -1 : a.s.id > b.s.id ? 1 : 0) || +a.up - +b.up);
 
@@ -122,7 +129,7 @@ export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition:
         const st = g.stationAtNode.get(endNode(p.steps[k]));
         const isStop = nx < p.stops.length && st === p.stops[nx];
         if (isStop) nx++;
-        parts.push({ step: p.steps[k], run: runMinutes(g, p.steps[k], p.s.stock, condition), dwell: isStop && k < p.steps.length - 1 ? stock.stopPenaltyMin : 0, stop: isStop ? st! : null });
+        parts.push({ step: p.steps[k], run: runMinutes(g, p.steps[k], p.s.stock, condition, tune), dwell: isStop && k < p.steps.length - 1 ? stock.stopPenaltyMin * tune.stop : 0, stop: isStop ? st! : null });
       }
       const total = parts.reduce((x, q) => x + q.run + q.dwell, 0) - parts[parts.length - 1].dwell;
       let go: number;
@@ -176,10 +183,10 @@ export function positionAt(train: Train, minute: number): TrainPos | null {
 }
 
 /** Train sets needed to run a service, from the longest trip in the timetable. */
-export function setsNeeded(tripMin: number, s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep'>): number {
+export function setsNeeded(tripMin: number, s: Times, turn = TIMETABLE.turnroundMin): number {
   if (s.tripsPerDay <= 0) return 0;
-  if (returnOffset(s, tripMin)) return 1;
+  if (returnOffset(s, tripMin, turn)) return 1;
   // Trains leave both ends together, so one set can only cover a pair of trips when the gap allows it.
-  const sets = Math.min(2 * s.tripsPerDay, Math.max(2, Math.ceil((2 * (tripMin + TIMETABLE.turnroundMin)) / Math.max(1, interval(s)))));
+  const sets = Math.min(2 * s.tripsPerDay, Math.max(2, Math.ceil((2 * (tripMin + turn)) / Math.max(1, interval(s))))) + Math.ceil(((s.peakExtra ?? 0) / 2) * Math.min(1, (2 * (tripMin + turn)) / 90));
   return Math.ceil(sets * (1 + TIMETABLE.spareRatio) - 0.5);
 }

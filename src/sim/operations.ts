@@ -11,7 +11,7 @@ import type { Timetable, TrackCondition, Train } from './timetable';
 export interface TrainRun { train: Train; /** Actual minutes, matching train.legs. */ enter: number[]; leave: number[]; late: number; cause: number }
 export interface DayRun { runs: TrainRun[]; onTime: Record<string, number>; delay: Record<string, number> }
 
-export function runDay(tt: Timetable, seed: number, day: number, extraChance: number, condition: TrackCondition, stream = 'delay'): DayRun {
+export function runDay(tt: Timetable, seed: number, day: number, extraChance: number, condition: TrackCondition, stream = 'delay', bad?: { slow: Map<string, number>; stranded: Map<string, number> }): DayRun {
   const runs: TrainRun[] = tt.trains.map((train) => ({ train, enter: [], leave: [], late: 0, cause: 0 }));
   // Each train may lose time once, before one of its sections.
   const hit = runs.map(({ train }) => {
@@ -22,6 +22,9 @@ export function runDay(tt: Timetable, seed: number, day: number, extraChance: nu
     const secs = train.legs[train.legs.length - 1].sec + 1;
     return { sec: Math.floor(rand(seed, stream + ':where', day, train.id) * secs), min: -Math.log(1 - rand(seed, stream + ':size', day, train.id)) * DELAY.meanMin };
   });
+  // Broken-down trains, and sections where every train has to slow down or stop for a signal.
+  const stuck = new Map<string, number>();
+  if (bad?.stranded.size) for (const [s, min] of bad.stranded) { const mine = tt.trains.filter((t) => t.service === s); if (mine.length) stuck.set(mine[Math.floor(rand(seed, 'stranded', day, s) * mine.length)].id, min); }
   // Sections in planned order. Whoever was planned first goes first, so nobody can block anybody for good.
   const jobs: { r: number; a: number; b: number; at: number }[] = [];
   runs.forEach(({ train: { legs } }, r) => { for (let a = 0; a < legs.length;) { let b = a; while (b + 1 < legs.length && legs[b + 1].sec === legs[a].sec) b++; jobs.push({ r, a, b, at: legs[a].enter }); a = b + 1; } });
@@ -33,6 +36,8 @@ export function runDay(tt: Timetable, seed: number, day: number, extraChance: nu
     let go = first.enter;
     if (j.a > 0) go = Math.max(go, run.leave[j.a - 1] + Math.min(1, first.enter - legs[j.a - 1].leave));   // a late train cuts its stop short
     const h = hit[j.r]; if (h && h.sec === first.sec) { go += h.min; run.cause = h.min; }
+    if (j.a === 0 && stuck.has(run.train.id)) { go += stuck.get(run.train.id)!; run.cause = stuck.get(run.train.id)!; }
+    if (bad?.slow.size) for (let i = j.a; i <= j.b; i++) { const m = bad.slow.get(legs[i].step.edge.id); if (m) { const x = m * (0.4 + 0.6 * rand(seed, 'slow', day, run.train.id + legs[i].step.edge.id)); go += x; run.cause += x; } }
     const key = first.step.edge.id + (first.step.forward ? '>' : '<');
     if (single) for (let i = j.a; i <= j.b; i++) go = Math.max(go, free.get(legs[i].step.edge.id) ?? 0);
     else go = Math.max(go, (lane.get(key)?.[0] ?? -99) + TIMETABLE.headwayMin * 0.75);

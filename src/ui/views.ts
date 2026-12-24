@@ -3,14 +3,21 @@ import { COSTS, FARE_LIMITS, LOAN, MAINTENANCE, REGION_BUDGET, RESCUE, STOCK, TI
 import { dateName, monthName, monthShort, say, t } from '../i18n';
 import type { TextKey } from '../i18n/en';
 import { REGIONS, type Game } from '../sim/game';
-import type { AlertLevel, Category, Condition, Label, RegionId, ServiceSpec, StockId, Upkeep } from '../sim/types';
+import type { AlertLevel, Category, Condition, Label, Part, RegionId, ServiceSpec, StockId, Upkeep, WorkMethod, WorkType } from '../sim/types';
+import { levelOf, lineRiders } from '../sim/progress';
+import { possibleStops } from './actions';
+import { bar, busesTab, careTab, projectsTab, skillsTab, storyTab, workForm } from './panels';
 import { dur, esc, fixed, hhmm, int, pct, riders, rm, signedRm, tag } from './dom';
 import { C } from './theme';
 
-export type Tab = 'services' | 'trains' | 'money' | 'report' | 'alerts';
-export const TABS: Tab[] = ['services', 'trains', 'money', 'report', 'alerts'];
+export type Tab = 'story' | 'services' | 'projects' | 'buses' | 'care' | 'trains' | 'money' | 'report' | 'skills' | 'alerts';
+export const TABS: Tab[] = ['story', 'services', 'projects', 'buses', 'care', 'trains', 'money', 'report', 'skills', 'alerts'];
 export type Sel = { kind: 'service' | 'station' | 'edge'; id: string } | null;
-export interface View { game: Game; region: RegionId; sel: Sel; fleetType: string; tripTo: string; live: { service: string; up: boolean; late: number }[] | null }
+export interface View { game: Game; region: RegionId; sel: Sel; fleetType: string; tripTo: string;
+  /** Sites chosen for a joint application. */ picked: Set<string>;
+  /** Station picked for a new bus route, and the region's riders after each idea. */ busAt: string; busGain: number[]; openBus: string;
+  work: { type: WorkType; part: Part; method: WorkMethod };
+  live: { service: string; up: boolean; late: number }[] | null }
 
 const K = (k: string) => k as TextKey;
 export const regionName = (r: RegionId) => t(K('region.' + r));
@@ -28,11 +35,13 @@ export function top(v: View, unread: number) {
     <div class="stat"><span>${t('top.cash', { region: regionName(v.region) })}</span><b class="${st.cash < 0 ? 'neg' : ''}">${rm(st.cash)}</b></div>
     <div class="stat"><span>${t('top.month')}</span><b class="${sum < 0 ? 'neg' : ''}">${signedRm(sum)}</b></div>
     <div class="stat"><span>${t('top.riders')}</span><b>${last && last.riders > 0 ? int(last.riders) : v.game.services(v.region).length ? '–' : t('top.none')}</b></div>
+    <button class="stat goal" data-k="story" data-a="story"><span>${t('top.line')}</span><b>${t('top.goal', { n: int(lineRiders(v.game)), goal: v.game.state.act.target })}</b>${bar(lineRiders(v.game), v.game.state.act.target, t('top.line'))}</button>
+    <button class="stat" data-k="skills" data-a="skills"><span>${t('top.level')}</span><b>${levelOf(v.game.state.player.xp).level}</b></button>
     <span class="sp"></span>
     <button data-k="alerts" data-a="alerts">${t('top.alerts')}${unread ? ` <span class="badge">${unread}</span>` : ''}</button><button data-k="find" data-a="find">${t('top.find')}</button><button data-k="menu" data-a="menu">${t('top.menu')}</button>`;
 }
 export function panel(v: View, tab: Tab) {
-  const body = { services: servicesTab, trains: trainsTab, money: moneyTab, report: reportTab, alerts: alertsTab }[tab](v);
+  const body = { story: storyTab, projects: projectsTab, buses: busesTab, care: careTab, skills: skillsTab, services: servicesTab, trains: trainsTab, money: moneyTab, report: reportTab, alerts: alertsTab }[tab](v);
   return `<div class="tabs" role="tablist">${TABS.map((x) => `<button role="tab" id="tab-${x}" data-k="tab-${x}" aria-selected="${x === tab}" tabindex="${x === tab ? 0 : -1}" data-tab="${x}">${t(K('tab.' + x))}</button>`).join('')}</div><div role="tabpanel" aria-labelledby="tab-${tab}">${body}</div>`;
 }
 
@@ -53,11 +62,11 @@ function trainsTab(v: View) {
     <label class="inline">${t('t.filter')} <select data-k="fleet" data-s="fleet"><option value="">${t('t.all')}</option>${types.map((x) => `<option value="${x}" ${x === v.fleetType ? 'selected' : ''}>${stockName(x)}</option>`).join('')}</select></label>
     <table><thead><tr><th>${t('t.id')}</th><th>${t('t.work')}</th><th class="n">${t('t.cond')}</th></tr></thead>${list.map((x) => {
       const s = x.service ? g.service(x.service) : null;
-      return `<tr><td><b>${x.id.toUpperCase()}</b><br><small>${x.builtYear}${x.tenure === 'leased' ? `, ${t('t.leased')}` : ''}</small></td><td>${s ? `<button class="link" data-svc="${s.id}" data-k="t-${x.id}">${esc(serviceName(g, s))}</button>` : t('t.spare', { depot: esc(stationName(g, g.state.depots.find((d) => d.id === x.depot)!.station)) })}<br><small>${v.fleetType ? '' : stockName(x.type) + ', '}${t('t.km', { n: int(x.km) })}</small></td><td class="n">${x.condition.known === null ? `<small>${t('cond.never')}</small>` : Math.round(x.condition.known)}</td></tr>`;
+      return `<tr><td><b>${x.id.toUpperCase()}</b><br><small>${x.builtYear}${x.tenure === 'leased' ? `, ${t('t.leased')}` : ''}</small></td><td>${s ? `<button class="link" data-svc="${s.id}" data-k="t-${x.id}">${esc(serviceName(g, s))}</button>` : t('t.spare', { depot: esc(stationName(g, g.state.depots.find((d) => d.id === x.depot)!.station)) })}${x.status === 'workshop' ? ` <b class="neg">${t('t.shop')}</b>` : ''}${g.has('strip') && x.status === 'spare' && x.tenure === 'owned' ? ` <button data-do="tool|strip|${x.id}" data-k="strip-${x.id}">${t('t.strip')}</button>` : ''}<br><small>${v.fleetType ? '' : stockName(x.type) + ', '}${t('t.km', { n: int(x.km) })}</small></td><td class="n">${x.condition.known === null ? `<small>${t('cond.never')}</small>` : Math.round(x.condition.known)}</td></tr>`;
     }).join('')}</table><p>${t('t.src')} ${tag('invented')}</p>`;
 }
 
-const ORDER: Category[] = ['fares', 'freight', 'grant', 'loan', 'rescue', 'trains', 'leases', 'stations', 'track', 'overhead', 'interest', 'changes', 'repayment'];
+const ORDER: Category[] = ['fares', 'freight', 'grant', 'loan', 'rescue', 'trains', 'leases', 'stations', 'buses', 'track', 'works', 'repairs', 'projects', 'quests', 'reserve', 'overhead', 'interest', 'changes', 'repayment'];
 function ledger(title: string, totals: Partial<Record<Category, number>>) {
   const rows = ORDER.filter((c) => totals[c]), sum = rows.reduce((a, c) => a + totals[c]!, 0), cls = (n: number) => (n < 0 ? 'neg' : 'pos');
   return `<h3>${title}</h3>` + (rows.length ? `<table>${rows.map((c) => `<tr><td>${t(K('led.' + c))}</td><td class="n ${cls(totals[c]!)}">${signedRm(totals[c]!)}</td></tr>`).join('')}<tr class="sum"><td>${t('m.change')}</td><td class="n ${cls(sum)}">${signedRm(sum)}</td></tr></table>` : `<p>${t('m.empty')}</p>`);
@@ -68,7 +77,7 @@ function moneyTab(v: View) {
   return `<h2>${t('m.title', { region: regionName(r) })}</h2><p>${t('m.intro')}</p>
     <table>${row(t('m.cash'), rm(st.cash))}${row(t('m.loan'), rm(st.loan))}${row(t('m.limit'), rm(REGION_BUDGET[r].creditLimit))}${row(t('m.grant'), rm(REGION_BUDGET[r].grantPerMonth * (1 - RESCUE.grantCut * Math.min(RESCUE.maxCuts, st.rescues))), 'invented')}</table>
     ${ledger(t('m.soFar'), soFar)}
-    <h3>${t('m.loans')}</h3><p>${t('m.interest', { n: fixed(LOAN.annualRate * 100, 1) })} ${tag('estimated')}</p>
+    <h3>${t('m.loans')}</h3><p>${t('m.interest', { n: fixed(g.loanRate(r) * 100, 1) })} ${tag('estimated')}</p>
     <div class="row"><button data-loan="${step}" data-k="borrow">${t('m.borrow', { n: rm(step) })}</button><button data-loan="${-step}" data-k="repay" ${st.loan ? '' : 'disabled'}>${t('m.repay', { n: rm(Math.min(step, st.loan || step)) })}</button></div>
     ${k.average === null ? '' : `<h3>${t('m.upkeep')}</h3><p>${t('m.trackKnown', { n: Math.round(k.average), u: pct(k.unknownShare) })} ${t('m.trackSlow')}</p>
     <div class="row col" role="group" aria-label="${t('m.upkeepGroup')}">${(Object.keys(MAINTENANCE) as Upkeep[]).map((u) => `<button data-upkeep="${u}" data-k="up-${u}" aria-pressed="${st.upkeep === u}">${t('m.aMonth', { level: t(K('upkeep.' + u)), n: rm(g.trackCost(r) * MAINTENANCE[u].cost) })}</button>`).join('')}</div>`}
@@ -112,6 +121,7 @@ function stationView(v: View, id: string) {
     ${([1, 3, 8] as const).map((km) => row(t('st.pop', { km }), int(s[`pop${km}`]), s.src.population)).join('')}
     ${s.playable ? row(t('st.pass'), t(s.loop ? 'yes' : 'no'), s.src.loop) : ''}
     ${s.playable && s.status === 'open' ? conditionRows([[t('st.condition'), g.state.stationCondition[id] ?? null]]) : ''}</table>
+    ${s.playable && s.status === 'open' ? `<div class="row"><button class="main" data-a="plan" data-k="plan">${t('sp.open')}</button></div>` : ''}
     ${passenger ? tripView(v, id) : ''}
     ${!s.playable ? `<p class="note">${t('st.other')}</p>` : calls.length ? `<h3>${t('st.services')}</h3>${calls.map((x) => svcButton(v, x)).join('')}` : `<p class="note">${t('st.noTrains')}</p>`}`;
 }
@@ -140,8 +150,13 @@ function edgeView(v: View, id: string) {
     ${row(t('line.wire'), t(e.electrified ? 'yes' : 'no'), e.src.electrified)}${row(t('line.gauge'), e.gaugeMm ? `${int(e.gaugeMm)} mm` : t('line.unknown'), e.gaugeMm ? e.src.gaugeMm : undefined)}
     ${row(t('line.limit'), e.maxKmh ? t('u.kmh', { n: e.maxKmh }) : t('line.noLimit'), e.maxKmh ? e.src.maxKmh : undefined)}${e.playable && e.status === 'open' ? row(t('line.use'), t(K('line.' + e.use)), e.src.use) : ''}</table>
     ${!e.playable ? `<p class="note">${t('line.other')}</p>` : e.status !== 'open' ? `<p class="note">${t('line.later')}</p>` : ''}
-    ${c ? `<h3>${t('line.condition')}</h3><table>${conditionRows([[t('part.track'), c.track], [t('part.signals'), c.signals], [t('part.wire'), c.wire], [t('part.bridges'), c.bridges]])}</table>` : ''}
+    ${c ? `<h3>${t('line.condition')}</h3><table>${conditionRows([[t('part.track'), c.track], [t('part.signals'), c.signals], [t('part.wire'), c.wire], [t('part.bridges'), c.bridges]])}</table>${workForm(v, id)}` : ''}
     ${users.length ? `<h3>${t('line.services')}</h3>${users.map((s) => svcButton(v, s)).join('')}` : ''}`;
+}
+/** Every open station on the way, with a tick where the train stops. The two ends are fixed. */
+function stopsForm(g: Game, s: ServiceSpec) {
+  const all = possibleStops(g, s.stops); if (all.length < 3) return `<p>${s.stops.map((x) => esc(stationName(g, x))).join(', ')}</p>`;
+  return `<form id="stops" class="stops">${all.map((id) => { const end = id === s.stops[0] || id === s.stops[s.stops.length - 1]; return `<label class="check"><input type="checkbox" name="stop" value="${id}" ${s.stops.includes(id) ? 'checked' : ''} ${end ? 'disabled' : ''}> ${esc(stationName(g, id))}</label>`; }).join('')}<div class="row"><button>${t('e.saveStops')}</button></div></form>`;
 }
 export const stockOptions = (cur: StockId, freight: boolean) => (Object.keys(STOCK) as StockId[]).filter((k) => STOCK[k].freight === freight).map((k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${stockName(k)}</option>`).join('');
 function serviceView(v: View, s: ServiceSpec, err: string) {
@@ -153,13 +168,16 @@ function serviceView(v: View, s: ServiceSpec, err: string) {
     ${!fr && d && on ? row(t('d.ridersNow'), riders(now(v, s)), 'estimated') + row(t('d.ridersGoal'), riders(d.riders), 'estimated') + row(t('d.busiest'), t('d.ofCap', { n: int(d.peakLoad), cap: STOCK[s.stock].capacity }), 'estimated') : ''}
     ${m ? row(t('d.onTime'), pct(m.onTime), 'estimated') + row(t('d.delay'), t('u.min', { m: fixed(m.delayMin, 1) }), 'estimated') + row(t(fr ? 'd.freight' : 'd.fares'), rm(m.fares)) + row(t('d.cost'), rm(m.cost)) : ''}</table>
     ${live ? `<h3>${t('d.now')}</h3>${live.length ? `<ul class="plain">${live.map((x) => `<li>${t('d.toward', { to: esc(stationName(g, s.stops[x.up ? 0 : s.stops.length - 1])) })}: ${x.late > 5 ? `<b class="neg">${t('d.late', { n: Math.round(x.late) })}</b>` : t('d.ontime')}</li>`).join('')}</ul>` : `<p>${t('d.nowNone')}</p>`}` : ''}
+    ${on && g.shortOf(s.id) > 0 ? `<p class="neg">${t('d.short', { n: pct(g.shortOf(s.id)) })}</p>` : ''}
     ${err ? `<p class="error" role="alert">${esc(err)}</p>` : ''}
     <h3>${t('e.title')}</h3><form class="grid" id="edit">
       <label>${t('e.trips')} ${tag(s.src.trips)}<input name="trips" type="number" min="1" max="${TIMETABLE.sampleTripsMax}" value="${s.tripsPerDay}" required></label>
       <label>${t('e.stock')}<select name="stock">${stockOptions(s.stock, fr)}</select></label>
       <label>${t('e.first')}<input name="first" type="time" value="${hhmm(s.firstDep)}" required></label><label>${t('e.last')}<input name="last" type="time" value="${hhmm(s.lastDep)}" required></label>
       ${fare ? `<label>${t('e.base')} ${tag(fare.src)}<input name="base" type="number" step="0.1" min="0" max="${FARE_LIMITS.baseMax}" value="${fare.base}" required></label><label>${t('e.perKm')}<input name="perkm" type="number" step="0.005" min="0" max="${FARE_LIMITS.perKmMax}" value="${fare.perKm}" required></label>` : ''}
+      ${fr ? '' : `<label>${t('e.cars')}<input name="cars" type="number" min="2" max="12" value="${s.cars ?? STOCK[s.stock].cars}" required></label>`}${!fr && g.has('peak') ? `<label>${t('e.peak')}<input name="peak" type="number" min="0" max="20" value="${s.peakExtra ?? 0}"></label>` : ''}${fare && g.has('offPeak') ? `<label>${t('e.offPeak')}<input name="offpeak" type="number" min="0" max="50" value="${Math.round((fare.offPeak ?? 0) * 100)}"></label>` : ''}
+      ${!fr && g.has('pass') ? `<label class="check wide"><input name="pass" type="checkbox" ${s.pass ? 'checked' : ''}> ${t('e.pass')}</label>` : ''}${g.has('priority') ? `<label class="check wide"><input name="priority" type="checkbox" ${s.priority ? 'checked' : ''}> ${t('e.priority')}</label>` : ''}
       <div class="wide row"><button class="main">${t('e.save')}</button><button type="button" data-a="toggle">${t(on ? 'e.pause' : 'e.restart')}</button>${s.category === 'own' ? `<button type="button" data-a="delete">${t('e.delete')}</button>` : ''}</div></form>
     <p>${t('e.cost', { cost: rm(COSTS.changeServiceFee) })}</p>
-    <h3>${t('d.stops')}</h3><p>${s.stops.map((x) => esc(stationName(g, x))).join(', ')}</p>`;
+    <h3>${t('d.stops')}</h3>${fr ? `<p>${s.stops.map((x) => esc(stationName(g, x))).join(', ')}</p>` : stopsForm(g, s)}`;
 }

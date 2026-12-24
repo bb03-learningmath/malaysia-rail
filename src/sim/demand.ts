@@ -8,12 +8,19 @@
  * 4. Multiply by the total travel between the two places (a gravity model) and load it on the trains.
  */
 import { ATTRACTION, DEMAND as D, STOCK } from '../config/balance';
+import { CARS } from '../config/works';
 import { haversineKm, MinHeap, type RailGraph } from './graph';
 import type { Timetable, Train } from './timetable';
 import type { FareTable, PopCells, ServiceSpec, TripLeg } from './types';
 
 const fareMin = (rm: number) => (rm / D.valueOfTimePerHour) * 60;
 
+/** Train type with the length this service uses. */
+export function stockOf(s: Pick<ServiceSpec, 'stock' | 'cars'>) { const k = STOCK[s.stock], f = s.cars ? s.cars / k.cars : 1; return f === 1 ? k : { ...k, capacity: Math.round(k.capacity * f), seats: Math.round(k.seats * f), costPerTrainKm: k.costPerTrainKm * f ** CARS.costPower, cars: s.cars! }; }
+/** Trips as travellers count them: a peak trip is worth a little more, because more people travel then. */
+const trips = (s: ServiceSpec) => s.tripsPerDay + 1.2 * (s.peakExtra ?? 0);
+/** What fare offers do: [share of the fare people feel, share the agency earns]. */
+const fareCut = (s: ServiceSpec, f: FareTable): [number, number] => { const off = 1 - 0.35 * (f.offPeak ?? 0); return [off * (s.pass ? 0.8 : 1), off * (s.pass ? 0.88 : 1)]; };
 /** Average minutes until the next train, and how long that feels, for this many trips a day each way. */
 export function wait(tripsPerDay: number): { minutes: number; felt: number } {
   if (tripsPerDay <= 0) return { minutes: Infinity, felt: Infinity };
@@ -28,7 +35,7 @@ export function roadCost(km: number): number {
 export function railShare(railFelt: number, km: number, bias: number): number {
   return 1 / (1 + Math.exp(D.logitPerMin * (railFelt - roadCost(km)) + bias));
 }
-/** Milestone 1 knows walking only. Feeder buses and other modes will replace these two. */
+/** Getting to the station and away from it on foot. Buses act through the number of people who can reach the station: see buses.ts. */
 export const accessLeg = (to: string): TripLeg => ({ kind: 'access', mode: 'walk', minutes: D.accessMin, fare: 0, felt: D.accessMin, to });
 export const onwardLeg = (from: string): TripLeg => ({ kind: 'onward', mode: 'walk', minutes: D.egressMin, fare: 0, felt: D.egressMin, from });
 
@@ -54,12 +61,12 @@ export function catchments(g: RailGraph, cells: PopCells, served: Iterable<strin
   return out;
 }
 
-export interface DemandInput { services: ServiceSpec[]; fares: FareTable[]; timetable: Timetable; onTime: Record<string, number> }
+export interface DemandInput { services: ServiceSpec[]; fares: FareTable[]; timetable: Timetable; onTime: Record<string, number>; /** Minutes saved on foot or while waiting, by station. */ saved?: Record<string, number> }
 export interface ServiceDemand { riders: number; revenue: number; peakLoad: number }
 export interface DemandResult { services: Record<string, ServiceDemand>; boardings: Record<string, number>; total: number }
 
 /** One service in one direction. */
-interface Pattern { s: ServiceSpec; stops: string[]; ride: number[]; km: number[]; fare: FareTable; /** felt cost of boarding, without the wait */ board: number; express: boolean }
+interface Pattern { s: ServiceSpec; stops: string[]; ride: number[]; km: number[]; fare: FareTable; /** share of the fare felt, and earned */ feels: number; earns: number; /** felt cost of boarding, without the wait */ board: number; express: boolean }
 
 /** Minutes between stops come from the timetable itself, so time spent waiting for other trains counts. */
 function patterns(g: RailGraph, inp: DemandInput): Pattern[] {
@@ -78,7 +85,8 @@ function patterns(g: RailGraph, inp: DemandInput): Pattern[] {
         ride.push(sum / trains.length);
         km.push(g.route(g.stations.get(stops[i - 1])!.node, g.stations.get(stops[i])!.node, STOCK[s.stock].electric)!.km);
       }
-      out.push({ s, stops, ride, km, fare, board: fareMin(fare.base) + (1 - (inp.onTime[s.id] ?? 0.95)) * D.latePenaltyMin, express: fast });
+      const [feels, earns] = fareCut(s, fare);
+      out.push({ s, stops, ride, km, fare, feels, earns, board: fareMin(fare.base * feels) + (1 - (inp.onTime[s.id] ?? 0.95)) * D.latePenaltyMin, express: fast });
     }
   }
   return out;
@@ -86,19 +94,19 @@ function patterns(g: RailGraph, inp: DemandInput): Pattern[] {
 
 export function computeDemand(g: RailGraph, catch_: Map<string, number>, inp: DemandInput): DemandResult {
   const pats = patterns(g, inp), crowd: Record<string, number> = {};
-  let res = assign(g, catch_, pats, crowd);
+  let res = assign(g, catch_, pats, crowd, inp.saved);
   // Second pass: people avoid trains that the first pass found to be crowded.
   for (const s of inp.services) {
     const r = res.services[s.id]; if (!r) continue;
-    const over = r.peakLoad / STOCK[s.stock].seats - 1;
+    const over = r.peakLoad / stockOf(s).seats - 1;
     // Express seats are reserved, so those trains sell out instead of getting crowded.
     if (over > 0 && s.category !== 'express') crowd[s.id] = Math.min(3, over) * D.crowdPenaltyMin;
   }
-  if (Object.keys(crowd).length) res = assign(g, catch_, pats, crowd);
+  if (Object.keys(crowd).length) res = assign(g, catch_, pats, crowd, inp.saved);
   // A train cannot carry more than its capacity.
   for (const s of inp.services) {
     const r = res.services[s.id]; if (!r) continue;
-    const cap = STOCK[s.stock].capacity;
+    const cap = stockOf(s).capacity;
     if (r.peakLoad > cap) { const f = cap / r.peakLoad; r.riders *= f; r.revenue *= f; r.peakLoad = cap; }
   }
   res.total = Object.values(res.services).reduce((x, r) => x + r.riders, 0);
@@ -124,12 +132,12 @@ class TravelNet {
     // Services of one category heading for the same next stop share the waiting: people take the first one.
     // Different categories do not, because their fares and speeds differ too much to be interchangeable.
     const freq = new Map<string, number>(), key = (p: Pattern, i: number) => `${p.stops[i]}>${p.stops[i + 1]}|${p.s.category}`;
-    for (const p of pats) for (let i = 0; i < p.stops.length - 1; i++) freq.set(key(p, i), (freq.get(key(p, i)) ?? 0) + p.s.tripsPerDay);
+    for (const p of pats) for (let i = 0; i < p.stops.length - 1; i++) freq.set(key(p, i), (freq.get(key(p, i)) ?? 0) + trips(p.s));
     pats.forEach((p, k) => p.stops.forEach((st, i) => {
       this.patOf[this.start[k] + i] = k; this.idxOf[this.start[k] + i] = i;
       if (i < p.stops.length - 1) this.boardAt[this.plat.get(st)!].push({ k, i, trips: freq.get(key(p, i))! });
     }));
-    this.ridden = pats.map((p) => { const c = new Float64Array(p.stops.length); for (let i = 1; i < c.length; i++) c[i] = c[i - 1] + p.ride[i - 1] * (p.express ? D.expressMinute : 1) + fareMin(p.km[i - 1] * p.fare.perKm); return c; });
+    this.ridden = pats.map((p) => { const c = new Float64Array(p.stops.length); for (let i = 1; i < c.length; i++) c[i] = c[i - 1] + p.ride[i - 1] * (p.express ? D.expressMinute : 1) + fareMin(p.km[i - 1] * p.fare.perKm * p.feels); return c; });
   }
   private get(k: number) { return this.pats[k].board + (this.crowd[this.pats[k].s.id] ?? 0); }
   /** Cheapest felt cost from one station to everywhere. */
@@ -162,20 +170,20 @@ class TravelNet {
   }
   private choices(from: number, to: number, k: number, i: number, j: number) {
     const key = from * this.ids.length + to, hit = this.pairs.get(key); if (hit) return hit;
-    const best = this.get(k) + this.ridden[k][j] - this.ridden[k][i], alts: Ride['alts'] = []; let trips = 0;
+    const best = this.get(k) + this.ridden[k][j] - this.ridden[k][i], alts: Ride['alts'] = []; let all = 0;
     for (const b of this.boardAt[from]) {
       const p = this.pats[b.k], x = p.stops.indexOf(this.ids[to], b.i + 1); if (x < 0) continue;
       if (this.get(b.k) + this.ridden[b.k][x] - this.ridden[b.k][b.i] > best * 1.2 + 6) continue;
-      alts.push({ k: b.k, i: b.i, j: x, share: p.s.tripsPerDay }); trips += p.s.tripsPerDay;
+      alts.push({ k: b.k, i: b.i, j: x, share: trips(p.s) }); all += trips(p.s);
     }
-    for (const a of alts) a.share /= trips;
-    const r = { trips, alts }; this.pairs.set(key, r); return r;
+    for (const a of alts) a.share /= all;
+    const r = { trips: all, alts }; this.pairs.set(key, r); return r;
   }
   /** Felt cost of one ride: wait, board and travel, averaged over the services that would do. */
   cost(r: Ride) { return wait(r.trips).felt + r.alts.reduce((x, a) => x + a.share * (this.get(a.k) + this.ridden[a.k][a.j] - this.ridden[a.k][a.i]), 0); }
 }
 
-function assign(g: RailGraph, catch_: Map<string, number>, pats: Pattern[], crowd: Record<string, number>): DemandResult {
+function assign(g: RailGraph, catch_: Map<string, number>, pats: Pattern[], crowd: Record<string, number>, saved: Record<string, number> = {}): DemandResult {
   const services: Record<string, ServiceDemand> = {}, boardings: Record<string, number> = {};
   const ids = [...catch_.keys()].sort(), net = new TravelNet(ids, pats, crowd), load = pats.map((p) => new Float64Array(p.stops.length));
   for (const p of pats) services[p.s.id] ??= { riders: 0, revenue: 0, peakLoad: 0 };
@@ -187,7 +195,7 @@ function assign(g: RailGraph, catch_: Map<string, number>, pats: Pattern[], crow
       const pb = catch_.get(ids[d])!; if (d === o || !isFinite(dist[d]) || pb <= 0) continue;
       const sd = g.stations.get(ids[d])!, km = haversineKm(so.lon, so.lat, sd.lon, sd.lat);
       const rides = net.rides(o, d, prev);
-      let felt = ends + (rides.length - 1) * D.transferPenaltyMin; for (const r of rides) felt += net.cost(r);
+      let felt = ends - (saved[ids[o]] ?? 0) - (saved[ids[d]] ?? 0) + (rides.length - 1) * D.transferPenaltyMin; for (const r of rides) felt += net.cost(r);
       const share = railShare(felt, km, tune.railBias); if (share < D.minShare) continue;
       const flow = (D.gravityK * tune.travel * Math.pow(pa * pb, D.gravityA) * share) / Math.pow(km + D.kmOffset, D.gravityB);
       for (const r of rides) {
@@ -195,13 +203,13 @@ function assign(g: RailGraph, catch_: Map<string, number>, pats: Pattern[], crow
         for (const a of r.alts) {
           const p = pats[a.k], sv = services[p.s.id], f = flow * a.share; let dist = 0;
           for (let i = a.i; i < a.j; i++) { load[a.k][i + 1] += f; dist += p.km[i]; }
-          sv.riders += f; sv.revenue += f * (p.fare.base + dist * p.fare.perKm);
+          sv.riders += f; sv.revenue += f * (p.fare.base + dist * p.fare.perKm) * p.earns;
         }
       }
     }
   }
   pats.forEach((p, k) => {
-    const peak = (Math.max(...load[k]) / p.s.tripsPerDay) * (p.express ? D.peakShare.express : p.s.tripsPerDay > 6 ? D.peakShare.frequent : D.peakShare.sparse);
+    const peak = (Math.max(...load[k]) / (p.s.tripsPerDay + 2 * (p.s.peakExtra ?? 0))) * (p.express ? D.peakShare.express : p.s.tripsPerDay > 6 ? D.peakShare.frequent : D.peakShare.sparse);
     services[p.s.id].peakLoad = Math.max(services[p.s.id].peakLoad, peak);
   });
   return { services, boardings, total: 0 };
@@ -213,15 +221,15 @@ export function planTrip(g: RailGraph, catch_: Map<string, number>, inp: DemandI
   const ids = [...catch_.keys()].sort(), pats = patterns(g, inp), net = new TravelNet(ids, pats, {}), o = net.plat.get(from), d = net.plat.get(to);
   if (o === undefined || d === undefined || o === d) return null;
   const { dist, prev } = net.search(o); if (!isFinite(dist[d])) return null;
-  const legs: TripLeg[] = [accessLeg(from)];
+  const cut = (l: TripLeg, id: string): TripLeg => { const x = inp.saved?.[id] ?? 0; return x ? { ...l, minutes: l.minutes - x, felt: l.felt - x } : l; }, legs: TripLeg[] = [cut(accessLeg(from), from)];
   net.rides(o, d, prev).forEach((r, x) => {
     if (x) legs.push({ kind: 'change', mode: 'walk', minutes: D.changeMin, fare: 0, felt: D.transferPenaltyMin, from: ids[r.from] });
     const w = wait(r.trips); legs.push({ kind: 'wait', mode: 'train', minutes: w.minutes, fare: 0, felt: w.felt, from: ids[r.from] });
     let minutes = 0, fare = 0;
-    for (const a of r.alts) { const p = pats[a.k]; fare += a.share * p.fare.base; for (let i = a.i; i < a.j; i++) { minutes += a.share * p.ride[i]; fare += a.share * p.km[i] * p.fare.perKm; } }
+    for (const a of r.alts) { const p = pats[a.k]; fare += a.share * p.fare.base * p.earns; for (let i = a.i; i < a.j; i++) { minutes += a.share * p.ride[i]; fare += a.share * p.km[i] * p.fare.perKm * p.earns; } }
     legs.push({ kind: 'ride', mode: 'train', minutes, fare, felt: net.cost(r) - w.felt, from: ids[r.from], to: ids[r.to], service: pats[r.k].s.id });
   });
-  legs.push(onwardLeg(to));
+  legs.push(cut(onwardLeg(to), to));
   const a = g.stations.get(from)!, b = g.stations.get(to)!, km = haversineKm(a.lon, a.lat, b.lon, b.lat), felt = legs.reduce((x, l) => x + l.felt, 0);
   return { legs, felt, share: railShare(felt, km, D.region[a.region].railBias), roadFelt: roadCost(km) };
 }

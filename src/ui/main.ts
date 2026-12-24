@@ -1,22 +1,29 @@
 import '@fontsource/barlow/400.css'; import '@fontsource/barlow/600.css';
 import '@fontsource/barlow-semi-condensed/400.css'; import '@fontsource/barlow-semi-condensed/600.css';
 import './style.css';
-import { CALENDAR, COSTS, FARE_LIMITS, SAMPLE_MINUTES_PER_SECOND, SPEEDS, TIMETABLE } from '../config/balance';
+import { CALENDAR, COSTS, FARE_LIMITS, SAMPLE_MINUTES_PER_SECOND, SPEEDS, STOCK, TIMETABLE } from '../config/balance';
 import { dateName, getLang, say, setLang, t, type Lang } from '../i18n';
 import type { TextKey } from '../i18n/en';
 import { Game, newGame, REGIONS, stationsBetween, type OpeningData, type Result } from '../sim/game';
 import type { DayRun } from '../sim/operations';
 import { deserialize, SaveError, serialize } from '../sim/save';
-import type { Alert, AlertLevel, Network, PopCells, RegionId, StockId, Upkeep } from '../sim/types';
+import type { Alert, AlertLevel, Network, PopCells, RegionId, StockId, Upkeep, WorkType } from '../sim/types';
 import { $, esc, hhmm, rm, toMin } from './dom';
 import { GameMap, loadMapFonts } from './map';
 import { C } from './theme';
+import { SITES } from '../data/sites';
+import { bookWork } from '../sim/care';
+import { lineBuses, lineRiders } from '../sim/progress';
+import { live, siteOn } from '../sim/projects';
+import { act, possibleStops } from './actions';
+import { stationFacts, stationPlan } from './station';
 import * as V from './views';
 
 type Speed = keyof typeof SPEEDS;
 const SAVE = 'restoring-malayan-rail', LANG = SAVE + '-lang', DAY = CALENDAR.dayEnd - CALENDAR.dayStart;
-let game: Game, map: GameMap, opening: OpeningData, stations: Set<string>, edges: Set<string>;
-let region: RegionId = 'peninsula', tab: V.Tab = 'services', sel: V.Sel = null, fleetType = '', tripTo = '';
+let game: Game, map: GameMap, opening: OpeningData;
+let region: RegionId = 'peninsula', tab: V.Tab = 'story', sel: V.Sel = null, fleetType = '', tripTo = '', busAt = '', busGain: number[] = [], openBus = '';
+const picked = new Set<string>(), work: V.View['work'] = { type: 'inspect', part: 'track', method: 'night' };
 /** The last alert the player has seen. Old alerts are dropped in long games, so this is the alert itself, not its number. */
 let seen: Alert | undefined;
 /** speed is what the calendar runs at when it is not paused. */
@@ -26,7 +33,7 @@ let part = 0, sampleMinute = 7 * 60;
 /** True once a day has been watched at Dispatcher speed: it is then closed with the delays the player saw. */
 let watched = false, yesterday: DayRun | null = null;
 
-const view = (): V.View => ({ game, region, sel, fleetType, tripTo, live: speed === 'dispatcher' ? map.trains.live.map((x) => ({ service: x.train.service, up: x.train.up, late: x.late })) : null });
+const view = (): V.View => ({ game, region, sel, fleetType, tripTo, picked, busAt, busGain, openBus, work, live: speed === 'dispatcher' ? map.trains.live.map((x) => ({ service: x.train.service, up: x.train.up, late: x.late })) : null });
 const errorText = (e: unknown) => (e instanceof SaveError ? say(e.msg) : (e as Error).message);
 
 async function boot() {
@@ -34,16 +41,16 @@ async function boot() {
   const load = document.createElement('div'); load.className = 'load'; load.textContent = t('app.loading'); $('main').append(load);
   const get = async (f: string) => { const r = await fetch(`./data/${f}.json`); if (!r.ok) throw new Error(`${f}.json: ${r.status}`); return r.json(); };
   try {
-    const [net, cells, open] = (await Promise.all(['network', 'cells', 'services'].map(get))) as [Network, PopCells, OpeningData];
-    opening = open; stations = new Set(net.stations.map((s) => s.id)); edges = new Set(net.edges.map((e) => e.id));
+    const [net, cells, open, places] = (await Promise.all(['network', 'cells', 'services', 'places'].map(get))) as [Network, PopCells, OpeningData, { features: { properties: { n: string }; geometry: { coordinates: [number, number] } }[] }];
+    opening = open;
     await Promise.all([loadMapFonts(), ...['400 14px Barlow', '600 14px Barlow', '400 14px "Barlow Semi Condensed"', '600 14px "Barlow Semi Condensed"'].map((f) => document.fonts.load(f))]);
     let state = newGame(1885, net, opening), restored = false;
     const saved = localStorage.getItem(SAVE);
-    if (saved) try { state = deserialize(saved, stations, edges); restored = true; } catch (e) { const why = errorText(e); setTimeout(() => toast(t('save.unreadable', { why })), 500); }
-    game = new Game(net, cells, state); seen = state.alerts.at(-1);
+    if (saved) try { state = deserialize(saved, net); restored = true; } catch (e) { const why = errorText(e); setTimeout(() => toast(t('save.unreadable', { why })), 500); }
+    game = new Game(net, cells, state, places.features.map((f) => ({ n: f.properties.n, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }))); seen = state.alerts.at(-1);
     map = new GameMap($('#map'), net); await map.ready;
     map.onPick = (kind, id) => select({ kind, id }, false);
-    frame(); setTrains(); render();
+    map.update(game.graph.net); frame(); setTrains(); render();
     load.remove(); requestAnimationFrame(tick); keys();
     if (!restored) intro();
     addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -65,10 +72,14 @@ function frame() {
 
 // ---- calendar and map time ----
 function setTrains() {
-  const f = game.forecast(region);
+  map.update(game.graph.net); const today = game.trainsToday(region), cut = game.disrupted(region);
+  map.extras({
+    buses: game.state.buses.filter((b) => b.status === 'running').map((b) => { const s = game.graph.stations.get(b.station)!; return [[s.lon, s.lat] as [number, number], ...b.stops]; }), shut: [...cut.blocked.keys()],
+    sites: live(game).filter((p) => p.kind === 'halt').map((p) => { const s = siteOn(game, p.at)!; return { n: SITES.find((x) => x.id === p.at)!.name, at: [s.lon, s.lat] as [number, number] }; }),
+  });
   if (speed === 'dispatcher') map.trains.setRuns([{ runs: game.dayRun(region).runs, dayAgo: false }, { runs: yesterday?.runs ?? sample(), dayAgo: true }]);
   else map.trains.setRuns([{ runs: sample(), dayAgo: false }, { runs: sample(), dayAgo: true }]);
-  function sample() { return f.timetable.trains.map((x) => ({ train: x, enter: x.legs.map((l) => l.enter), leave: x.legs.map((l) => l.leave) })); }
+  function sample() { return today.map((x) => ({ train: x, enter: x.legs.map((l) => l.enter), leave: x.legs.map((l) => l.leave) })); }
 }
 let last = 0, shown = '', busy = false;
 function tick(time: number) {
@@ -88,17 +99,20 @@ function tick(time: number) {
   drawClock(); requestAnimationFrame(tick);
 }
 function closeDays(n: number) {
-  const month = game.state.regions.peninsula.reports.length; let news: Alert[] = [];
+  const month = game.state.regions.peninsula.reports.length, was = cutKey(); let news: Alert[] = [];
   for (let i = 0; i < n; i++) { news = news.concat(game.endDay(watched)); watched = false; if (game.stops(news)) break; }
+  if (cutKey() !== was) setTrains();
   afterDays(news, month);
 }
+/** Changes when something breaks, shuts or opens again. */
+const cutKey = () => [...game.disrupted(region).blocked.keys()].join() + game.graph.net.stations.length + game.state.projects.length;
 function afterDays(news: Alert[], month: number, always = false) {
   const newMonth = game.state.regions.peninsula.reports.length !== month;
   if (newMonth) save();
   if (newMonth || speed === 'dispatcher') setTrains();
   if (always || game.stops(news)) {
     const here = (l: Alert[]) => l.filter((x) => x.region === region).at(-1) ?? l.at(-1), a = here(news.filter((x) => game.stops([x]))) ?? here(news);
-    pause(true); if (a) toast(`${V.regionName(a.region)}: ${say(a.msg)}`); save();
+    pause(true); if (news.some((x) => x.msg.key === 'alert.actWon')) won(); if (a) toast(`${V.regionName(a.region)}: ${say(a.msg)}`); save();
   }
   render(!always);
 }
@@ -108,7 +122,7 @@ function skip() {
   if (watched) { closeDays(1); watched = false; }
   const news = game.skipToEvent(); part = 0; yesterday = null;
   if (news.some((x) => x.target?.kind === 'report') && !game.stops(news)) tab = 'report';
-  afterDays(news, month, true); busy = false;
+  setTrains(); afterDays(news, month, true); busy = false;
 }
 function pause(p: boolean) { paused = p; clockButtons(); }
 function setSpeed(s: Speed) {
@@ -178,8 +192,9 @@ function select(s: V.Sel, fly: boolean) {
 $('#top').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return;
   if (b.dataset.region) setRegion(b.dataset.region as RegionId);
-  if (b.dataset.a === 'alerts') setTab('alerts'); if (b.dataset.a === 'menu') menu(); if (b.dataset.a === 'find') find();
+  if (b.dataset.a === 'alerts') setTab('alerts'); if (b.dataset.a === 'story') setTab('story'); if (b.dataset.a === 'skills') setTab('skills'); if (b.dataset.a === 'menu') menu(); if (b.dataset.a === 'find') find();
 });
+document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-do]'); if (b) doAct(b); });
 $('#panel').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return;
   if (b.dataset.tab) setTab(b.dataset.tab as V.Tab, true);
@@ -189,24 +204,55 @@ $('#panel').addEventListener('click', (e) => {
   if (b.dataset.loan) { const n = +b.dataset.loan, r = n > 0 ? game.borrow(region, n) : game.repay(region, -n); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (b.dataset.alert) {
     const [r, kind, id] = b.dataset.alert.split('|'); if (r !== region) setRegion(r as RegionId);
-    if (kind === 'money') setTab('money'); else if (kind === 'report') setTab('report'); else select({ kind: kind as 'edge', id }, true);
+    if (kind === 'money') setTab('money'); else if (kind === 'report') setTab('report'); else if (kind === 'project') setTab('projects'); else if (kind === 'quest') setTab('story'); else if (kind === 'care') setTab('care'); else if (kind === 'skills') setTab('skills'); else if (kind === 'bus') { openBus = id; setTab('buses'); } else select({ kind: kind as 'edge', id }, true);
   }
 });
 $('#panel').addEventListener('change', (e) => {
   const x = e.target as HTMLSelectElement;
-  if (x.dataset.s === 'fleet') { fleetType = x.value; panel(); } if (x.dataset.s === 'pauseAt') { game.state.pauseAt = x.value as AlertLevel; save(); }
+  if (x.dataset.s === 'fleet') { fleetType = x.value; panel(); } if (x.dataset.s === 'busAt') { busAt = x.value; busGain = busAt ? busEffects() : []; panel(); } if (x.dataset.s === 'autoCare') { game.state.regions[region].autoCare = (e.target as HTMLInputElement).checked; save(); } if (x.dataset.s === 'pool') { const r = game.useTool('pool', x.value); if (!r.ok) toast(say(r.why)); save(); render(); }
+  if (x.dataset.s === 'pauseAt') { game.state.pauseAt = x.value as AlertLevel; save(); }
 });
 $('#panel').addEventListener('keydown', (e) => {
   if (!(e.target as HTMLElement).dataset.tab || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   e.preventDefault(); setTab(V.TABS[(V.TABS.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : V.TABS.length - 1)) % V.TABS.length], true);
 });
 
+$('#panel').addEventListener('toggle', (e) => { const d = e.target as HTMLDetailsElement; if (d.dataset.bus) openBus = d.open ? d.dataset.bus : openBus === d.dataset.bus ? '' : openBus; }, true);
+$('#panel').addEventListener('submit', (e) => {
+  e.preventDefault(); const f = e.target as HTMLFormElement, [kind, id] = (f.dataset.form ?? '').split('|'), d = new FormData(f); if (kind !== 'bus') return;
+  openBus = id; const r = game.editBus(id, { trips: Number(d.get('trips')), fare: Number(d.get('fare')), ...(d.has('hold') ? { hold: Number(d.get('hold')) } : {}), follow: d.has('follow'), council: d.has('council') });
+  if (r.ok) { save(); setTrains(); render(); toast(t('b.saved', { n: rm(5000) })); } else toast(say(r.why));
+});
+/** What each possible route from the chosen station would bring the region. */
+function busEffects() { const n = Math.max(1, Math.min(60, game.trainsAt(busAt).trips)); return game.ideas(busAt).map((i) => game.trial(region, (st) => { st.buses.push({ id: 'try', region, station: busAt, ...i, trips: n, fare: 1, hold: 3, status: 'running', timedTo: game.trainsAt(busAt).mark, follow: false, council: false, since: st.day }); }).demand.total); }
+/** Every data-do button in the panels and the station plan. */
+function doAct(b: HTMLElement) {
+  const a = b.dataset.do!.split('|');
+  if (a[0] === 'show') { $<HTMLDialogElement>('#dlg').close(); select({ kind: a[1] as 'edge', id: a[2] }, true); return; }
+  if (a[0] === 'site') { const s = siteOn(game, a[1])!; map.focus(s.lon, s.lat, 12.5); return; }
+  if (a[0] === 'pick') { if (!picked.delete(a[1])) picked.add(a[1]); panel(); return; }
+  if (['standing', 'busRemove', 'cancelWork'].includes(a[0]) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t(a[0] === 'standing' ? 'qs.sure' : 'd.sure'); return; }
+  const r = act(game, region, a), plan = $<HTMLDialogElement>('#dlg').open && $('#dlg').dataset.plan;
+  if (!r.ok) { if (plan) $('#sperr').textContent = say(r.why); else toast(say(r.why)); return; }
+  if (a[0] === 'propose') picked.clear(); if (a[0] === 'bus') { openBus = r.id ?? ''; busAt = ''; busGain = []; }
+  if (a[0] === 'accept' || a[0] === 'choose') { const s = game.state.alerts.at(-1); if (s?.msg.key.startsWith('alert.quest')) toast(say(s.msg)); }
+  save(); setTrains(); render(); if (plan) openPlan(plan);
+}
+function openPlan(id: string) { const d = dialog(stationPlan(game, id, stationFacts(game, id))); d.dataset.plan = id; d.onclose = () => { delete d.dataset.plan; }; }
+function won() {
+  const st = game.state, near = Object.values(st.trust);
+  dialog(`<h2>${t('act.wonTitle')}</h2><p>${t('act.won1', { date: dateName(st.act.won ?? st.day), riders: Math.round(lineRiders(game)) })}</p><p>${t('act.won2', { halts: st.changes.filter((c) => c.kind === 'addStation').length, buses: lineBuses(game).length, trust: Math.round(near.reduce((x, y) => x + y, 0) / Math.max(1, near.length)) })}</p><p>${t('act.won3')}</p><div class="row"><button class="main" data-a="x" autofocus>${t('d.close')}</button></div>`);
+}
+
 $('#inspect').addEventListener('input', (e) => { if ((e.target as HTMLElement).closest('#edit')) edited = true; });
-$('#inspect').addEventListener('change', (e) => { const x = e.target as HTMLSelectElement; if (x.dataset.s === 'tripTo') { tripTo = x.value; inspect(); } });
+$('#inspect').addEventListener('change', (e) => { const x = e.target as HTMLSelectElement; if (x.dataset.s === 'tripTo') { tripTo = x.value; inspect(); } if (x.dataset.s === 'work') { (work as Record<string, string>)[x.name] = x.value as WorkType; inspect(); } });
 $('#inspect').addEventListener('submit', (e) => {
-  e.preventDefault(); if (sel?.kind !== 'service') return;
-  const d = new FormData(e.target as HTMLFormElement);
-  apply(game.editService(sel.id, { tripsPerDay: Number(d.get('trips')), stock: d.get('stock') as StockId, firstDep: toMin(String(d.get('first'))), lastDep: toMin(String(d.get('last'))) }, d.has('base') ? { base: Number(d.get('base')), perKm: Number(d.get('perkm')) } : undefined), 'e.saved');
+  e.preventDefault(); const form = e.target as HTMLFormElement, d = new FormData(form), [kind, id] = (form.dataset.form ?? '').split('|');
+  if (kind === 'work') { const r = bookWork(game, id, work.type, (d.get('part') as 'track') ?? 'track', work.method, d.has('buses')); if (r.ok) { game.choice(); save(); setTrains(); render(); toast(t('c.booked')); } else toast(say(r.why)); return; }
+  if (sel?.kind !== 'service') return;
+  if (form.id === 'stops') { const s = game.service(sel.id)!, on = new Set(d.getAll('stop')); apply(game.editService(sel.id, { stops: possibleStops(game, s.stops).filter((x) => on.has(x) || x === s.stops[0] || x === s.stops[s.stops.length - 1]) }), 'e.saved'); return; }
+  const stock = d.get('stock') as StockId, cars = Number(d.get('cars')), was = game.service(sel.id)!, normal = cars === STOCK[stock].cars || (stock !== was.stock && cars === (was.cars ?? STOCK[was.stock].cars));
+  apply(game.editService(sel.id, { tripsPerDay: Number(d.get('trips')), stock, firstDep: toMin(String(d.get('first'))), lastDep: toMin(String(d.get('last'))), ...(d.has('cars') ? { cars: normal ? null : cars } : {}), ...(d.has('peak') ? { peakExtra: Number(d.get('peak')) } : {}), pass: d.has('pass'), priority: d.has('priority') }, d.has('base') ? { base: Number(d.get('base')), perKm: Number(d.get('perkm')), offPeak: Number(d.get('offpeak') ?? 0) / 100 } : undefined), 'e.saved');
 });
 function apply(r: Result, msg: TextKey) {
   if (r.ok) { save(); setTrains(); render(); toast(t(msg)); } else { inspect(say(r.why)); $('#inspect .error')?.scrollIntoView({ block: 'center' }); }
@@ -215,6 +261,7 @@ $('#inspect').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return;
   if (b.dataset.a === 'close') { select(null, false); $('#panel').focus(); return; }
   if (b.dataset.svc) { select({ kind: 'service', id: b.dataset.svc }, true); return; }
+  if (b.dataset.a === 'plan' && sel?.kind === 'station') { openPlan(sel.id); return; }
   if (sel?.kind !== 'service') return;
   const s = game.service(sel.id)!, on = s.status === 'running';
   if (b.dataset.a === 'toggle') apply(game.editService(s.id, { status: on ? 'paused' : 'running' }), on ? 'e.wasPaused' : 'e.wasRestarted');
@@ -233,32 +280,32 @@ function intro() {
 function menu() {
   const osm = `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${t('menu.osmLink')}</a>`, key = (k: string, v: TextKey) => `<tr><td>${k}</td><td>${t(v)}</td></tr>`;
   const d = dialog(`<h2>${t('top.menu')}</h2><h3>${t('menu.lang')}</h3>${langButtons()}<p>${t('menu.saves')}</p>
-    <div class="row"><button data-m="export">${t('menu.export')}</button><button data-m="import">${t('menu.import')}</button><button data-m="new">${t('menu.new')}</button></div><p class="error" id="merr" role="alert"></p>
-    <h3>${t('menu.keys')}</h3><table>${key('1, 2, 3', 'key.regions')}${key(t('key.spaceName'), 'key.space')}${key('D, N, F', 'key.speeds')}${key('E', 'key.next')}${key('/', 'key.find')}${key('P', 'key.panel')}${key('Esc', 'key.esc')}</table>
+    <div class="row"><button data-m="export">${t('menu.export')}</button><button data-m="import">${t('menu.import')}</button><button data-m="new">${t('menu.new')}</button><button data-m="sandbox">${t('menu.sandbox')}</button></div><p class="error" id="merr" role="alert"></p>
+    <h3>${t('menu.keys')}</h3><table>${key('1, 2, 3', 'key.regions')}${key(t('key.spaceName'), 'key.space')}${key('D, N, F', 'key.speeds')}${key('E', 'key.next')}${key('/', 'key.find')}${key('S', 'key.story')}${key('P', 'key.panel')}${key('Esc', 'key.esc')}</table>
     <h3>${t('menu.data')}</h3><p>${t('menu.osm', { link: osm })} ${t('menu.dataText')}</p>
     <div class="row"><button class="main" data-a="x" autofocus>${t('d.close')}</button></div><input type="file" id="file" accept=".json,application/json" hidden>`);
   onLang(d, menu);
-  const start = (state: Game['state'], r: RegionId) => { game.state = state; seen = state.alerts.at(-1); part = Math.max(0, (state.minute - CALENDAR.dayStart) / DAY); watched = false; pause(true); save(); d.close(); setRegion(r); };
+  const start = (state: Game['state'], r: RegionId) => { game.load(state); picked.clear(); busAt = ''; seen = state.alerts.at(-1); part = Math.max(0, (state.minute - CALENDAR.dayStart) / DAY); watched = false; pause(true); save(); d.close(); setRegion(r); };
   d.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => {
     if (b.dataset.m === 'export') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([serialize(game.state)], { type: 'application/json' })); a.download = `malayan-rail-${new Date(Date.UTC(2027, 0, 1 + game.state.day)).toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
     if (b.dataset.m === 'import') $('#file').click();
-    if (b.dataset.m === 'new') {
-      if (b.dataset.sure) { start(newGame((Date.now() % 1e9) | 0, game.net, opening), 'peninsula'); toast(t('menu.newDone')); }
+    if (b.dataset.m === 'new' || b.dataset.m === 'sandbox') {
+      if (b.dataset.sure) { const fresh = newGame((Date.now() % 1e9) | 0, game.net, opening); fresh.player.sandbox = b.dataset.m === 'sandbox'; tab = 'story'; start(fresh, 'peninsula'); toast(t('menu.newDone')); }
       else { b.dataset.sure = '1'; b.textContent = t('menu.sure'); }
     }
   }));
   $<HTMLInputElement>('#file').onchange = async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
-    try { start(deserialize(await f.text(), stations, edges), region); toast(t('menu.loaded', { date: dateName(game.state.day) })); } catch (x) { $('#merr').textContent = errorText(x); }
+    try { start(deserialize(await f.text(), game.net), region); toast(t('menu.loaded', { date: dateName(game.state.day) })); } catch (x) { $('#merr').textContent = errorText(x); }
   };
 }
 function find() {
   const st = (s: string) => t(`find.st.${s}` as TextKey);
   const items: { kind: 'service' | 'station' | 'edge'; id: string; n: string; r: RegionId; what: string }[] = [
     ...game.state.services.map((s) => ({ kind: 'service' as const, id: s.id, n: V.serviceName(game, s), r: s.region, what: t('find.service') })),
-    ...game.net.stations.filter((s) => s.playable).map((s) => ({ kind: 'station' as const, id: s.id, n: s.name, r: s.region, what: t('find.station', { status: st(s.status) }) }))];
+    ...game.graph.net.stations.filter((s) => s.playable).map((s) => ({ kind: 'station' as const, id: s.id, n: s.name, r: s.region, what: t('find.station', { status: st(s.status) }) }))];
   const lines = new Map<string, { id: string; n: string; r: RegionId; s: string; km: number }>();
-  for (const e of game.net.edges) if (e.system !== 'metro' && e.line) { const k = e.line + e.status + e.region, o = lines.get(k); if (!o || o.km < e.km) lines.set(k, { id: e.id, n: e.line, r: e.region, s: e.status, km: e.km }); }
+  for (const e of game.graph.net.edges) if (e.system !== 'metro' && e.line) { const k = e.line + e.status + e.region, o = lines.get(k); if (!o || o.km < e.km) lines.set(k, { id: e.id, n: e.line, r: e.region, s: e.status, km: e.km }); }
   for (const l of lines.values()) items.push({ kind: 'edge', id: l.id, n: l.n, r: l.r, what: t('find.line', { status: st(l.s) }) });
   const d = dialog(`<h2>${t('find.title')}</h2><label>${t('find.label')}<br><input id="q" type="search" autocomplete="off" autofocus style="width:min(480px,80vw)"></label><div id="res"></div><div class="row"><button data-a="x">${t('d.close')}</button></div>`);
   $('#q').oninput = () => {
@@ -270,7 +317,7 @@ function find() {
   $('#res').onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; const [k, id] = b.dataset.pick!.split('|'); d.close(); select({ kind: k as 'service', id }, true); $('#inspect').focus(); };
 }
 function newService() {
-  const list = game.net.stations.filter((s) => s.region === region && s.playable && s.status === 'open').sort((a, b) => a.name.localeCompare(b.name));
+  const list = game.graph.net.stations.filter((s) => s.region === region && s.playable && s.status === 'open').sort((a, b) => a.name.localeCompare(b.name));
   const opt = list.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
   const d = dialog(`<h2>${t('n.title')}</h2><p>${t('n.intro', { cost: rm(COSTS.newServiceFee) })}</p><form class="grid" id="ns">
     <label>${t('n.from')}<select name="from">${opt}</select></label><label>${t('n.to')}<select name="to">${opt}</select></label>
@@ -289,7 +336,7 @@ function newService() {
 }
 function legend() {
   const l = (c: string, dash: string, w = 4, inner = '') => `<svg width="44" height="10" aria-hidden="true"><line x1="1" x2="43" y1="5" y2="5" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>${inner}</svg>`;
-  const items: [string, TextKey][] = [[l(C.open, '', 6), 'lg.double'], [l(C.open, '', 3), 'lg.single'], [l(C.freight, '', 3), 'lg.freight'], [l(C.disused, '9 5'), 'lg.disused'], [l(C.abandoned, '2 5'), 'lg.abandoned'], [l(C.construction, '16 5'), 'lg.construction'], [l(C.proposed, '4 4'), 'lg.proposed'], [l(C.standard, '', 6, '<line x1="1" x2="43" y1="5" y2="5" stroke="#f4f4ec" stroke-width="2.4"/>'), 'lg.standard'], [l(C.metro, '', 2), 'lg.metro']];
+  const items: [string, TextKey][] = [[l(C.open, '', 6), 'lg.double'], [l(C.open, '', 3), 'lg.single'], [l(C.freight, '', 3), 'lg.freight'], [l(C.disused, '9 5'), 'lg.disused'], [l(C.abandoned, '2 5'), 'lg.abandoned'], [l(C.construction, '16 5'), 'lg.construction'], [l(C.proposed, '4 4'), 'lg.proposed'], [l(C.standard, '', 6, '<line x1="1" x2="43" y1="5" y2="5" stroke="#f4f4ec" stroke-width="2.4"/>'), 'lg.standard'], [l(C.metro, '', 2), 'lg.metro'], [l(C.bus, '6 3', 3), 'map.bus'], [l(C.shut, '4 4', 8), 'map.shut'], [`<svg width="44" height="14" aria-hidden="true"><circle cx="22" cy="7" r="5" fill="#fff" stroke="${C.proposed}" stroke-width="2.4"/></svg>`, 'map.site']];
   $('#legend').innerHTML = `<summary>${t('key.title')}</summary><ul>${items.map(([s, k]) => `<li>${s}${t(k)}</li>`).join('')}</ul><p>${t('lg.note')}</p>`;
 }
 function keys() {
@@ -298,6 +345,7 @@ function keys() {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || $<HTMLDialogElement>('#dlg').open || x.matches('input:not([type=range]),select,textarea')) return;
     if (['1', '2', '3'].includes(k)) setRegion(REGIONS[+k - 1]);
     else if (k === 'd') setSpeed('dispatcher'); else if (k === 'n') setSpeed('normal'); else if (k === 'f') setSpeed('fast'); else if (k === 'e') skip();
+    else if (k === 's') setTab('story');
     else if (k === '/') { e.preventDefault(); find(); }
     else if (k === 'p') $('#panel').classList.toggle('closed');
     else if (k === ' ' && !x.closest('button,summary')) { e.preventDefault(); pause(!paused); }

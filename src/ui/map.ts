@@ -16,9 +16,14 @@ maplibregl.setWorkerUrl(workerUrl);
 const base = new URL('.', document.baseURI).href;
 const FONT = ['Barlow Semi Condensed'], BOLD = ['Barlow Map Bold'];
 
-function style(net: Network): StyleSpecification {
+const EMPTY = { type: 'FeatureCollection' as const, features: [] as any[] };
+function railData(net: Network) {
   const edges = { type: 'FeatureCollection' as const, features: net.edges.map((e, i) => ({ type: 'Feature' as const, id: i, properties: { id: e.id, status: e.status, use: e.use, tracks: e.tracks, wired: e.electrified, playable: e.playable, system: e.system, line: e.line }, geometry: { type: 'LineString' as const, coordinates: e.coords } })) };
   const st = { type: 'FeatureCollection' as const, features: net.stations.map((s, i) => ({ type: 'Feature' as const, id: i, properties: { id: s.id, name: s.name, status: s.status, playable: s.playable, kind: s.kind, big: Math.min(6, Math.log10(1 + s.pop8)) }, geometry: { type: 'Point' as const, coordinates: [s.lon, s.lat] } })) };
+  return { edges, st };
+}
+function style(net: Network): StyleSpecification {
+  const { edges, st } = railData(net);
   const gj = (f: string) => ({ type: 'geojson' as const, data: `${base}data/${f}.json` });
   const w = (a: number, b: number, c: number): any => ['interpolate', ['exponential', 1.5], ['zoom'], 5, a, 10, b, 15, c];
   const status = (s: string): any => ['all', ['get', 'playable'], ['==', ['get', 'status'], s]];
@@ -31,6 +36,7 @@ function style(net: Network): StyleSpecification {
       dem3d: { type: 'raster-dem', tiles: [`${base}terrain/{z}/{x}/{y}.webp`], encoding: 'terrarium', tileSize: 256, minzoom: 4, maxzoom: 9, bounds: [99.55, 0.8, 119.4, 7.5] },
       rail: { type: 'geojson', data: edges, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' },
       stations: { type: 'geojson', data: st, attribution: 'Population: <a href="https://open.dosm.gov.my">DOSM</a>, Meta/CIESIN' },
+      extra: { type: 'geojson', data: EMPTY },
     },
     layers: [
       { id: 'sea', type: 'background', paint: { 'background-color': C.sea } },
@@ -53,11 +59,16 @@ function style(net: Network): StyleSpecification {
       { id: 'rail-sel', type: 'line', source: 'rail', paint: { 'line-color': C.select, 'line-width': w(6, 10, 22), 'line-opacity': ['case', ['boolean', ['feature-state', 'sel'], false], 0.55, 0] }, layout: { 'line-cap': 'round' } },
       { id: 'rail-open', type: 'line', source: 'rail', filter: status('open'), paint: { 'line-color': ['case', ['==', ['get', 'use'], 'freight'], C.freight, C.open], 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 5, ['case', ['==', ['get', 'use'], 'none'], 0.8, ['==', ['get', 'tracks'], 2], 2.4, 1.6], 10, ['case', ['==', ['get', 'use'], 'none'], 1.4, ['==', ['get', 'tracks'], 2], 5, 3], 15, ['case', ['==', ['get', 'use'], 'none'], 5, ['==', ['get', 'tracks'], 2], 14, 8]] as any }, layout: { 'line-join': 'round' } },
       { id: 'rail-ties', type: 'line', source: 'rail', minzoom: 8, filter: status('open'), paint: { 'line-color': '#f4f4ec', 'line-width': w(0.6, 1.4, 4), 'line-dasharray': [4, 4] } },
+      { id: 'shut', type: 'line', source: 'extra', filter: ['==', ['get', 'k'], 'shut'], paint: { 'line-color': C.shut, 'line-width': w(5, 8, 18), 'line-dasharray': [0.6, 0.6] } },
+      { id: 'bus', type: 'line', source: 'extra', minzoom: 8.5, filter: ['==', ['get', 'k'], 'bus'], paint: { 'line-color': C.bus, 'line-width': w(1, 2, 5), 'line-dasharray': [2, 1] } },
+      { id: 'bus-stop', type: 'circle', source: 'extra', minzoom: 10.5, filter: ['==', ['get', 'k'], 'stop'], paint: { 'circle-radius': 3.6, 'circle-color': '#fff', 'circle-stroke-color': C.bus, 'circle-stroke-width': 2 } },
+      { id: 'site', type: 'circle', source: 'extra', minzoom: 8, filter: ['==', ['get', 'k'], 'site'], paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': C.proposed, 'circle-stroke-width': 2.4 } },
       { id: 'rail-hit', type: 'line', source: 'rail', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } },
       { id: 'station', type: 'circle', source: 'stations', filter: ['get', 'playable'], minzoom: 6.4, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 9, 4, 12, 5.5], 'circle-color': ['case', ['boolean', ['feature-state', 'sel'], false], C.select, ['==', ['get', 'status'], 'open'], '#ffffff', '#d8cfc4'], 'circle-stroke-color': ['match', ['get', 'status'], 'open', C.ink, 'construction', C.construction, 'proposed', C.proposed, C.disused], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 2.4], 'circle-pitch-alignment': 'map' } },
       { id: 'station-metro', type: 'circle', source: 'stations', minzoom: 11, filter: ['!', ['get', 'playable']], paint: { 'circle-radius': 2.6, 'circle-color': '#fff', 'circle-stroke-color': C.metro, 'circle-stroke-width': 1.2 } },
       { id: 'place', type: 'symbol', source: 'places', filter: ['in', ['get', 'k'], ['literal', ['city', 'town']]], layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': ['interpolate', ['linear'], ['zoom'], 6, ['match', ['get', 'k'], 'city', 14, 10.5], 12, ['match', ['get', 'k'], 'city', 21, 15]] as any, 'symbol-sort-key': ['get', 'r'], 'text-padding': 8, 'text-letter-spacing': 0.03 }, paint: text('#4b5a58') },
       { id: 'place-small', type: 'symbol', source: 'places', minzoom: 10.5, filter: ['in', ['get', 'k'], ['literal', ['suburb', 'village']]], layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11.5, 'symbol-sort-key': ['get', 'r'], 'text-padding': 10 }, paint: text('#7a8582') },
+      { id: 'extra-name', type: 'symbol', source: 'extra', minzoom: 9, filter: ['has', 'n'], layout: { 'text-field': ['get', 'n'], 'text-font': BOLD, 'text-size': 13, 'text-anchor': 'left', 'text-offset': [0.8, 0] }, paint: text('#4d3580') },
       { id: 'station-name', type: 'symbol', source: 'stations', minzoom: 8.2, filter: ['get', 'playable'], layout: { 'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': ['interpolate', ['linear'], ['zoom'], 8, 11, 14, 16], 'text-anchor': 'left', 'text-offset': [0.8, 0], 'symbol-sort-key': ['-', 0, ['get', 'big']] }, paint: text(C.ink) },
     ],
     terrain: { source: 'dem3d', exaggeration: 1.6 },
@@ -78,7 +89,7 @@ export class GameMap {
   private selEdges: number[] = []; private selSt: number | null = null;
   readonly ready: Promise<void>;
   constructor(el: HTMLElement, private net: Network) {
-    net.edges.forEach((e, i) => this.edgeIdx.set(e.id, i)); net.stations.forEach((s, i) => this.stIdx.set(s.id, i));
+    this.index(net);
     this.map = new maplibregl.Map({ container: el, style: style(net), ...VIEWS.peninsula, ...(wide() ? { padding: PAD } : {}), maxPitch: 70, minZoom: 5, maxZoom: 16, maxBounds: [[96.5, -2], [122.5, 10.5]], attributionControl: { compact: false } });
     this.map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     this.map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
@@ -97,6 +108,20 @@ export class GameMap {
     };
     this.map.on('click', (e) => { const h = hit(e.point); if (h) this.onPick(...h); });
     this.map.on('mousemove', (e) => { this.map.getCanvas().style.cursor = hit(e.point) ? 'pointer' : ''; });
+  }
+  private index(net: Network) { this.net = net; this.edgeIdx.clear(); this.stIdx.clear(); net.edges.forEach((e, i) => this.edgeIdx.set(e.id, i)); net.stations.forEach((s, i) => this.stIdx.set(s.id, i)); }
+  /** Draws the railway again after a halt or a passing loop has opened, or a game was loaded. */
+  update(net: Network) {
+    if (net === this.net) return; this.highlight([], null); this.index(net); const { edges, st } = railData(net);
+    (this.map.getSource('rail') as maplibregl.GeoJSONSource).setData(edges); (this.map.getSource('stations') as maplibregl.GeoJSONSource).setData(st); this.trains.setStations(net);
+  }
+  /** Bus routes, shut sections and halts being planned. */
+  extras(o: { buses: [number, number][][]; shut: string[]; sites: { n: string; at: [number, number] }[] }) {
+    const f = (k: string, geometry: any, p = {}) => ({ type: 'Feature' as const, properties: { k, ...p }, geometry });
+    (this.map.getSource('extra') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: [
+      ...o.shut.map((id) => f('shut', { type: 'LineString', coordinates: this.net.edges[this.edgeIdx.get(id)!].coords })),
+      ...o.buses.flatMap((c) => [f('bus', { type: 'LineString', coordinates: c }), ...c.slice(1).map((p) => f('stop', { type: 'Point', coordinates: p }))]),
+      ...o.sites.map((s) => f('site', { type: 'Point', coordinates: s.at }, { n: s.n }))] });
   }
   goto(r: RegionId) { this.map.flyTo({ ...VIEWS[r], padding: wide() ? PAD : NONE, duration: reduced() ? 0 : 1600 }); }
   focus(lon: number, lat: number, zoom = 11.5) { this.map.flyTo({ center: [lon, lat], zoom: Math.max(zoom, this.map.getZoom()), pitch: 52, padding: wide() ? PAD : NONE, duration: reduced() ? 0 : 1100 }); }
