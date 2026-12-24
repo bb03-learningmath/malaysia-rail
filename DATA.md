@@ -214,3 +214,8 @@ protects each one, and how often a collision happens there, are estimated from t
 - Sabah's outline comes from Natural Earth. Six of 166 districts had no matching boundary, so they share the rest of their state's population.
 - The Tanjung Pelepas freight terminal is placed at the end of its line, because the map has no station point there.
 - The timetable is assembled from news reports. Several trip counts and most express stopping patterns are estimated.
+
+## Letters, music and sound
+
+- The Chinese and Tamil letters are cut from Noto Sans SC and Noto Sans Tamil, under the SIL Open Font License 1.1 (`src/ui/fonts/LICENSE-OFL.txt`).
+- The music and all sounds were written for this game and are made in the browser while it runs. There are no recordings.

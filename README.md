@@ -40,7 +40,7 @@ The game brings Lines, Goods and Factory into view when the story needs them. In
 click it, and the game remembers which ones you left open until you close the page. The round **?** button shows
 or hides the explanations in both side panels. It also spells out the small signs beside numbers: ✓ from a source, ≈ estimated, ✎ invented, ? not verified.
 
-At the top of the Story tab your deputy, Puan Zaleha, names the one thing that helps most now, often with a button that leads there. Residents, officials, builders, customers and staff are drawn, and their faces show how they feel. All of them are invented.
+At the top of the Story tab your deputy, Puan Zaleha, names the one thing that helps most now, says where to go and what to do, and often has a button that leads there. **Next step** on the other tabs brings you back to it. Residents, officials, builders, customers and staff are drawn, and their faces show how they feel. All of them are invented.
 
 The first game opens with eight short steps that point at the right buttons. You can close them, and the Menu shows them again.
 
@@ -192,7 +192,9 @@ When a timetable needs more trains, the game leases them by the month. No act ne
 
 - **Repairs:** track, signals, wires, bridges and trains wear out and break down. The game plans the repairs for you unless you
   turn that off in the Repairs tab. To plan a job yourself, choose a piece of track on the map.
-- **Requests:** in the Story tab, people send requests for help. You can say no. Some promises cost money every month.
+- **Requests:** people come to you with requests for help. Their faces wait in the top bar and in the Story tab, and a card on the map brings the first one. You can say no. Some promises cost money every month. Seven days before a request runs out, a reminder stops the clock. Afterwards you read what became of the person, and some write to you months later. **Everyone you have met** in the Story tab keeps them all.
+- **Everyday life:** in quiet weeks somebody may stop you for a short talk, and every three months a small newspaper, The Track Post, looks back. Neither changes money, riders or your level.
+- **More riders, lower costs:** "What would bring more people?" in the Story tab compares halts, buses and more trains for the Pasir Gudang line. "What would lose less money?" does the same for the costs of a service that loses money.
 - **Power failures:** the overhead wires get their power at feeding points, and one can fail for a few days. Trains and trams around it slow down, and people trust you less. The Repairs tab then offers five measures, such as telling passengers, sending a diesel engine or borrowing power from the next feeding point. In the Trains tab, under electricity, you can buy a second supply, which prevents failures, or batteries, which halve the harm. A button there turns random failures off.
 - **Holidays and events:** the Story tab announces long holidays, when long-distance trains fill up, and you can plan extra trains for them. Haze, heat, a cup final and other events last some days, and you can pay for a measure against most of them.
 - **Let staff do it:** for a monthly wage, staff keep the timetables or the feeder buses in order. You switch this on at the end of the Services tab, and can keep single services in your own hands.
@@ -201,7 +203,11 @@ When a timetable needs more trains, the game leases them by the month. No act ne
 The Menu starts a sandbox game with every skill open, with or without money. It also holds hard mode, and a low-detail setting for slower computers.
 
 The game saves in the browser. The Menu at the top right can save it to a file or
-load one, switch between English and Malay, and list the keyboard shortcuts.
+load one, switch between English, Malay, Simplified Chinese and Tamil, and list the keyboard shortcuts.
+
+### Sound
+
+The game has music, train and building sounds, and wordless voices for the people. The two buttons with a note and a loudspeaker at the top of the screen turn music and sounds on or off, and the Menu sets how loud they are. The browser remembers both. Sound starts after your first click and stops while the page is hidden. Everything it tells you is also on the screen.
 
 ## Known limitations
 
@@ -257,7 +263,8 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 
 **Language and browsers**
 
-- The Malay text is a draft that no fluent speaker has reviewed. Station names, map labels and sources are not translated.
+- The Malay, Chinese and Tamil texts are drafts that no fluent speaker has reviewed. Station names, map labels, people's names and sources are not translated.
+- Nobody has listened to the music and the sounds yet. They were only measured.
 - Tested in Chromium at 1280 x 800 and at the width of a phone. Other browsers and real phones are untested.
 - The station picture needs WebGL, the browser's 3D drawing. Without it the works can still be chosen from the list.
 
@@ -281,13 +288,14 @@ Each file in `src/config/` from `m3.ts` on is named after the milestone that add
 | `src/config/m11.ts` | The same for good and bad years, goods trains near homes, building workers and winter closures |
 | `src/data/` | Halt sites, skills, story steps, requests, museum exhibits and what each person looks like (`cast.ts`) |
 | `src/sim/` | The simulation. No browser code, no UI imports |
-| `src/i18n/` | All English and Malay text |
-| `src/ui/` | Map, trains, panels. `faces.ts` draws the people |
+| `src/i18n/` | All text. English and Malay stand side by side in the `.ts` files, Chinese and Tamil in `zh.json` and `ta.json` |
+| `src/ui/` | Map, trains, panels. `faces.ts` draws the people, `score.ts` and `sound.ts` make the music and the sounds, `fonts/` holds the Chinese and Tamil letters |
 | `public/data/`, `public/terrain/` | Processed map data, committed so the game runs offline |
 | `scripts/data/` | Scripts that rebuild that data. `run_all.sh` runs them in order |
+| `scripts/fonts.py` | Cuts the Chinese and Tamil fonts to the letters the game uses. Run it after changing a translation |
 | `tests/` | Tests, including checks against real figures |
 | `playtest/` | Bots that play the game without a browser, and the tools they use. Not part of the game |
-| `docs/` | Sketches and source notes from the planning of the game, and the reports of two [playtests](docs/playtest-2.md) by bots |
+| `docs/` | Sketches and source notes from the planning of the game, and the reports of three playtests by bots ([1](docs/playtest-1.md), [2](docs/playtest-2.md), [3](docs/playtest-3.md)) |
 | `DESIGN.md` | Full plan and requirements |
 | `DATA.md` | Sources, licences, labels and gaps |
 | `APPROVALS.md` | How railway approval works in life, and how the game simplifies it |

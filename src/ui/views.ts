@@ -56,7 +56,7 @@ export function top(v: View, unread: number) {
     <div class="stat rare"><span>${t('top.riders')}</span><b>${last && last.riders > 0 ? int(last.riders) : v.game.services(v.region).length ? '–' : t('top.none')}</b></div>
     <button class="stat" data-k="skills" data-a="skills"><span>${t('top.level')}</span><b>${levelOf(v.game.state.player.xp).level}</b></button>
     <span class="sp"></span>
-    ${waitingButton(v.game)}${soundButtons()}<button data-k="alerts" data-a="alerts">${pic('bell')}<span class="lbl">${t('top.alerts')}</span>${unread ? ` <span class="badge">${unread}</span>` : ''}</button><button data-k="find" data-a="find">${pic('lens')}<span class="lbl">${t('top.find')}</span></button><button data-k="menu" data-a="menu">${pic('lines')}<span class="lbl">${t('top.menu')}</span></button>`;
+    ${waitingButton(v.game)}${soundButtons()}<button data-k="alerts" data-a="alerts" title="${t('top.alerts')}">${pic('bell')}<span class="lbl">${t('top.alerts')}</span>${unread ? ` <span class="badge">${unread}</span>` : ''}</button><button data-k="find" data-a="find" title="${t('top.find')}">${pic('lens')}<span class="lbl">${t('top.find')}</span></button><button data-k="menu" data-a="menu" title="${t('top.menu')}">${pic('lines')}<span class="lbl">${t('top.menu')}</span></button>`;
 }
 /** Tabs that are always in reach. The others stand behind "More" until the story needs them or they are open. */
 const MAIN: Tab[] = ['story', 'services', 'projects', 'buses', 'trains', 'money'];

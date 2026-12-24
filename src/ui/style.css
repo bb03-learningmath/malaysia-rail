@@ -177,7 +177,11 @@ dialog[data-visit]{width:min(620px,94vw)}.visit .scene{height:190px}.visit .scen
 
 #top .ico{display:none;vertical-align:-3px}
 @media (max-width:820px){#top .ico{display:inline}#top .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#top{gap:5px}#top button{position:relative;padding:3px 7px}#top .stat{flex:1 1 90px}#top .goal{flex:1 1 150px;min-width:0}}
-@media (min-width:821px) and (max-width:1500px){:is(:lang(ta),:lang(ms)) #top .ico{display:inline}:is(:lang(ta),:lang(ms)) #top .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}:is(:lang(ta),:lang(ms)) #top button{position:relative;padding:3px 8px}:lang(ta) #top{gap:8px}:lang(ta) #top .stat span{font-size:12px}:lang(ta) #top h1{font-size:15px}:is(:lang(ta),:lang(ms)) #clock .scrub{min-width:150px;max-width:210px}:is(:lang(ta),:lang(ms)) #clock .cnt{overflow:hidden;text-overflow:ellipsis}:lang(ta) #clock button{padding:3px 7px;font-size:14px}}
-@media (min-width:821px) and (max-width:1500px){:is(:lang(ta),:lang(ms)) #top .rare,:lang(ta) #top h1{display:none}}
+@media (min-width:821px) and (max-width:1750px){:is(:lang(ta),:lang(ms)) #top .ico{display:inline}:is(:lang(ta),:lang(ms)) #top .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}:is(:lang(ta),:lang(ms)) #top button{position:relative;padding:3px 8px}:lang(ta) #top{gap:8px}:lang(ta) #top .stat span{font-size:12px}:lang(ta) #top h1{font-size:15px}:is(:lang(ta),:lang(ms)) #clock .scrub{min-width:150px;max-width:210px}:is(:lang(ta),:lang(ms)) #clock .cnt{overflow:hidden;text-overflow:ellipsis}:lang(ta) #clock button{padding:3px 7px;font-size:14px}}
+@media (min-width:821px) and (max-width:1750px){:is(:lang(ta),:lang(ms)) #top .rare,:lang(ta) #top h1{display:none}}
 :lang(ta) .tabs button{font-size:13px;padding-left:3px;padding-right:3px}
 @media (max-width:820px){:lang(ta) #top .stat b{font-size:13.5px}:lang(ta) #top .stat span{font-size:11px}}
+@media (min-width:1001px){main:has(#inspect:not([hidden])) #caller{right:384px;width:min(380px,calc(100vw - 810px))}}
+@media (min-width:1001px) and (max-width:1150px){main:has(#inspect:not([hidden])) #caller{right:336px;width:min(320px,calc(100vw - 700px))}}
+@media (min-width:821px) and (max-width:1000px){main:has(#inspect:not([hidden])) #caller{display:none}}
+@media (min-width:821px) and (max-width:1400px){#top :is([data-a=find],[data-a=menu]) .ico{display:inline}#top :is([data-a=find],[data-a=menu]) .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#top :is([data-a=find],[data-a=menu]){position:relative}}
