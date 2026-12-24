@@ -99,7 +99,7 @@ You can also leave the factory to a manager for a monthly wage.
 
 ### Act 6: Former Glory
 
-Act 6 opens when you win Act 5. You need four of its seven steps, and a network score of at least 60 for six months in a row. The score covers six layers: long-distance trains, expresses, regional trains, commuter trains, city lines and buses. The Lines tab shows each of them.
+Act 6 opens when you win Act 5. You need four of its seven steps, and a network score of at least 60 of 100 for six months in a row. The score covers six layers: long-distance trains, expresses, regional trains, commuter trains, city lines and buses. The Lines tab shows each of them.
 
 1. **Lines:** thirteen more lines are ready to study. Three of the seven steps ask for lines on the west coast, across the north and along the east coast. A coach that meets the trains counts as much as a railway.
 2. **Lines, trains that run through:** two trains that end at the same station can become one line, so that people in the middle no longer change.

@@ -137,7 +137,7 @@ Choices made while building: leasing by the month stays, so nobody has to order 
 
 Choices made while building: a partner builder is needed from the third stage, because the agency has no plans of its own at first. Importing stays cheaper when few trains are ordered: at 24 cars a year a home-built train costs about as much as the average import, and at 140 a year a little less than the cheapest one. The last test can be repeated without limit. The timetable staff of Milestone 5 now add trains only where the fares cover the whole cost, because they otherwise drained the budget.
 
-Pace: the scripted players need about 15 game years for Acts 1 to 4, 12 for Act 5 and 3 for Act 6. With steady play before and after the last two acts, level 500 comes after about 48 hours of running time, against a target of about 100 hours (D14). A person who pauses, reads and makes mistakes needs longer, but how much longer has not been measured. The acts pay more XP than the level curve expects, so the first thing to change after a playtest is the XP in `src/data/acts.ts` and `src/config/works.ts`.
+Pace: the scripted players need about 15 game years for Acts 1 to 4, 12 for Act 5 and 3 for Act 6. With steady play before and after the last two acts, level 500 comes after about 48 hours (58 game years) of running time, against a target of about 100 hours (D14). A person who pauses, reads and makes mistakes needs longer, but how much longer has not been measured. The acts pay more XP than the level curve expects, so the first thing to change after a playtest is the XP in `src/data/acts.ts` and `src/config/works.ts`.
 
 # Part C. Milestone 1 data model changes
 
