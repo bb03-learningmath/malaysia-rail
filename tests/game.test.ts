@@ -24,7 +24,7 @@ describe('a month of play', () => {
     expect(last(run(fresh(2), 31)).ridersPerDay).not.toBe(last(g).ridersPerDay);
   });
   it('continues identically from a save file', () => {
-    const copy = new Game(net, cells, deserialize(serialize(g.state), new Set(net.stations.map((s: any) => s.id)), new Set(net.edges.map((e: any) => e.id))));
+    const copy = new Game(net, cells, deserialize(serialize(g.state), net));
     const a = run(copy, 20), b = run(new Game(net, cells, structuredClone(g.state)), 20);
     expect(serialize(a.state)).toBe(serialize(b.state));
   });
@@ -106,7 +106,7 @@ it('does not count a late first departure as time on board', () => {
   expect(g.trip(s.stops[0], s.stops[1])!.legs.find((l) => l.kind === 'ride')!.minutes).toBeCloseTo(mean, 6);
 });
 it('refuses broken save files with a reason', () => {
-  const key = (s: string) => { try { deserialize(s, new Set()); } catch (e: any) { return e.msg.key; } };
+  const key = (s: string) => { try { deserialize(s, { ...net, stations: [] }); } catch (e: any) { return e.msg.key; } };
   const st: GameState = newGame(1, net, open);
   expect(key('{')).toBe('save.notJson'); expect(key('{"a":1}')).toBe('save.notSave'); expect(key(serialize({ ...st, version: 1 } as any))).toBe('save.version');
   expect(key(serialize({ ...st, day: NaN }))).toBe('save.damaged'); expect(key(serialize(st))).toBe('save.map');

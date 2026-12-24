@@ -31,8 +31,8 @@ export class TrainLayer implements CustomLayerInterface {
    */
   setRuns(groups: { runs: Pick<TrainRun, 'train' | 'enter' | 'leave'>[]; dayAgo: boolean }[]) {
     this.trains = groups.flatMap(({ runs, dayAgo }) => runs.map((r) => {
-      const t = r.train, k = t.service + (t.up ? 'u' : 'd'), old = this.paths.get(k);
-      if (!old || old.legs !== t.legs.length || old.end !== t.stops[t.stops.length - 1].station) this.paths.set(k, new RoutePath(t));
+      const t = r.train, k = `${t.service}${t.up ? 'u' : 'd'}${t.legs[0].step.edge.id}>${t.legs[t.legs.length - 1].step.edge.id}:${t.legs.length}`;
+      if (!this.paths.has(k)) { if (this.paths.size > 400) this.paths.clear(); this.paths.set(k, new RoutePath(t)); }
       return { t, p: this.paths.get(k)!, enter: r.enter, leave: r.leave, offset: dayAgo ? 1440 : 0 };
     }));
     this.map?.triggerRepaint();

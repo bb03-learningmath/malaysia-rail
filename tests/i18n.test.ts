@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, expect, it } from 'vitest';
+import { FAULTS, MEASURES, METHODS, UPGRADES, WORKS } from '../src/config/works';
 import { en } from '../src/i18n/en';
 import { dateName, isKey, say, setLang, t } from '../src/i18n';
 import { ms } from '../src/i18n/ms';
@@ -14,6 +15,15 @@ it('has a text for every key the simulation can send', () => {
   const keys = [...[...src.matchAll(/no\('(\w+)'/g)].map((m) => 'why.' + m[1]), ...[...src.matchAll(/fail\('(\w+)'/g)].map((m) => 'save.' + m[1]), ...[...src.matchAll(/'(alert\.\w+)'/g)].map((m) => m[1])];
   expect(keys.length).toBeGreaterThan(20); for (const k of keys) expect(isKey(k), k).toBe(true);
   const open = JSON.parse(readFileSync('public/data/services.json', 'utf8')); for (const s of open.services) if (s.hasNote) expect(isKey('note.' + s.id)).toBe(true);
+});
+it('has a text for every fixed key the screens use, and for every type named in the rules', () => {
+  const src = readdirSync('src/ui').map((f) => readFileSync(`src/ui/${f}`, 'utf8')).join('\n'), keys = [...src.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]);
+  expect(keys.length).toBeGreaterThan(200); for (const k of keys) expect(isKey(k), k).toBe(true);
+  const sim = readdirSync('src/sim').map((f) => readFileSync(`src/sim/${f}`, 'utf8')).join('\n');
+  for (const m of sim.matchAll(/'((?:block|avoid|cause|plog)\.\w+)'/g)) expect(isKey(m[1]), m[1]).toBe(true);
+  for (const k of Object.keys(FAULTS.kinds)) for (const p of ['fault.', 'cause.']) expect(isKey(p + k), p + k).toBe(true);
+  for (const k of Object.keys(WORKS)) expect(isKey('work.' + k), k).toBe(true); for (const k of Object.keys(METHODS)) expect(isKey('method.' + k), k).toBe(true);
+  for (const k of Object.keys(MEASURES)) expect(isKey('measure.' + k), k).toBe(true); for (const k of Object.keys(UPGRADES)) { expect(isKey('up.' + k)).toBe(true); expect(isKey('upd.' + k)).toBe(true); }
 });
 it('fills in values, nested keys and dates', () => {
   expect(say({ key: 'alert.poorTrack', args: { part: '@part.wire', value: 40 } })).toBe('An inspection found poor condition (40 of 100): Overhead wire.');

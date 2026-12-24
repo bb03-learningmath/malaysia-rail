@@ -1,0 +1,70 @@
+/** Milestone 2 rules that do not need a long game. */
+import { describe, expect, it } from 'vitest';
+import { SPEEDS } from '../src/config/balance';
+import { FAULTS, XP } from '../src/config/works';
+import { QUESTS_DATA } from '../src/data/quests';
+import { SKILLS } from '../src/data/skills';
+import { SITES } from '../src/data/sites';
+import { en } from '../src/i18n/en';
+import { bookWork, hazard, quote } from '../src/sim/care';
+import { hoursTo, learn, monthlyXp, onOffer, pointsLeft, xpForLevel } from '../src/sim/progress';
+import { propose } from '../src/sim/projects';
+import { validate } from '../src/sim/quests';
+import { deserialize, serialize } from '../src/sim/save';
+import { fresh, net, run } from './world';
+
+const shuttle = (g = fresh(), trips = 8) => { g.editService('sh2', { status: 'running', tripsPerDay: trips, firstDep: 330, lastDep: 1320 }); return g; };
+const ends = () => { const g = shuttle(), s = g.service('sh2')!; return { g, a: s.stops[0], b: s.stops.at(-1)! }; };
+describe('failures', () => {
+  it('poor parts fail more often, and a part in good order still can', () => { expect(hazard(30)).toBeGreaterThan(3 * hazard(80)); expect(hazard(100)).toBeGreaterThan(0); });
+  it('neglected track breaks down more often over a year, on every seed tried', () => {
+    for (const seed of [1, 2]) {
+      const n = [35, 90].map((c) => { const g = fresh(seed); for (const e of Object.values(g.state.edgeCondition)) for (const p of Object.values(e)) if (p) p.now = c; run(g, 60); return g.state.past.length + g.state.faults.length; });
+      expect(n[0], `seed ${seed}`).toBeGreaterThan(n[1]);
+    }
+  }, 60_000);
+  it('a shut section stops trains, and closing costs less but takes trains away', () => {
+    const g = shuttle(), e = g.graph.routeVia(g.service('sh2')!.stops)!.steps[0].edge.id;
+    expect(quote(g, e, 'preventive', 'full').days).toBeLessThan(quote(g, e, 'preventive', 'night').days);
+    const r = bookWork(g, e, 'preventive', 'track', 'full', false); if (!r.ok) throw new Error(JSON.stringify(r));
+    g.endDay(false); expect(g.disrupted('peninsula').blocked.has(e)).toBe(true); expect(FAULTS.floor).toBeGreaterThan(0);
+  });
+});
+describe('feeder buses', () => {
+  it('a timed bus beats an untimed one that costs the same', () => {
+    const { g, b } = ends(), i = g.ideas(b)[0], on = (timed: boolean) => g.trial('peninsula', (s) => { s.buses.push({ id: 'x', region: 'peninsula', station: b, ...i, trips: 8, fare: 1, hold: 3, status: 'running', timedTo: timed ? g.trainsAt(b).mark : null, follow: false, council: false, since: 0 }); }).demand.boardings[b];
+    const none = g.forecast('peninsula').demand.boardings[b]; expect(on(false)).toBeGreaterThan(none); expect(on(true)).toBeGreaterThan(on(false));
+  });
+  it('riders leave gradually after a bus is withdrawn', () => {
+    const { g, b } = ends(); g.addBus(b, g.ideas(b)[0], 8, true); run(g, 150); const at = () => g.state.regions.peninsula.riders.sh2, before = at();
+    g.removeBus(g.state.buses[0].id); run(g, 3); const soon = at(); run(g, 150); const later = at();
+    expect(soon).toBeGreaterThan(before * 0.85); expect(later).toBeLessThan(soon * 0.95);
+  }, 60_000);
+});
+describe('stations', () => {
+  const boards = (g: ReturnType<typeof fresh>, id: string, f?: (s: any) => void) => (f ? g.trial('peninsula', f) : g.forecast('peninsula')).demand.boardings[id] ?? 0;
+  it('a longer platform brings nobody without longer trains', () => { const { g, b } = ends(); expect(boards(g, b, (s) => { (s.fit[b] ??= {}).platform = 1; })).toBeCloseTo(boards(g, b), 6); });
+  it('a better building brings few riders while the service is poor', () => {
+    const gain = (trips: number) => { const g = shuttle(fresh(), trips), b = g.service('sh2')!.stops.at(-1)!; return boards(g, b, (s) => { s.fit[b] = { gate: true, shelter: true }; }) - boards(g, b); };
+    expect(gain(2)).toBeLessThan(gain(12)); expect(gain(2)).toBeLessThan(15);
+  });
+});
+describe('levels and quests', () => {
+  it('levels take longer and longer, and level 500 needs about 100 hours of play', () => { expect(xpForLevel(400)).toBeGreaterThan(2 * xpForLevel(1)); expect(hoursTo(500)).toBeGreaterThan(90); expect(hoursTo(500)).toBeLessThan(110); });
+  it('steady good play earns XP at about the pace the curve expects', () => {
+    // One hour with the planned split of speeds; Dispatcher and paused time move the calendar very little.
+    const days = 3600 * (XP.playMix.dispatcher / 300 + XP.playMix.normal / SPEEDS.normal + XP.playMix.fast / SPEEDS.fast), months = days / 30.4;
+    // A mid-game year: 70,000 riders a day, 85% on time, nine safe months of twelve, four projects, six station works, two requests, four promises.
+    const month = monthlyXp(70_000, 0.85, false) + XP.safe * 0.75 + (4 * XP.project + 6 * XP.upgrade + 2 * XP.quest + 4 * XP.promise) / 12;
+    const hours = (hoursTo(500) * 60 * XP.perMinute) / (month * months); console.log('hours to level 500', hours); expect(hours).toBeGreaterThan(80); expect(hours).toBeLessThan(125);
+  });
+  it('no skill can be learned without a point', () => { const g = fresh(); expect(pointsLeft(g)).toBeGreaterThanOrEqual(0); while (pointsLeft(g) > 0) learn(g, onOffer(g)[0].id); expect(learn(g, onOffer(g)[0].id).ok).toBe(false); });
+  it('waiting earns nothing', () => { const g = fresh(); const xp = g.state.player.xp; run(g, 10); expect(g.state.player.xp).toBe(xp); });
+  it('quests are complete and every skill has a text', () => { expect(validate(QUESTS_DATA)).toEqual([]); for (const s of SKILLS) { expect(en).toHaveProperty([`sk.${s.id}`]); expect(en).toHaveProperty([`skd.${s.id}`]); } });
+});
+it('a sandbox game has every skill', () => { const g = fresh(); g.state.player.sandbox = true; expect(SKILLS.every((s) => g.has(s.id))).toBe(true); });
+it('all halt sites can be proposed', () => { const g = fresh(); for (const s of SITES) expect(propose(g, 'halt', [s.id]).ok, s.id).toBe(true); });
+it('reads a Milestone 1 save', () => {
+  const g = fresh(), { rev: _r, planned: _p, faults: _f, past: _q, works: _w, buses: _b, projects: _j, standing: _s, quests: _u, player: _l, tools: _t, act: _a, relations: _e, trust: _v, fit: _i, ...old } = JSON.parse(serialize(g.state));
+  const up = deserialize(JSON.stringify({ ...old, version: 2 }), net); expect(up.version).toBe(3); expect(up.act.done).toEqual([]); g.load(up); run(g, 5); expect(g.state.day).toBe(5);
+});
