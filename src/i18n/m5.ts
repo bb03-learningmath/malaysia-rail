@@ -44,7 +44,7 @@ const T = {
   'tu.5': ['Press “Restart service”. The trains begin again tomorrow.', 'Tekan “Mulakan semula”. Tren bermula semula esok.'],
   'tu.6': ['Few people live near the stops. In the Projects tab, propose the halt at Taman Daya. It takes over a year, so start early.', 'Tidak ramai tinggal berhampiran hentian. Di tab Projek, cadangkan hentian di Taman Daya. Ia mengambil lebih setahun, jadi mulakan awal.'],
   'tu.7': ['Choose Normal at the bottom. Next event runs to the next thing that needs you.', 'Pilih Biasa di bawah. Peristiwa berikut membawa anda ke perkara seterusnya yang memerlukan anda.'],
-  'tu.8': ['Money, repairs and buses have their own tabs. Under Services, staff can look after what you do not want to do yourself.', 'Wang, pembaikan dan bas ada tab sendiri. Di bawah Khidmat, kakitangan boleh menguruskan apa yang anda tidak mahu lakukan sendiri.'],
+  'tu.8': ['More shows the other tabs, and ? explains what is on a panel. Under Services, staff can look after what you do not want to do yourself.', 'Lagi menunjukkan tab lain, dan ? menerangkan isi panel. Di bawah Khidmat, kakitangan boleh menguruskan apa yang anda tidak mahu lakukan sendiri.'],
 } as const;
 const ROMAN = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX'];
 const BIG: Record<string, [string, string, string, string]> = {

@@ -13,18 +13,18 @@ import type { View } from './views';
 const K = (k: string) => k as TextKey;
 export function seasonPart(v: View) {
   const g = v.game, st = g.state, r = v.region, h = holidayOn(st.day, r), n = nextHoliday(st.day, r), on = st.events.active.filter((e) => e.region === r);
-  return `<h3 id="season">${t('sn.title')}</h3><p>${h ? t('sn.now', { name: t(K('hol.' + h.id)), to: dateName(h.to) }) + ' ' : ''}${t('sn.next', { name: t(K('hol.' + n.id)), from: dateName(n.from), to: dateName(n.to) })} <small>${t('sn.guess')}</small> ${tag('estimated')}</p>
+  return `<h3 ${on.length ? 'data-open' : ''}>${t('sn.title')}</h3><p>${h ? t('sn.now', { name: t(K('hol.' + h.id)), to: dateName(h.to) }) + ' ' : ''}${t('sn.next', { name: t(K('hol.' + n.id)), from: dateName(n.from), to: dateName(n.to) })} <small class="why">${t('sn.guess')}</small> ${tag('estimated')}</p>
     <details><summary>${t('sn.plan')}: ${t(K('sn.' + st.rush), { n: pct(RUSH.extra[st.rush]) })}</summary>${([0, 1, 2] as const).map((i) => btn(`rush|${i}`, `<b>${t(K('sn.' + i), { n: pct(RUSH.extra[i]) })}</b><small>${t(K('sn.d' + i), { c: pct(RUSH.cost[i]) })}</small>`, { cls: 'choice', pressed: st.rush === i })).join('')}</details>
     ${on.map((e) => { const k = EVENTS[e.id]; return `<article class="card"><h4>${t(K('ev.' + e.id))}</h4><p>${t(K('evd.' + e.id))} <small>${t('sn.until', { date: dateName(e.until) })}</small></p>${e.fixed ? `<p>✓ ${t('sn.done')}</p>` : k.fix ? btn(`event|${e.id}`, `${t(K('evf.' + e.id))}: ${rm(k.fix.cost)}`, { cls: 'choice' }) : ''}</article>`; }).join('')}`;
 }
 export function helpPart(v: View) {
   const st = v.game.state, box = (k: string, on: boolean, text: string, attrs: string) => `<label class="check"><input type="checkbox" ${attrs} data-k="help-${k}" ${on ? 'checked' : ''}> <span><b>${t(K('hp.' + k))}</b><br><small>${text}</small></span></label>`;
-  return `<details class="card" data-k="help"><summary><b>${t('hp.title')}</b></summary><p><small>${t('hp.why')}</small></p>${(['timetable', 'buses'] as const).map((k) => box(k, st.help[k], t(K('hpd.' + k), { n: rm(HELP[k].perMonth) }), `data-s="help" data-id="${k}"`)).join('')}${box('repairs', st.regions[v.region].autoCare, t('hpd.repairs'), 'data-s="autoCare"')}</details>`;
+  return `<details class="card" data-k="help"><summary><b>${t('hp.title')}</b></summary><p class="why"><small>${t('hp.why')}</small></p>${(['timetable', 'buses'] as const).map((k) => box(k, st.help[k], t(K('hpd.' + k), { n: rm(HELP[k].perMonth) }), `data-s="help" data-id="${k}"`)).join('')}${box('repairs', st.regions[v.region].autoCare, t('hpd.repairs'), 'data-s="autoCare"')}</details>`;
 }
 export function masteryPart(g: Game) {
   const left = masteryLeft(g), top = paints(g);
-  return `<h3>${t('ms.title')}</h3><p><b>${t('ms.points', { n: Math.max(0, left) })}</b></p><p>${t('ms.why')}</p><table>${Object.keys(MASTERY).map((id) => { const n = g.state.player.mastery[id] ?? 0; return `<tr><td><b>${t(K('ms.' + id))}</b><br><small>${t('ms.rank', { n, max: RANKS, now: (gain(g, id) * 100).toFixed(1) + '%' })}</small></td><td class="n">${btn(`master|${id}`, t('ms.add'), { off: left < 1 || n >= RANKS })}</td></tr>`; }).join('')}</table>
-    ${top > 1 ? `<h3>${t('pr.title')}</h3><p>${t('pr.why')}</p><div class="row">${PAINT.slice(0, top).map((c, i) => btn(`paint|${i}`, `<span class="swatch" style="background:${c}" aria-hidden="true"></span> ${t('pr.colour', { n: i + 1 })}`, { pressed: g.state.player.paint === i })).join('')}</div>` : ''}`;
+  return `<h3>${t('ms.title')}</h3><p><b>${t('ms.points', { n: Math.max(0, left) })}</b></p><p class="why">${t('ms.why')}</p><table>${Object.keys(MASTERY).map((id) => { const n = g.state.player.mastery[id] ?? 0; return `<tr><td><b>${t(K('ms.' + id))}</b><br><small>${t('ms.rank', { n, max: RANKS, now: (gain(g, id) * 100).toFixed(1) + '%' })}</small></td><td class="n">${btn(`master|${id}`, t('ms.add'), { off: left < 1 || n >= RANKS })}</td></tr>`; }).join('')}</table>
+    ${top > 1 ? `<h3>${t('pr.title')}</h3><p class="why">${t('pr.why')}</p><div class="row">${PAINT.slice(0, top).map((c, i) => btn(`paint|${i}`, `<span class="swatch" style="background:${c}" aria-hidden="true"></span> ${t('pr.colour', { n: i + 1 })}`, { pressed: g.state.player.paint === i })).join('')}</div>` : ''}`;
 }
 
 // ---- first steps ----

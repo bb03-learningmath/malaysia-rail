@@ -19,7 +19,7 @@ import { Game, newGame, REGIONS, stationsBetween, type OpeningData, type Result 
 import type { DayRun } from '../sim/operations';
 import { deserialize, SaveError, serialize } from '../sim/save';
 import type { Deal, Alert, AlertLevel, Crossing, Detail, LineData, LineId, Network, PopCells, RegionId, StockId, UpgradeId, Upkeep, WorkType } from '../sim/types';
-import { $, esc, hhmm, rm, toMin } from './dom';
+import { fold, $, esc, hhmm, rm, toMin } from './dom';
 import { GameMap, loadMapFonts } from './map';
 import { C } from './theme';
 import { SITES } from '../data/sites';
@@ -186,11 +186,12 @@ $('#clock').addEventListener('input', (e) => { sampleMinute = +(e.target as HTML
 
 // ---- drawing ----
 /** Replaces a panel without losing the keyboard focus or the scroll position. */
-function redraw(el: HTMLElement, html: string) {
+const opened = new Map<string, boolean>();
+function redraw(el: HTMLElement, html: string, id = '') {
   const k = el.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.k : undefined, y = el.scrollTop;
   // Sections that were open or closed by hand stay that way.
-  const folds = new Map([...el.querySelectorAll<HTMLDetailsElement>('details[data-k]')].map((d) => [d.dataset.k, d.open]));
-  el.innerHTML = html; el.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((d) => { const was = folds.get(d.dataset.k); if (was !== undefined) d.open = was; }); el.scrollTop = y; if (k) el.querySelector<HTMLElement>(`[data-k="${k}"]`)?.focus({ preventScroll: true });
+  const folds = new Map([...el.querySelectorAll<HTMLDetailsElement>('details[data-k]')].map((d) => [d.dataset.k!, d.open])); for (const [k, on] of folds) if (k.startsWith('f-')) opened.set(k, on);
+  el.innerHTML = html; if (id) { fold(el, id); for (const [k, on] of opened) if (!folds.has(k)) folds.set(k, on); } el.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((d) => { const was = folds.get(d.dataset.k!); if (was !== undefined) d.open = was; }); el.scrollTop = y; if (k) el.querySelector<HTMLElement>(`[data-k="${k}"]`)?.focus({ preventScroll: true });
 }
 /** `daily` is the redraw after each day: it leaves alone anything the player is in the middle of. */
 function render(daily = false) {
@@ -199,10 +200,16 @@ function render(daily = false) {
   if (!using('#panel')) panel();
   if (!using('#inspect') && !(daily && edited)) inspect();
 }
+/** Explanations are hidden until the player asks for them, and the rarer tabs stand behind one button. */
+let more = false; document.body.classList.toggle('explain', localStorage.getItem('restoring-malayan-rail-explain') === '1');
+for (const q of ['#panel', '#inspect']) $(q).addEventListener('click', (e) => {
+  const k = (e.target as HTMLElement).closest('button')?.dataset.k; if (k === 'explain') { const on = document.body.classList.toggle('explain'); localStorage.setItem('restoring-malayan-rail-explain', on ? '1' : '0'); document.querySelectorAll('.help').forEach((b) => b.setAttribute('aria-pressed', String(on))); }
+  if (k === 'more') { more = !more; panel(); }
+});
 let pressed = false, edited = false;
 addEventListener('pointerdown', () => (pressed = true), true); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => (pressed = false)), true);
-const panel = () => redraw($('#panel'), V.panel(view(), tab));
-function inspect(err = '') { const el = $('#inspect'); el.hidden = !sel; edited = false; if (sel) redraw(el, V.inspect(view(), err)); drawGuide(game, sel?.kind === 'service' ? sel.id : ''); }
+const panel = () => redraw($('#panel'), V.panel(view(), tab, more), tab);
+function inspect(err = '') { const el = $('#inspect'); el.hidden = !sel; edited = false; if (sel) redraw(el, V.inspect(view(), err), 'i-' + sel.kind); drawGuide(game, sel?.kind === 'service' ? sel.id : ''); }
 
 function setTab(x: V.Tab, focus = false) { tab = x; render(); $('#panel').scrollTop = 0; $('#panel').classList.remove('closed'); if (focus) $(`#tab-${x}`).focus(); }
 function setRegion(r: RegionId, fly = true) {

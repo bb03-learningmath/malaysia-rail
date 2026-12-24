@@ -9,7 +9,7 @@ it('every panel has all its texts in both languages through two years of play', 
   playAct(5, 700, {}, (g) => {
     if (g.state.day % 9) return; const lang = g.state.day % 2 ? 'ms' : 'en'; setLang(lang);
     const v: View = { game: g, region: 'peninsula', sel: null, fleetType: '', tripTo: '', picked: new Set(), busAt: '', busGain: [], openBus: '', openLine: '', planOnMap: '', linePlan: { route: 'new', wired: false, tracks: 1 }, city: null, deal: null, fleetPlan: firstPlan(), worksPlan: { type: 'shuttleDmu', focus: [] }, ringAt: '', work: { type: 'inspect', part: 'track', method: 'night' }, live: null };
-    const html = [top(v, 1), ...TABS.map((x) => panel(v, x))];
+    const html = [top(v, 1), ...TABS.map((x) => panel(v, x, true))];
     for (const f of g.state.faults) if (f.part !== 'train') { v.sel = { kind: 'edge', id: f.at }; html.push(inspect(v, '')); }
     if (g.state.day % 90 === 0) for (const s of g.service('sh2')!.stops) { v.sel = { kind: 'station', id: s }; html.push(inspect(v, ''), stationFrame(g, { id: s, plan: false, work: null, method: 'night', err: '' }, false), stationSide(g, { id: s, plan: true, work: 'moto', method: 'night', err: '' })); }
     v.sel = { kind: 'service', id: 'sh2' }; html.push(inspect(v, ''));

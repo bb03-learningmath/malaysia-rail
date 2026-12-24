@@ -632,3 +632,20 @@ The view of a sceptical transport planner, as asked for in A12.
 | Level crossings | One request about an unsafe crossing | Crossings elsewhere, and the risk from adding trains | Crossings from OpenStreetMap, with a risk that grows with trains and traffic | 3 |
 
 The most serious gap is Singapore, because Act 2 takes place in Johor.
+
+## E8. Fewer words on screen
+
+The owner asked on 24 December 2026 for about half the words on the interface, with less relevant information behind buttons.
+
+| | New game | Act 5 |
+|---|---|---|
+| Words in the left panel before, all 13 tabs added up | 3,621 | 4,670 |
+| After | 946 | 815 |
+
+These are the English counts in a window 1,440 pixels wide, without the closed drop-down lists and with every section as the game first shows it.
+
+- Six tabs are always in view. The others stand behind **More**, and Lines, Factory and Goods come forward in the acts that need them (`wanted` in `src/ui/views.ts`).
+- `fold` in `src/ui/dom.ts` turns every section with an `<h3>` heading into one that opens and closes. A section stays open when its heading has `data-open`. Use that for anything the player has to act on now, such as an event with an answer to pay for.
+- A sentence that only explains gets `class="why"`. The **?** button shows or hides all of them, and the choice is kept in the browser.
+- Labels such as "estimated" and "invented" stay beside their figures. They are never part of a `why` sentence.
+- New features follow the same rules.

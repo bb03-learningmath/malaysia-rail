@@ -31,7 +31,7 @@ main{position:relative;min-height:0;overflow:hidden}
 #panel,#inspect{position:absolute;top:12px;bottom:78px;background:var(--paper);border:1px solid #a9b3ae;border-radius:6px;overflow:auto;padding:14px 16px 18px;overscroll-behavior:contain}
 #panel{left:12px;width:384px}#inspect{right:12px;width:356px;bottom:auto;max-height:calc(100% - 170px)}
 #panel.closed{display:none}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:-2px 0 12px;position:sticky;top:-14px;background:var(--paper);padding:6px 0;z-index:2}
+.tabs>div{display:contents}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:-2px 0 12px;position:sticky;top:-14px;background:var(--paper);padding:6px 0;z-index:2}
 .tabs button{padding:4px 2px;font-size:14px;min-height:30px}
 .svc{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;text-align:left;border:0;border-top:1px solid var(--rule);border-radius:0;padding:8px 6px;background:none}
 .svc b{font-weight:600}.svc small{color:var(--soft);grid-column:1;font-size:13.5px}.svc .n{grid-row:1/3;grid-column:2;text-align:right;align-self:center;white-space:nowrap}
@@ -104,3 +104,9 @@ td.n button + button { margin: 4px 0 0 4px; }
 
 /* Twelve months of factory profit, as columns above or below nothing: the colour is backed by a stripe pattern for losses. */
 .columns { display: flex; align-items: flex-end; gap: 3px; height: 48px; margin: 8px 0; } .columns i { flex: 1; background: #0b5d52; border-radius: 2px 2px 0 0; } .columns i.down { background: repeating-linear-gradient(45deg, #a33 0 3px, #d99 3px 6px); }
+/* ---- less on screen at once ---- */
+.tabs button[hidden]{display:none}.tabs>button{border-style:dashed}
+body:not(.explain) :is(#panel,#inspect) .why{display:none}
+.help{float:right;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-weight:600}.help[aria-pressed=true]{background:var(--deep,#143c3c);color:#fff}#inspect .help{margin-right:8px}
+.fold,.group{border-top:1px solid var(--rule);margin:0}.fold>summary,.group>summary{padding:8px 2px;min-height:38px}.fold>summary h3{display:inline;margin:0}.fold[open]{padding-bottom:10px}.group>summary .n{float:right}.group .svc{padding-left:18px}
+.colhead{clear:right;text-align:right;margin:0;color:var(--soft)}

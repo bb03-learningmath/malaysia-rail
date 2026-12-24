@@ -35,6 +35,11 @@ The map fills the screen. A panel with tabs stands on the left, the details of w
 calendar is at the bottom, and money, goal, level and Menu are at the top. Good results raise your level, and some tools open
 only at a certain level. A game year takes about an hour at Normal speed and about 12 minutes at Fast.
 
+The left panel starts with six tabs: Story, Services, Projects, Buses, Trains and Money. **More** shows the other seven: Lines, Goods, Repairs, Skills, Factory, Reports and Alerts.
+The game brings Lines, Goods and Factory into view when the story needs them. In a panel, a heading with a small triangle opens when you
+click it, and the game remembers which ones you left open until you close the page. The round **?** button shows
+or hides the explanations in both side panels.
+
 The first game opens with eight short steps that point at the right buttons. You can close them, and the Menu shows them again.
 
 The calendar starts paused on 1 January 2027. A service is a train route with its own timetable and fares.
@@ -62,11 +67,11 @@ Sabah's existing trains are yours from the first day. If you finish an act befor
 ### Act 1: Six Passengers
 
 The line from Kempas Baru to Pasir Gudang in southern Johor is paused, because it carried about six people a day. The real
-service is due to pause on the same date. Win by reaching 500
+service is due to pause on 1 January 2027, the day the game starts. Win by reaching 500
 riders a day for three months in a row, with at least one feeder bus running and the Peninsula's cash above zero. The Story tab lists the steps.
 Each step below starts with the tab in the left panel where you do it.
 
-1. **Services:** choose **South: Kempas Baru – Pasir Gudang**, set about 8 trips each way, save, and press **Restart service**. Few people ride until the first halt opens.
+1. **Services:** under **South**, choose **Kempas Baru – Pasir Gudang**, set about 8 trips each way, save, and press **Restart service**. Few people ride until the first halt opens.
 2. **Projects:** propose halts (small stations) at Taman Daya, Bandar Baru Seri Alam and Pasir Putih. Each needs a study, talks with
    residents, approvals, offers from builders and building work, about 15 to 18 months in all. Most stages run by themselves; the project's card shows a choice when it needs one from you. Several can run at once.
 3. **Buses:** add feeder buses and time them to the trains.
@@ -87,7 +92,7 @@ the steps of each act. The numbered points under each act below are tips for get
 
 ### Act 4: Across the Sea
 
-Act 4 is about Sabah. It opens when you win Act 3, and its large projects open at level 250. You need three of its four steps, and then 4,000 riders a day in Sabah, three months in a row. Choose Sabah at the top of the screen first.
+Act 4 is about Sabah. It opens when you win Act 3, and its large projects open at level 250. You need three of its four steps, which the Story tab lists, and then 4,000 riders a day in Sabah, three months in a row. Choose Sabah at the top of the screen first.
 
 1. **Projects:** renew the old line from Tanjung Aru to Beaufort and Tenom in three parts, so that trains can run faster and more often.
 2. **Lines:** study the lines to Tuaran and Sindumin, then propose a railway or prepare a coach.
@@ -96,7 +101,7 @@ Act 4 is about Sabah. It opens when you win Act 3, and its large projects open a
 
 ### Act 5: Made in Malaysia
 
-Act 5 opens when you win Act 4. You need four of its seven steps, and then a train of your own design in service and a factory that has made a profit over its last 12 months. Everything is in the Factory tab.
+Act 5 opens when you win Act 4. You need four of its seven steps, which the Story tab lists, and then a train of your own design in service and a factory that has made a profit over its last 12 months. Everything is in the Factory tab.
 
 1. **Choose a site:** compare five places by land, port, power, workers and public money. The factory needs the usual studies, talks and approvals.
 2. **Grow in stages:** the repair work in your depots counts as the first of six stages. After it come rebuilding old trains, putting together imported kits with a foreign partner, using local parts, building whole trains, and designing your own. Each stage needs experience from the one before.
@@ -108,7 +113,7 @@ You can also leave the factory to a manager for a monthly wage.
 
 ### Act 6: First Rails
 
-Act 6 is about Sarawak. It opens when you win Act 5, and its lines open at level 500. You need three of its five steps, and then 45,000 tonnes of goods a month, three months in a row. Choose Sarawak at the top of the screen first.
+Act 6 is about Sarawak. It opens when you win Act 5, and its lines open at level 500. You need three of its five steps, which the Story tab lists, and then 45,000 tonnes of goods a month, three months in a row. Choose Sarawak at the top of the screen first.
 
 1. **Lines:** start with the railway from Bintulu to Samalaju. You also choose the track width: 1,000 mm like the rest of the network, or 1,435 mm. Trains cannot run from one to the other.
 2. **Projects:** meet the communities, agree with both governments and settle the claims to land, as in Act 4.
@@ -117,7 +122,7 @@ Act 6 is about Sarawak. It opens when you win Act 5, and its lines open at level
 
 ### Act 7: Former Glory
 
-Act 7 opens when you win Act 6. You need four of its seven steps, and a network score of at least 60 of 100 for six months in a row. The score covers six layers: long-distance trains, expresses, regional trains, commuter trains, city lines and buses. The Lines tab shows each of them.
+Act 7 opens when you win Act 6. You need four of its seven steps, which the Story tab lists, and a network score of at least 60 of 100 for six months in a row. The score covers six layers: long-distance trains, expresses, regional trains, commuter trains, city lines and buses. The Lines tab shows each of them.
 
 1. **Lines:** thirteen more lines are ready to study. Three of the seven steps ask for lines on the west coast, across the north and along the east coast. A coach that meets the trains counts as much as a railway.
 2. **Lines, trains that run through:** two trains that end at the same station can become one line, so that people in the middle no longer change.
@@ -133,7 +138,7 @@ A railway usually loses more money each year than a coach. The Money and Service
 ### Towns and streets
 
 - **City routes:** in the Buses tab, choose a station and press **Draw your own route**. Add stops from the list or by clicking the map, and the route follows real streets. Rapid buses with their own lanes open at level 60 and trams at level 80. The game compares the busiest hour with what the route can carry.
-- **Drivers and managers:** at the end of the Buses tab. Your own buses need drivers. Other firms bring theirs, but cancel more trips. From level 62 a manager can look after the timetables, and from level 90 also open new routes within a budget. You can keep single routes in your own hands.
+- **Drivers and managers:** you find both at the end of the Buses tab. Your own buses need drivers. Other firms bring theirs, but cancel more trips. From level 62 a manager can look after the timetables, and from level 90 also open new routes within a budget. You can keep single routes in your own hands.
 - **Land around a station:** choose a station to see jams, parking and land value. From level 70 you can agree with the local council on what gets built there, such as affordable homes, towers or nothing new. Each plan brings a different number of homes, and pushes out a different number of residents and traders. More roofs and car parks also mean more flood water on the track.
 - **The way to a station:** choose a station to add bicycle parking, a place for booked cars, or vans that come when called. **Show on the map** marks who can reach it in 15, 30 and 45 minutes. The Reports tab gives the share of people in the region who can reach a useful train within 30 minutes.
 - **Tickets and timetables:** the Money tab sells one ticket for trains and buses, and live times at stations. A service's own page has ready-made timetables with a train every 60, 30 or 15 minutes.
@@ -148,7 +153,7 @@ A railway usually loses more money each year than a coach. The Money and Service
 
 ### Trains and the people who run them
 
-When a timetable needs more trains, the game leases them by the month. You can win every act that way. Buying is slower but costs less in the long run. All of this is in the Trains tab.
+When a timetable needs more trains, the game leases them by the month. No act needs bought trains, except that Act 5 asks for one of your own design. Buying is slower but costs less in the long run. All of this is in the Trains tab.
 
 - **New trains (from level 20):** choose the kind, the number and any extras, and ask for offers. After three months, three invented builders answer. The table compares what each train costs over 30 years. Then choose the terms, such as penalties for delay, a longer warranty or paying in ringgit. Each demand uses up the builder's goodwill, and after three refusals it leaves. You pay in four parts, the ministry pays a share of passenger trains, and the trains arrive after two to three years.
 - **Faster ways:** used trains (from level 5) take about five months but break down more. A five-year hire costs less than a monthly lease. An older train of your own can be rebuilt.
@@ -162,9 +167,9 @@ When a timetable needs more trains, the game leases them by the month. You can w
 
 - **Repairs:** track, signals, wires, bridges and trains wear out and break down. The game plans the repairs for you unless you
   turn that off in the Repairs tab. To plan a job yourself, choose a piece of track on the map.
-- **Story:** people send requests for help. You can say no. Some promises cost money every month.
+- **Requests:** in the Story tab, people send requests for help. You can say no. Some promises cost money every month.
 - **Holidays and events:** the Story tab announces long holidays, when long-distance trains fill up, and you can plan extra trains for them. Haze, heat, a cup final and other events last some days, and most have an answer you can pay for.
-- **Let staff do it:** at the end of the Services tab. For a monthly wage, staff keep the timetables or the feeder buses in order. You can keep single services in your own hands.
+- **Let staff do it:** for a monthly wage, staff keep the timetables or the feeder buses in order. You switch this on at the end of the Services tab, and can keep single services in your own hands.
 - **Skills:** good results earn experience points (XP). Each level brings a point to spend in the Skills tab, and larger unlocks come at every tenth level up to 80 and at level 100. From level 51, most levels bring a point for small lasting gains, such as track that wears more slowly. Larger skills go on up to level 750, and each level after that opens a colour for your trains.
 
 The Menu starts a sandbox game with every skill open, with or without money. It also holds hard mode, and a low-detail setting for slower computers.

@@ -38,7 +38,7 @@ export const stationName = (g: Game, id: string) => g.graph.stations.get(id)!.na
 export const serviceName = (g: Game, s: ServiceSpec) => t('svc.name', { cat: t(K('cat.' + s.category)), from: stationName(g, s.stops[0]), to: stationName(g, s.stops[s.stops.length - 1]) });
 const row = (k: string, v: string, l?: Label) => `<tr><td>${k}</td><td class="n">${v}${tag(l)}</td></tr>`;
 const now = (v: View, s: ServiceSpec) => v.game.state.regions[s.region].riders[s.id] ?? (v.game.state.day === 0 && s.status === 'running' ? v.game.forecast(s.region).demand.services[s.id]?.riders ?? 0 : 0);
-const svcButton = (v: View, s: ServiceSpec, right = '') => `<button class="svc ${s.status}" data-svc="${s.id}" data-k="svc-${s.id}" aria-current="${v.sel?.kind === 'service' && v.sel.id === s.id}"><b>${esc(serviceName(v.game, s))}${s.status === 'paused' ? ` <em>(${t('svc.paused')})</em>` : ''}</b><small>${right ? t('svc.each', { n: s.tripsPerDay, stock: stockName(s.stock) }) : t('svc.eachShort', { n: s.tripsPerDay })}</small>${right ? `<span class="n">${right}</span>` : ''}</button>`;
+const svcButton = (v: View, s: ServiceSpec, right = '', short = false) => `<button class="svc ${s.status}" data-svc="${s.id}" data-k="svc-${s.id}" aria-current="${v.sel?.kind === 'service' && v.sel.id === s.id}"><b>${esc(short ? t('svc.route', { from: stationName(v.game, s.stops[0]), to: stationName(v.game, s.stops[s.stops.length - 1]) }) : serviceName(v.game, s))}${s.status === 'paused' ? ` <em>(${t('svc.paused')})</em>` : ''}</b><small>${t('svc.eachShort', { n: s.tripsPerDay })}</small>${right ? `<span class="n">${right}</span>` : ''}</button>`;
 
 export function top(v: View, unread: number) {
   const st = v.game.state.regions[v.region], sum = st.entries.reduce((a, e) => a + e.amount, 0), last = st.last, a = actNow(v.game), goal = a === 1 ? { label: 'top.line', now: lineRiders(v.game), goal: v.game.state.act.target } : { label: a === 2 ? 'top.act2' : a === 3 ? 'top.act3' : `top.act${a}`, ...goalOf(v.game) };
@@ -52,16 +52,22 @@ export function top(v: View, unread: number) {
     <span class="sp"></span>
     <button data-k="alerts" data-a="alerts">${t('top.alerts')}${unread ? ` <span class="badge">${unread}</span>` : ''}</button><button data-k="find" data-a="find">${t('top.find')}</button><button data-k="menu" data-a="menu">${t('top.menu')}</button>`;
 }
-export function panel(v: View, tab: Tab) {
+/** Tabs that are always in reach. The others stand behind "More" until the story needs them or they are open. */
+const MAIN: Tab[] = ['story', 'services', 'projects', 'buses', 'trains', 'money'];
+const wanted = (g: Game, x: Tab) => { const a = actNow(g), sb = g.state.player.sandbox; return MAIN.includes(x) || (x === 'lines' && a > 1) || (x === 'works' && !sb && a === 5) || (x === 'goods' && !sb && a === 6); };
+export function panel(v: View, tab: Tab, more: boolean) {
   const body = { story: storyTab, projects: projectsTab, lines: linesTab, goods: goodsTab, buses: busesTab, care: careTab, skills: skillsTab, services: servicesTab, trains: trainsTab, works: worksTab, money: moneyTab, report: reportTab, alerts: alertsTab }[tab](v);
-  return `<div class="tabs" role="tablist">${TABS.map((x) => `<button role="tab" id="tab-${x}" data-k="tab-${x}" aria-selected="${x === tab}" tabindex="${x === tab ? 0 : -1}" data-tab="${x}">${t(K('tab.' + x))}</button>`).join('')}</div><div role="tabpanel" aria-labelledby="tab-${tab}">${body}</div>`;
+  return `<div class="tabs"><div role="tablist">${TABS.map((x) => `<button role="tab" id="tab-${x}" data-k="tab-${x}" ${more || x === tab || wanted(v.game, x) ? '' : 'hidden'} aria-selected="${x === tab}" tabindex="${x === tab ? 0 : -1}" data-tab="${x}">${t(K('tab.' + x))}</button>`).join('')}</div><button data-k="more" aria-expanded="${more}">${t(more ? 'tab.fewer' : 'tab.more')}</button></div><div role="tabpanel" aria-labelledby="tab-${tab}">${body}</div>`;
 }
 
 function servicesTab(v: View) {
   const list = v.game.services(v.region);
   if (v.region === 'sarawak' && !list.length) return `<h2>${t('sarawak.title')}</h2><p>${t('sarawak.p1')}</p><p>${t('sarawak.p2')}</p><p class="note">${t('sarawak.p3')}</p>`;
-  return `<h2>${t('svc.title', { region: regionName(v.region) })}</h2><p>${t('svc.intro')}</p>
-    ${list.map((s) => svcButton(v, s, s.status === 'paused' ? '&nbsp;' : STOCK[s.stock].freight ? t('svc.freight') : `${riders(now(v, s))}<br><small>${t('svc.perDay')}</small>`)).join('')}
+  const cats = [...new Set(list.map((s) => s.category))], count = (s: ServiceSpec) => (s.status === 'paused' || STOCK[s.stock].freight ? '' : riders(now(v, s))), rows = (l: ServiceSpec[]) => l.map((s) => svcButton(v, s, count(s) || '&nbsp;', cats.length > 1)).join('');
+  // The line of Act 1 is in view from the start.
+  const show = (l: ServiceSpec[]) => l.some((s) => (v.sel?.kind === 'service' && v.sel.id === s.id) || (s.id === 'sh2' && actNow(v.game) === 1));
+  return `<h2>${t('svc.title', { region: regionName(v.region) })}</h2><p class="why">${t('svc.intro')}</p><p class="colhead"><small>${t('svc.perDay')}</small></p>
+    ${cats.length < 2 || list.length < 7 ? rows(list) : cats.map((c) => { const l = list.filter((s) => s.category === c), n = l.reduce((a, s) => a + (count(s) ? now(v, s) : 0), 0); return `<details class="group" data-k="f-cat-${c}" ${show(l) ? 'open' : ''}><summary><b>${t(K('cat.' + c))}</b> <small>${l.length}</small><span class="n">${n ? riders(n) : ''}</span></summary>${rows(l)}</details>`; }).join('')}
     <div class="row"><button class="main" data-a="new" data-k="new">${t('svc.new')}</button></div>${helpPart(v)}`;
 }
 
@@ -75,7 +81,7 @@ function trainsTab(v: View) {
     <table><thead><tr><th>${t('t.id')}</th><th>${t('t.work')}</th><th class="n">${t('t.cond')}</th></tr></thead>${list.map((x) => {
       const s = x.service ? g.service(x.service) : null;
       return `<tr><td><b>${x.id.toUpperCase()}</b><br><small>${x.builtYear}${x.until ? `, ${t('fl.fixedTerm', { date: dateName(x.until) })}` : x.tenure === 'leased' ? `, ${t('t.leased')}` : ''}</small></td><td>${s ? `<button class="link" data-svc="${s.id}" data-k="t-${x.id}">${esc(serviceName(g, s))}</button>` : t('t.spare', { depot: esc(stationName(g, g.state.depots.find((d) => d.id === x.depot)!.station)) })}${x.status === 'workshop' ? ` <b class="neg">${t('t.shop')}</b>` : ''}${g.has('strip') && x.status === 'spare' && x.tenure === 'owned' ? ` <button data-do="tool|strip|${x.id}" data-k="strip-${x.id}">${t('t.strip')}</button>` : ''}${x.back ? ` ${t('fl.back', { date: dateName(x.back) })}` : ''}${trainButtons(g, x.id)}<br><small>${v.fleetType ? '' : stockName(x.type) + ', '}${t('t.km', { n: int(x.km) })}</small></td><td class="n">${x.condition.known === null ? `<small>${t('cond.never')}</small>` : Math.round(x.condition.known)}</td></tr>`;
-    }).join('')}</table><p>${t('t.src')} ${tag('invented')}</p>`;
+    }).join('')}</table><p><span class="why">${t('t.src')}</span> ${tag('invented')}</p>`;
 }
 
 const ORDER: Category[] = ['factory', 'fares', 'freight', 'shops', 'support', 'share', 'land', 'grant', 'capitalGrant', 'loan', 'rescue', 'sandbox', 'trains', 'leases', 'stations', 'buses', 'track', 'works', 'repairs', 'projects', 'quests', 'reserve', 'overhead', 'interest', 'changes', 'repayment'];
@@ -87,12 +93,12 @@ function ledger(title: string, totals: Partial<Record<Category, number>>) {
 function moneyTab(v: View) {
   const g = v.game, r = v.region, st = g.state.regions[r], day = g.state.day, step = r === 'peninsula' ? LOAN.step : LOAN.minStep, k = g.knownTrack(r), soFar: Partial<Record<Category, number>> = {}, last = st.reports.at(-1), o = outlook(g, r), tools = g.state.tools;
   for (const e of st.entries) soFar[e.cat] = (soFar[e.cat] ?? 0) + e.amount;
-  return `<h2>${t('m.title', { region: regionName(r) })}</h2><p>${t('m.intro')}</p>
+  return `<h2>${t('m.title', { region: regionName(r) })}</h2><p class="why">${t('m.intro')}</p>
     <p class="note state${st.trouble}"><b>${['✓', '!', '!!', '!!!', '✕'][st.trouble]} ${t(K('m.state' + st.trouble))}</b><br>${t(K('m.stateD' + st.trouble), { date: dateName(Math.max(0, st.until)) })}</p>
     <table>${row(t('m.cash'), rm(st.cash))}${row(t('m.loan'), rm(st.loan))}${row(t('m.limit'), rm(v.game.creditOf(r)))}${row(t('m.grant'), rm(REGION_BUDGET[r].grantPerMonth * (1 - RESCUE.grantCut * Math.min(RESCUE.maxCuts, st.rescues))), 'invented')}</table>
     <h3>${t('m.ahead')}</h3>${last ? `<table>${row(t('m.aheadRun'), signedRm(o.running))}${o.building ? row(t('m.aheadBuild'), signedRm(o.building)) : ''}</table><p>${Number.isFinite(o.months) ? t('m.aheadMonths', { n: Math.floor(o.months), all: Number.isFinite(o.withLoan) ? Math.floor(o.withLoan) : '–' }) : t('m.aheadUp')} ${tag('estimated')}</p>` : `<p>${t('m.aheadNone')}</p>`}
     ${ledger(t('m.soFar'), soFar)}
-    <h3>${t('m.funds')}</h3><p>${t('m.fundsWhy')}</p>${st.funds.map((f) => `<p>${t('m.fundLeft', { purpose: t(K('fund.' + f.purpose)), n: rm(f.left), date: dateName(f.until) })}</p>`).join('')}${st.bid ? `<p>${t('m.fundWait', { purpose: t(K('fund.' + st.bid.purpose)), date: dateName(st.bid.day) })}</p>` : day - st.lastBid < FUND_RULES.gap ? `<p>${t('why.fundWait', { n: FUND_RULES.gap - (day - st.lastBid) })}</p>` : `<p>${t('m.fundChance', { n: pct(fundChance(g, r)) })} ${tag('invented')}</p><div class="row col">${(Object.keys(FUNDS) as FundId[]).map((f) => btn(`fund|${f}`, t('m.fundAsk', { purpose: t(K('fund.' + f)), n: rm(FUNDS[f].amount[r]) }))).join('')}</div>`}
+    <h3>${t('m.funds')}</h3><p class="why">${t('m.fundsWhy')}</p>${st.funds.map((f) => `<p>${t('m.fundLeft', { purpose: t(K('fund.' + f.purpose)), n: rm(f.left), date: dateName(f.until) })}</p>`).join('')}${st.bid ? `<p>${t('m.fundWait', { purpose: t(K('fund.' + st.bid.purpose)), date: dateName(st.bid.day) })}</p>` : day - st.lastBid < FUND_RULES.gap ? `<p>${t('why.fundWait', { n: FUND_RULES.gap - (day - st.lastBid) })}</p>` : `<p>${t('m.fundChance', { n: pct(fundChance(g, r)) })} ${tag('invented')}</p><div class="row col">${(Object.keys(FUNDS) as FundId[]).map((f) => btn(`fund|${f}`, t('m.fundAsk', { purpose: t(K('fund.' + f)), n: rm(FUNDS[f].amount[r]) }))).join('')}</div>`}
     ${fairPart(v)}${ticketPart(v)}${govPart(v)}
     <h3>${t('m.loans')}</h3><p>${t('m.interest', { n: fixed(g.loanRate(r) * 100, 1) })} ${tag('estimated')}</p>
     <div class="row"><button data-loan="${step}" data-k="borrow">${t('m.borrow', { n: rm(step) })}</button><button data-loan="${-step}" data-k="repay" ${st.loan ? '' : 'disabled'}>${t('m.repay', { n: rm(Math.min(step, st.loan || step)) })}</button></div>
@@ -109,7 +115,7 @@ function reportTab(v: View) {
   return `<h2>${monthName(r.month)}</h2>${reachPart(g, v.region)}${rows.length ? `<p>${t('r.summary', { riders: int(r.ridersPerDay), onTime: pct(r.onTime) })}</p>` : ''}
     ${rs.length > 1 ? (rows.length ? chart(t('r.riders'), rs.slice(-24).map((x) => [x.month, x.ridersPerDay]), int) : '') + chart(t('r.cash'), rs.slice(-24).map((x) => [x.month, x.cashEnd]), rm) : ''}
     ${rows.length ? `<h3>${t('r.byService')}</h3><table><thead><tr><th>${t('r.service')}</th><th class="n">${t('r.riders')}</th><th class="n">${t('r.onTime')}</th><th class="n">${t('r.result')}</th></tr></thead>
-    ${rows.map(({ s, m }) => `<tr><td><button class="link" data-svc="${s.id}" data-k="r-${s.id}">${esc(serviceName(g, s))}</button></td><td class="n">${riders(m.riders)}</td><td class="n">${pct(m.onTime)}</td><td class="n ${m.fares < m.cost ? 'neg' : 'pos'}">${signedRm(m.fares - m.cost)}</td></tr>`).join('')}</table><p>${t('r.explain')}</p>` : ledger(t('m.accounts', { month: r.month }), r.totals)}`;
+    ${rows.map(({ s, m }) => `<tr><td><button class="link" data-svc="${s.id}" data-k="r-${s.id}">${esc(serviceName(g, s))}</button></td><td class="n">${riders(m.riders)}</td><td class="n">${pct(m.onTime)}</td><td class="n ${m.fares < m.cost ? 'neg' : 'pos'}">${signedRm(m.fares - m.cost)}</td></tr>`).join('')}</table><p class="why">${t('r.explain')}</p>` : ledger(t('m.accounts', { month: r.month }), r.totals)}`;
 }
 /** Line chart. The scale includes zero, and the first and last values are written out. */
 function chart(title: string, d: [number, number][], fmt: (n: number) => string) {
@@ -154,7 +160,7 @@ function tripView(v: View, from: string) {
       const total = p.legs.reduce((a, l) => a + l.minutes, 0), fare = p.legs.reduce((a, l) => a + l.fare, 0), nm = (x?: string) => (x ? esc(stationName(g, x)) : '');
       out = `<p><b>${t('trip.total', { time: dur(total), fare: fixed(fare, 2) })}</b>. ${t('trip.share', { share: pct(p.share) })}</p>
         <table><thead><tr><th>${t('leg.h1')}</th><th class="n">${t('leg.h2')}</th><th class="n">${t('leg.h3')}</th></tr></thead>${p.legs.map((l) => `<tr><td>${t(K('leg.' + l.kind), { from: nm(l.from), to: nm(l.to) })}</td><td class="n">${dur(l.minutes)}</td><td class="n">${dur(l.felt)}</td></tr>`).join('')}</table>
-        <p>${t('trip.why', { rail: dur(p.felt), road: dur(p.roadFelt) })} ${tag('estimated')}</p>`;
+        <p><span class="why">${t('trip.why', { rail: dur(p.felt), road: dur(p.roadFelt) })}</span> ${tag('estimated')}</p>`;
     }
   }
   return `<h3>${t('trip.title')}</h3><label class="inline">${t('trip.to')} <select data-k="tripTo" data-s="tripTo"><option value="">${t('trip.choose')}</option>${ids.map(([x, n]) => `<option value="${x}" ${x === v.tripTo ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${out}`;
@@ -186,10 +192,10 @@ function serviceView(v: View, s: ServiceSpec, err: string) {
     ${c ? row(t('d.time'), dur(c.tripMin), 'estimated') + (c.heldMin >= 1 ? row(t('d.held'), dur(c.heldMin), 'estimated') : '') + row(t('d.sets'), String(c.sets), 'estimated') : ''}
     ${!fr && d && on ? row(t('d.ridersNow'), riders(now(v, s)), 'estimated') + row(t('d.ridersGoal'), riders(d.riders), 'estimated') + row(t('d.busiest'), t('d.ofCap', { n: int(d.peakLoad), cap: STOCK[s.stock].capacity }), 'estimated') : ''}
     ${m ? row(t('d.onTime'), pct(m.onTime), 'estimated') + row(t('d.delay'), t('u.min', { m: fixed(m.delayMin, 1) }), 'estimated') + row(t(fr ? 'd.freight' : 'd.fares'), rm(m.fares)) + row(t('d.cost'), rm(m.cost)) : ''}</table>
-    ${live ? `<h3>${t('d.now')}</h3>${live.length ? `<ul class="plain">${live.map((x) => `<li>${t('d.toward', { to: esc(stationName(g, s.stops[x.up ? 0 : s.stops.length - 1])) })}: ${x.late > 5 ? `<b class="neg">${t('d.late', { n: Math.round(x.late) })}</b>` : t('d.ontime')}</li>`).join('')}</ul>` : `<p>${t('d.nowNone')}</p>`}` : ''}
+    ${live ? `<h3 data-open>${t('d.now')}</h3>${live.length ? `<ul class="plain">${live.map((x) => `<li>${t('d.toward', { to: esc(stationName(g, s.stops[x.up ? 0 : s.stops.length - 1])) })}: ${x.late > 5 ? `<b class="neg">${t('d.late', { n: Math.round(x.late) })}</b>` : t('d.ontime')}</li>`).join('')}</ul>` : `<p>${t('d.nowNone')}</p>`}` : ''}
     ${on && g.shortOf(s.id) > 0 ? `<p class="neg">${t('d.short', { n: pct(g.shortOf(s.id)) })}</p>` : ''}
     ${err ? `<p class="error" role="alert">${esc(err)}</p>` : ''}
-    <h3>${t('e.title')}</h3><form class="grid" id="edit">
+    <h3 data-open>${t('e.title')}</h3><form class="grid" id="edit">
       <label>${t('e.trips')} ${tag(s.src.trips)}<input name="trips" type="number" min="1" max="${TIMETABLE.sampleTripsMax}" value="${s.tripsPerDay}" required></label>
       <label>${t('e.stock')}<select name="stock">${stockOptions(s.stock, fr, s.region === 'sarawak')}</select></label>
       <label>${t('e.first')}<input name="first" type="time" value="${hhmm(s.firstDep)}" required></label><label>${t('e.last')}<input name="last" type="time" value="${hhmm(s.lastDep)}" required></label>
