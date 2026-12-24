@@ -98,6 +98,13 @@ it('takes the direct train when there is one', () => {
   const g = fresh(), id = (n: string) => net.stations.find((s: any) => s.name === n && s.playable).id, t = g.trip(id('KL Sentral'), id('JB Sentral'))!;
   expect(t.legs.filter((l) => l.kind === 'ride').map((l) => l.service)).toEqual(['ex1']);
 });
+it('does not count a late first departure as time on board', () => {
+  const g = fresh(); g.editService('sh2', { status: 'running', tripsPerDay: 12, firstDep: 330, lastDep: 1320 });
+  const s = g.service('sh2')!, runs = g.forecast('peninsula').timetable.trains.filter((t) => t.service === 'sh2');
+  expect(runs.some((t) => t.stops[0].dep - t.stops[0].arr > 5)).toBe(true);   // some are held before they start
+  const all = runs.filter((t) => !t.up), mean = all.reduce((a, t) => a + t.stops[1].arr - t.stops[0].dep, 0) / all.length;
+  expect(g.trip(s.stops[0], s.stops[1])!.legs.find((l) => l.kind === 'ride')!.minutes).toBeCloseTo(mean, 6);
+});
 it('refuses broken save files with a reason', () => {
   const key = (s: string) => { try { deserialize(s, new Set()); } catch (e: any) { return e.msg.key; } };
   const st: GameState = newGame(1, net, open);

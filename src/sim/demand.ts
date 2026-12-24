@@ -73,7 +73,8 @@ function patterns(g: RailGraph, inp: DemandInput): Pattern[] {
       if (!trains?.length) continue;
       const stops = up ? [...s.stops].reverse() : s.stops, ride: number[] = [], km: number[] = [];
       for (let i = 1; i < stops.length; i++) {
-        let sum = 0; for (const t of trains) sum += t.stops[i].arr - t.stops[i - 1].arr;
+        // Waiting to leave the first station is not time on board: the published departure is simply later.
+        let sum = 0; for (const t of trains) sum += t.stops[i].arr - (i === 1 ? t.stops[0].dep : t.stops[i - 1].arr);
         ride.push(sum / trains.length);
         km.push(g.route(g.stations.get(stops[i - 1])!.node, g.stations.get(stops[i])!.node, STOCK[s.stock].electric)!.km);
       }
