@@ -1,21 +1,28 @@
 /** Halts, passing loops and station options: from first study to opening. The real process and what is simplified are in APPROVALS.md. */
 import { DELAY } from '../config/balance';
-import { MEASURES, PLATFORM, PROJECTS as P, UPGRADES } from '../config/works';
+import { BUILD, CROSSING, DOUBLE, SOIL } from '../config/m3';
+import { MEASURES, PLATFORM, PROJECTS as P } from '../config/works';
 import { SITES } from '../data/sites';
+import { buildFactor, drawBids, firmOf, onStep, soilAt, stepOf } from './building';
 import { calendarMonth } from './calendar';
 import type { Game, Result } from './game';
+import { capitalStop, drawFund, fundFor, fundLeft } from './finance';
 import { haversineKm } from './graph';
 import { rand, signed } from './rng';
+import { levelOf } from './progress';
+import { bestSlot, cannot, isPiece, pieceCost } from './station';
+import { PIECES } from '../config/m3';
 import { nearestOn, pointAt as pointOn } from './world';
 import type { Concern, Group, GroupId, MeasureId, Msg, Project, RegionId, StageId, Station, UpgradeId } from './types';
 
-const HALT: StageId[] = ['study', 'talks', 'submission', 'display', 'land', 'permits', 'build', 'inspection'], LOOP: StageId[] = ['study', 'submission', 'land', 'permits', 'build', 'inspection'];
+const HALT: StageId[] = ['study', 'talks', 'submission', 'display', 'land', 'permits', 'tender', 'build', 'inspection'], LOOP: StageId[] = ['study', 'submission', 'land', 'permits', 'tender', 'build', 'inspection'];
 const CONCERNS: Record<GroupId, Concern[]> = { homeowners: ['noise', 'parking', 'flooding'], traders: ['parking', 'jobs'], commuters: ['access'], landowners: ['compensation', 'access', 'flooding'], reserve: ['compensation'] };
 const START: Record<GroupId, [size: number, support: number]> = { homeowners: [0.34, -22], traders: [0.16, 2], commuters: [0.28, 30], landowners: [0.1, -20], reserve: [0.12, -45] }; // [I]
 export const live = (g: Game) => g.state.projects.filter((p) => p.stage !== 'done');
 const clamp = (n: number) => Math.max(-100, Math.min(100, n));
 const note = (g: Game, p: Project, key: string, args?: Msg['args']) => p.log.push({ day: g.state.day, msg: { key: 'plog.' + key, args } });
-export const placeName = (g: Game, p: Project) => (p.kind === 'halt' ? SITES.find((s) => s.id === p.at)!.name : g.graph.stations.get(p.at)!.name);
+export const placeName = (g: Game, p: Project) => (p.kind === 'halt' ? SITES.find((s) => s.id === p.at)!.name : p.kind === 'double' ? g.nearName(g.graph.edges.get(p.at)!) : p.kind === 'crossing' ? g.nearName(g.graph.edges.get(crossingEdge(g, p.at))!) : g.graph.stations.get(p.at)!.name);
+const crossingEdge = (g: Game, id: string) => { const x = g.crossings.find((c) => c.id === id)!; return g.edgeAt(x.edge, x.share * (g.rootKm(x.edge) ?? 0)); };
 const tell = (g: Game, p: Project, key: string, level: 'info' | 'warning' = 'info') => g.alert(level, p.region, { key, args: { name: placeName(g, p), stage: '@stage.' + p.stage } }, { kind: 'project', id: p.id });
 
 function groups(g: Game, site: string): Group[] {
@@ -31,7 +38,9 @@ export function opposition(p: Project): number { const all = p.groups.reduce((a,
 export const objectionRisk = (g: Game, p: Project) => Math.min(0.92, Math.max(0.03, opposition(p) * 2.6 + (p.skippedTalks ? 0.2 : 0)) * (g.has('evening') ? 0.85 : 1));
 
 function daysFor(g: Game, p: Project, s: StageId): number {
-  if (p.kind === 'upgrade') return s === 'permits' ? 21 : UPGRADES[p.upgrade!].days;
+  if (p.kind === 'upgrade') return s === 'permits' ? 21 : s === 'tender' ? 14 : pieceCost(g, p.at, p.upgrade!).days;
+  if (p.kind === 'double' && s === 'build') return DOUBLE.daysFixed + DOUBLE.daysPerKm * g.graph.edges.get(p.at)!.km;
+  if (p.kind === 'crossing' && s === 'build') return CROSSING.days[p.guard!];
   const base = (P[p.kind] as Record<string, number>)[s], rel = g.state.relations;
   if (s === 'talks' && g.has('openDoor')) return base - 14;
   if (s === 'submission') return Math.round(base * (1.4 - rel.federal / 125));
@@ -40,32 +49,50 @@ function daysFor(g: Game, p: Project, s: StageId): number {
 }
 function enter(g: Game, p: Project, s: StageId) { p.stage = s; p.days = p.left = daysFor(g, p, s); p.blocked = null; p.ask = null; }
 
-export function propose(g: Game, kind: Project['kind'], at: string[], upgrade?: UpgradeId): Result {
+export interface Plan { slot?: number; method?: 'night' | 'close'; guard?: 'barriers' | 'bridge' }
+const purposeOf = (u: string) => (isPiece(u as UpgradeId) ? PIECES[u as 'moto'].fund : u === 'busBay' || u === 'gate' ? 'access' : 'stations');
+export const fundOf = (p: Pick<Project, 'kind' | 'upgrade'>) => fundFor(p, purposeOf);
+/** What the works are expected to cost before any offers are in. */
+export function estimateOf(g: Game, kind: Project['kind'], at: string, upgrade?: UpgradeId, plan: Plan = {}): number {
+  if (kind === 'upgrade') return pieceCost(g, at, upgrade!).cost; if (kind === 'crossing') return CROSSING.cost[plan.guard ?? 'barriers'];
+  if (kind === 'double') return DOUBLE.fixed + DOUBLE.perKm * g.graph.edges.get(at)!.km; return P.cost[kind];
+}
+/** Works large enough to be offered to several builders. */
+const tendered = (g: Game, at: string, u: UpgradeId) => isPiece(u) && pieceCost(g, at, u).cost >= BUILD.tenderFrom;
+export function propose(g: Game, kind: Project['kind'], at: string[], upgrade?: UpgradeId, plan: Plan = {}): Result {
   const st = g.state;
   if (at.length > 1 && (!g.has('joint') || at.length > P.joint)) return g.no('joint');
   for (const id of at) {
     if (live(g).some((p) => p.at === id && p.kind === kind && p.upgrade === upgrade)) return g.no('already');
     if (kind === 'halt' && g.graph.stations.has(id)) return g.no('already');
-    if (kind !== 'halt' && !g.graph.stations.get(id)) return g.no('gone');
+    if ((kind === 'upgrade' || kind === 'loop') && !g.graph.stations.get(id)) return g.no('gone');
     if (kind === 'loop' && !g.has('loop')) return g.no('skill');
     if (kind === 'loop' && g.graph.stations.get(id)!.loop) return g.no('hasLoop');
-    if (kind === 'upgrade') { const f = st.fit[id]; if (upgrade === 'platform' ? g.platformM(id) >= PLATFORM.max : f?.[upgrade!]) return g.no('already'); }
+    if (kind === 'upgrade') { if (upgrade === 'platform' && g.platformM(id) >= PLATFORM.max) return g.no('already'); const why = cannot(g, id, upgrade!, plan.slot); if (why) return g.no(why); }
+    if (kind === 'double') { const e = g.graph.edges.get(id); if (!e || !e.playable || e.status !== 'open' || e.use === 'none') return g.no('gone'); if (e.tracks === 2) return g.no('already'); if (!st.player.sandbox && levelOf(st.player.xp).level < DOUBLE.minLevel) return g.no('level', { n: DOUBLE.minLevel }); }
+    if (kind === 'crossing') { const x = g.crossings.find((c) => c.id === id); if (!x) return g.no('gone'); if (st.guards[id] === 'bridge' || st.guards[id] === plan.guard) return g.no('already'); }
   }
-  const region: RegionId = kind === 'halt' ? 'peninsula' : g.graph.stations.get(at[0])!.region;
-  const first = kind === 'upgrade' ? UPGRADES[upgrade!].cost : P.cost.study * (at.length > 1 ? 0.7 * at.length : 1);
-  if (st.regions[region].cash < first) return g.no('noCash');
+  const region: RegionId = kind === 'halt' ? 'peninsula' : kind === 'double' ? g.graph.edges.get(at[0])!.region : kind === 'crossing' ? g.graph.edges.get(crossingEdge(g, at[0]))!.region : g.graph.stations.get(at[0])!.region;
+  const stop = capitalStop(g, region, estimateOf(g, kind, at[0], upgrade, plan)); if (stop) return g.no(stop);
+  const offers = kind === 'upgrade' && tendered(g, at[0], upgrade!), now = kind === 'upgrade' && !offers || kind === 'crossing' && plan.guard === 'barriers';
+  const first = now ? estimateOf(g, kind, at[0], upgrade, plan) : offers || kind === 'crossing' ? 0 : P.cost.study * (at.length > 1 ? 0.7 * at.length : 1);
+  if (st.regions[region].cash + fundLeft(g, region, fundOf({ kind, upgrade })) < first) return g.no('noCash');
   let id = '';
   for (const x of at) {
-    const stages = kind === 'halt' ? HALT : kind === 'loop' ? LOOP : upgrade === 'gate' ? (['permits', 'build'] as StageId[]) : (['build'] as StageId[]);
-    const estimate = kind === 'upgrade' ? UPGRADES[upgrade!].cost : P.cost[kind];
+    const stages: StageId[] = kind === 'halt' ? HALT : kind === 'loop' || kind === 'double' ? LOOP : kind === 'crossing' ? (plan.guard === 'bridge' ? ['permits', 'tender', 'build', 'inspection'] : ['build']) : offers ? ['permits', 'tender', 'build'] : upgrade === 'gate' ? ['permits', 'build'] : ['build'];
+    const estimate = estimateOf(g, kind, x, upgrade, plan);
     const p: Project = { id: `p${st.nextId++}`, kind, region, started: st.day, at: x, upgrade, stage: stages[0], left: 0, days: 0, stages, blocked: null, ask: null, groups: kind === 'halt' ? groups(g, x) : [], measures: [], skippedTalks: false, moved: false, joint: at.length > 1, estimate, final: Math.round(estimate * (1 + signed(st.seed, 'tender', 0, x + kind + (upgrade ?? '')) * P.spread) / 1000) * 1000, paid: 0, staged: false, log: [] };
+    if (stages.includes('tender')) { p.soil = soilAt(st.seed, x); p.surveyed = false; p.method = plan.method ?? 'night'; } if (plan.guard) p.guard = plan.guard;
+    if (kind === 'upgrade') { const slot = plan.slot ?? bestSlot(g, x, upgrade!); if (slot !== undefined) p.slot = slot; }
     enter(g, p, stages[0]); st.projects.push(p); id = p.id; note(g, p, 'started');
-    if (kind === 'upgrade') { p.final = estimate; pay(g, p, estimate); } else pay(g, p, first / at.length);
+    if (now) { p.final = estimate; pay(g, p, estimate); } else if (first) pay(g, p, first / at.length);
   }
   g.choice(); return { ok: true, id };
 }
-function pay(g: Game, p: Project, n: number) { p.paid += n; g.pay(p.region, 'projects', p.at, n); }
+/** Pays for a project: matching grants first, then cash. */
+function pay(g: Game, p: Project, n: number) { p.paid += n; g.pay(p.region, 'projects', p.at, n); const from = drawFund(g, p.region, fundOf(p), n); if (from) g.pay(p.region, 'capitalGrant', p.at, -from); }
 
+const STEPS = BUILD.steps.map((x) => x[0]);
 const TALKABLE: StageId[] = ['study', 'talks', 'submission', 'display'];
 /** Offers something to the residents. The cost of works is paid when building starts. */
 export function offer(g: Game, id: string, m: MeasureId): Result {
@@ -85,12 +112,21 @@ export function skipTalks(g: Game, id: string): Result {
   const p = g.state.projects.find((x) => x.id === id); if (!p || !p.stages.includes('talks') || !['study', 'talks'].includes(p.stage) || p.skippedTalks) return g.no('tooLate');
   p.skippedTalks = true; for (const x of p.groups) x.support = clamp(x.support + P.noTalks); note(g, p, 'skipped'); if (p.stage === 'talks') enter(g, p, 'submission'); g.choice(); return { ok: true };
 }
-export function answer(g: Game, id: string, how: 'redesign' | 'press' | 'settle' | 'fight' | 'retry' | 'staged'): Result {
+/** Looks at the ground before the builders do. Bad ground then goes into the offers and brings no surprise. */
+export function survey(g: Game, id: string): Result {
+  const p = g.state.projects.find((x) => x.id === id); if (!p || p.surveyed !== false) return g.no('already'); if (!p.stages.includes('tender') || ['tender', 'build', 'inspection', 'done'].includes(p.stage)) return g.no('tooLate');
+  if (g.state.regions[p.region].cash < BUILD.survey.cost) return g.no('noCash'); pay(g, p, BUILD.survey.cost); p.surveyed = true; p.left += BUILD.survey.days; p.days += BUILD.survey.days; note(g, p, SOIL[p.soil!].bad ? 'soilBad' : 'soilGood', { soil: '@soil.' + p.soil }); g.choice(); return { ok: true };
+}
+/** Works by night with everything open, or closed off and quicker. Settled before the builders start. */
+export function setMethod(g: Game, id: string, method: 'night' | 'close'): Result { const p = g.state.projects.find((x) => x.id === id); if (!p || !p.stages.includes('tender') || ['build', 'inspection', 'done'].includes(p.stage)) return g.no('tooLate'); p.method = method; g.choice(); return { ok: true }; }
+export function answer(g: Game, id: string, how: 'redesign' | 'press' | 'settle' | 'fight' | 'retry' | 'staged' | 'pile' | 'drain' | `bid:${number}`): Result {
   const st = g.state, p = st.projects.find((x) => x.id === id); if (!p || !p.ask) return g.no('gone');
   if (p.ask === 'objections' && how === 'redesign') { pay(g, p, 120_000); for (const x of p.groups) x.support = clamp(x.support + 14); p.blocked = null; p.ask = null; p.stage = 'display'; p.left = p.days = P.redesignDays; note(g, p, 'redesign'); }
   else if (p.ask === 'objections' && how === 'press') { rel(g, 'state', -6); trust(g, p.at, -10); note(g, p, 'press'); if (rand(st.seed, 'court', st.day, p.id) < opposition(p)) court(g, p); else enter(g, p, 'land'); }
   else if (p.ask === 'court' && how === 'settle') { pay(g, p, 600_000); for (const x of p.groups) x.support = clamp(x.support + 18); note(g, p, 'settle'); enter(g, p, 'land'); }
   else if (p.ask === 'court' && how === 'fight') { p.blocked = { key: 'block.court' }; p.ask = null; p.left = p.days = P.courtDays; rel(g, 'state', -4); trust(g, p.at, -8); note(g, p, 'fight'); }
+  else if (p.ask === 'tender' && how.startsWith('bid:')) { const b = p.bids?.[+how.slice(4)]; if (!b) return g.no('gone'); p.firm = b.firm; p.final = b.price; p.ask = null; p.blocked = null; note(g, p, 'award', { firm: firmOf(b.firm)!.name }); if (firmOf(b.firm)!.local) trust(g, nearOf(g, p), BUILD.localTrust); if (!startBuild(g, p)) tell(g, p, 'alert.funds', 'warning'); }
+  else if (p.ask === 'ground' && (how === 'pile' || how === 'drain')) { const k = BUILD[how]; pay(g, p, Math.round(p.final * k.cost)); p.left += k.days; p.days += k.days; p.ask = null; p.blocked = null; note(g, p, how); }
   else if (p.ask === 'money' && (how === 'retry' || how === 'staged')) { if (how === 'staged' && !g.has('staged')) return g.no('skill'); p.staged = how === 'staged'; if (!startBuild(g, p)) return g.no('noCash'); }
   else return g.no('gone');
   g.choice(); return { ok: true };
@@ -99,10 +135,15 @@ const court = (g: Game, p: Project) => { p.ask = 'court'; p.blocked = { key: 'bl
 export function rel(g: Game, who: 'federal' | 'state', by: number) { const r = g.state.relations; if (who === 'federal') r.federal = Math.max(0, Math.min(100, r.federal + by)); else r.state.Johor = Math.max(0, Math.min(100, (r.state.Johor ?? 50) + by)); }
 export function trust(g: Game, at: string, by: number) { g.state.trust[at] = Math.max(0, Math.min(100, (g.state.trust[at] ?? 50) + by)); g.bump(); }
 
+/** Station whose neighbours notice the works. */
+const nearOf = (g: Game, p: Project) => (p.kind === 'double' ? g.nearStation(g.graph.edges.get(p.at)!) : p.kind === 'crossing' ? g.nearStation(g.graph.edges.get(crossingEdge(g, p.at))!) : p.at) ?? p.at;
+const siteEdge = (p: Project) => (p.kind === 'double' && p.method !== 'close' ? p.at : null);
+export const buildCost = (p: Project) => Math.round(p.final * buildFactor(p).cost) + measureCost(p);
 function startBuild(g: Game, p: Project): boolean {
-  const cost = p.final + measureCost(p), cash = g.state.regions[p.region].cash;
+  const cost = buildCost(p), cash = g.state.regions[p.region].cash + fundLeft(g, p.region, fundOf(p));
   if (cash < (p.staged ? cost * 0.15 : cost)) { p.ask = 'money'; p.blocked = { key: 'block.money', args: { need: Math.round(cost) } }; return false; }
-  enter(g, p, 'build'); if (!p.staged) pay(g, p, cost); note(g, p, 'building'); return true;
+  enter(g, p, 'build'); const b = p.bids?.find((x) => x.firm === p.firm); if (b) p.left = p.days = Math.round(b.days * buildFactor(p).days); p.step = 'ground';
+  if (!p.staged) pay(g, p, cost); const e = siteEdge(p); if (e) g.state.slow[e] = (g.state.slow[e] ?? 0) + DOUBLE.slowMin; if (p.kind !== 'halt') g.bump(); note(g, p, 'building'); return true;
 }
 /** One day for every project. */
 export function projectsDay(g: Game) {
@@ -110,8 +151,13 @@ export function projectsDay(g: Game) {
   for (const p of live(g)) {
     if (p.ask) continue;
     const wet = p.stage === 'build' && DELAY.monsoon[p.region][calendarMonth(day)] > 0.015;
-    if (p.stage === 'build' && p.staged) pay(g, p, ((p.final + measureCost(p)) / p.days) * (wet ? P.monsoonSlow : 1));
-    p.left -= wet ? P.monsoonSlow : 1; if (p.left > 0.01) continue;
+    if (p.stage === 'build' && p.staged) pay(g, p, (buildCost(p) / p.days) * (wet ? P.monsoonSlow : 1));
+    p.left -= wet ? P.monsoonSlow : 1;
+    if (p.stage === 'build' && p.firm) {
+      const step = stepOf(1 - Math.max(0, p.left) / p.days);
+      if (STEPS.indexOf(step) > STEPS.indexOf(p.step ?? 'ground')) { p.step = step; const x = onStep(g, p, step); if (x.ask) { p.ask = x.ask; p.blocked = { key: 'block.ground', args: { soil: '@soil.' + p.soil } }; p.surveyed = true; tell(g, p, 'alert.ground', 'warning'); continue; } if (x.late) { p.left += x.late; p.days += x.late; note(g, p, 'late', { n: x.late }); tell(g, p, 'alert.late'); } }
+    }
+    if (p.left > 0.01) continue;
     const next = p.stages[p.stages.indexOf(p.stage) + 1];
     if (p.stage === 'study') { note(g, p, 'studied'); if (p.skippedTalks) enter(g, p, 'submission'); else { enter(g, p, next); if (next === 'talks') tell(g, p, 'alert.talks', 'warning'); } }
     else if (p.stage === 'talks') { for (const x of p.groups) { x.known = true; x.support = clamp(x.support + 6); } note(g, p, 'talked'); enter(g, p, next); if (p.measures.length === 0) tell(g, p, 'alert.concerns', 'warning'); }
@@ -124,25 +170,30 @@ export function projectsDay(g: Game) {
       else { note(g, p, 'displayed'); enter(g, p, 'land'); }
     }
     else if (p.stage === 'land') { note(g, p, 'land'); enter(g, p, next); }
-    else if (p.stage === 'permits') { if (p.kind === 'upgrade') enter(g, p, 'build'); else if (!startBuild(g, p)) tell(g, p, 'alert.funds', 'warning'); }
-    else if (p.stage === 'build') { if (p.kind === 'upgrade') finish(g, p); else { enter(g, p, 'inspection'); pay(g, p, P.cost.inspection); } }
+    else if (p.stage === 'permits') { if (next === 'tender') enter(g, p, 'tender'); else if (p.kind === 'upgrade') enter(g, p, 'build'); else if (!startBuild(g, p)) tell(g, p, 'alert.funds', 'warning'); }
+    else if (p.stage === 'tender') { const days = daysFor(g, p, 'build'); p.bids = drawBids(g, p, days); p.ask = 'tender'; p.blocked = { key: 'block.tender' }; tell(g, p, 'alert.tender', 'warning'); }
+    else if (p.stage === 'build') { if (p.stages.at(-1) === 'build') finish(g, p); else { enter(g, p, 'inspection'); pay(g, p, P.cost.inspection); } }
     else if (p.stage === 'inspection') { if (rand(st.seed, 'inspection', day, p.id) < 0.1 && !p.log.some((x) => x.msg.key === 'plog.reinspect')) { p.left = p.days = 14; note(g, p, 'reinspect'); tell(g, p, 'alert.reinspect'); } else finish(g, p); }
   }
 }
 function finish(g: Game, p: Project) {
-  const st = g.state; p.stage = 'done'; p.left = 0; p.blocked = null; note(g, p, 'opened');
-  if (p.kind === 'upgrade') { const f = (st.fit[p.at] ??= {}); if (p.upgrade === 'platform') f.platformM = g.platformM(p.at) + PLATFORM.step; else f[p.upgrade!] = true; g.bump(); }
+  const st = g.state; p.stage = 'done'; p.left = 0; p.blocked = null; note(g, p, 'opened'); const quality = firmOf(p.firm)?.quality ?? 96;
+  if (p.kind === 'upgrade') { const f = (st.fit[p.at] ??= {}); if (p.upgrade === 'platform') f.platformM = g.platformM(p.at) + PLATFORM.step; else { f[p.upgrade!] = true; if (p.slot !== undefined) (f.at ??= {})[p.upgrade!] = p.slot; } if (p.firm) { const c = st.stationCondition[p.at]; if (c) c.now = Math.max(c.now, quality - 6); } g.bump(); }
   else if (p.kind === 'loop') { st.changes.push({ day: st.day, kind: 'station', id: p.at, set: { loop: true } }); g.remap(); }
+  else if (p.kind === 'double') {
+    const e = siteEdge(p); if (e) { st.slow[e] = (st.slow[e] ?? 0) - DOUBLE.slowMin; if (st.slow[e] <= 0.01) delete st.slow[e]; }
+    st.changes.push({ day: st.day, kind: 'edge', id: p.at, set: { tracks: 2 } }); const c = st.edgeCondition[p.at]; for (const x of [c.track, c.signals]) { x.now = Math.max(x.now, (x.now + quality) / 2); x.known = Math.round(x.now); x.seen = st.day; } st.planned[p.at] = c.track.now; g.remap();
+  } else if (p.kind === 'crossing') { st.guards[p.at] = p.guard!; trust(g, nearOf(g, p), 3); }
   else {
     const s = siteOn(g, p.at)!, site = SITES.find((x) => x.id === p.at)!, before = new Set(g.graph.edges.keys());
     const station: Station = { id: p.at, name: site.name, region: 'peninsula', node: 'n-' + p.at, lon: s.lon, lat: s.lat, kind: 'halt', status: 'open', loop: false, state: 'Johor', district: 'Johor Bahru', ...s.pop, playable: true, src: { name: site.src, kind: 'invented', status: 'invented', position: 'estimated', loop: 'invented', population: 'estimated' } };
     const parent = g.edgeAt(s.edge, s.km); st.changes.push({ day: st.day, kind: 'addStation', station, onEdge: s.edge, atKm: s.km }); g.remap();
     for (const id of g.graph.edges.keys()) if (!before.has(id)) { st.edgeCondition[id] = structuredClone(st.edgeCondition[parent]); st.planned[id] = st.planned[parent]; if (st.slow[parent]) st.slow[id] = 0; }
-    st.stationCondition[p.at] = { now: 96, known: 96, seen: st.day };
+    st.stationCondition[p.at] = { now: quality, known: quality, seen: st.day };
     st.trust[p.at] = Math.round(50 + (p.groups.reduce((a, x) => a + x.support * x.size, 0) / p.groups.reduce((a, x) => a + x.size, 0)) / 2);
     const kept = p.measures.filter((m) => !['townHall', 'layout', 'move'].includes(m)).length; st.quests.flags.promises = (st.quests.flags.promises ?? 0) + kept; g.xp('promise', Math.min(3, kept)); rel(g, 'state', 4);
   }
-  g.xp(p.kind === 'upgrade' ? 'upgrade' : 'project'); tell(g, p, p.kind === 'halt' ? 'alert.haltOpen' : 'alert.projectDone', p.kind === 'halt' ? 'warning' : 'info');
+  g.xp(p.kind === 'upgrade' || p.guard === 'barriers' ? 'upgrade' : 'project'); tell(g, p, p.kind === 'halt' ? 'alert.haltOpen' : 'alert.projectDone', p.kind === 'halt' ? 'warning' : 'info');
 }
 
 const found = new Map<string, { edge: string; km: number; lon: number; lat: number; pop: Pick<Station, 'pop1' | 'pop3' | 'pop8'> } | null>();

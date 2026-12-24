@@ -3,7 +3,7 @@ import type { StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import bold from '@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2?url';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import type { Network, RegionId } from '../sim/types';
+import type { Crossing, Network, RegionId } from '../sim/types';
 import { C } from './theme';
 import { TrainLayer } from './trains3d';
 
@@ -36,7 +36,7 @@ function style(net: Network): StyleSpecification {
       dem3d: { type: 'raster-dem', tiles: [`${base}terrain/{z}/{x}/{y}.webp`], encoding: 'terrarium', tileSize: 256, minzoom: 4, maxzoom: 9, bounds: [99.55, 0.8, 119.4, 7.5] },
       rail: { type: 'geojson', data: edges, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' },
       stations: { type: 'geojson', data: st, attribution: 'Population: <a href="https://open.dosm.gov.my">DOSM</a>, Meta/CIESIN' },
-      extra: { type: 'geojson', data: EMPTY },
+      extra: { type: 'geojson', data: EMPTY }, town: { type: 'geojson', data: EMPTY, attribution: 'Buildings: Microsoft, Google Open Buildings, Overture Maps' }, xing: { type: 'geojson', data: EMPTY },
     },
     layers: [
       { id: 'sea', type: 'background', paint: { 'background-color': C.sea } },
@@ -63,6 +63,8 @@ function style(net: Network): StyleSpecification {
       { id: 'bus', type: 'line', source: 'extra', minzoom: 8.5, filter: ['==', ['get', 'k'], 'bus'], paint: { 'line-color': C.bus, 'line-width': w(1, 2, 5), 'line-dasharray': [2, 1] } },
       { id: 'bus-stop', type: 'circle', source: 'extra', minzoom: 10.5, filter: ['==', ['get', 'k'], 'stop'], paint: { 'circle-radius': 3.6, 'circle-color': '#fff', 'circle-stroke-color': C.bus, 'circle-stroke-width': 2 } },
       { id: 'site', type: 'circle', source: 'extra', minzoom: 8, filter: ['==', ['get', 'k'], 'site'], paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': C.proposed, 'circle-stroke-width': 2.4 } },
+      { id: 'town', type: 'fill-extrusion', source: 'town', minzoom: 13, paint: { 'fill-extrusion-color': '#cbc6b9', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.85 } },
+      { id: 'xing', type: 'symbol', source: 'xing', minzoom: 10, layout: { 'text-field': '×', 'text-font': BOLD, 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 14, 14, 26], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: text(C.shut) },
       { id: 'rail-hit', type: 'line', source: 'rail', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } },
       { id: 'station', type: 'circle', source: 'stations', filter: ['get', 'playable'], minzoom: 6.4, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 9, 4, 12, 5.5], 'circle-color': ['case', ['boolean', ['feature-state', 'sel'], false], C.select, ['==', ['get', 'status'], 'open'], '#ffffff', '#d8cfc4'], 'circle-stroke-color': ['match', ['get', 'status'], 'open', C.ink, 'construction', C.construction, 'proposed', C.proposed, C.disused], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 2.4], 'circle-pitch-alignment': 'map' } },
       { id: 'station-metro', type: 'circle', source: 'stations', minzoom: 11, filter: ['!', ['get', 'playable']], paint: { 'circle-radius': 2.6, 'circle-color': '#fff', 'circle-stroke-color': C.metro, 'circle-stroke-width': 1.2 } },
@@ -88,13 +90,15 @@ export class GameMap {
   private edgeIdx = new Map<string, number>(); private stIdx = new Map<string, number>();
   private selEdges: number[] = []; private selSt: number | null = null;
   readonly ready: Promise<void>;
-  constructor(el: HTMLElement, private net: Network) {
+  constructor(el: HTMLElement, private net: Network, public low = false, crossings: Crossing[] = []) {
     this.index(net);
     this.map = new maplibregl.Map({ container: el, style: style(net), ...VIEWS.peninsula, ...(wide() ? { padding: PAD } : {}), maxPitch: 70, minZoom: 5, maxZoom: 16, maxBounds: [[96.5, -2], [122.5, 10.5]], attributionControl: { compact: false } });
     this.map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     this.map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
     this.ready = new Promise((res) => this.map.once('load', () => {
-      this.trains.setStations(net); this.map.addLayer(this.trains, 'place'); res();
+      this.trains.setStations(net); this.map.addLayer(this.trains, 'place'); this.setLow(this.low);
+      (this.map.getSource('xing') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: crossings.map((x) => ({ type: 'Feature' as const, properties: { edge: x.edge }, geometry: { type: 'Point' as const, coordinates: x.at } })) });
+      this.map.on('moveend', () => this.town()); res();
     }));
     const hit = (p: maplibregl.Point): ['edge' | 'station' | 'service', string] | null => {
       let best: [number, string] | null = null;
@@ -123,6 +127,17 @@ export class GameMap {
       ...o.buses.flatMap((c) => [f('bus', { type: 'LineString', coordinates: c }), ...c.slice(1).map((p) => f('stop', { type: 'Point', coordinates: p }))]),
       ...o.sites.map((s) => f('site', { type: 'Point', coordinates: s.at }, { n: s.n }))] });
   }
+  /** Flat map without hills or buildings, for slower machines. */
+  setLow(on: boolean) { this.low = on; this.map.setTerrain(on ? null : { source: 'dem3d', exaggeration: 1.6 }); for (const l of ['hills', 'town']) this.map.setLayoutProperty(l, 'visibility', on ? 'none' : 'visible'); }
+  private shownTown = '';
+  /** Buildings appear around the stations in view once the map is close enough. */
+  private async town() {
+    if (this.low || this.map.getZoom() < 12.8) return; const b = this.map.getBounds(), c = this.map.getCenter(), near = this.net.stations.filter((s) => s.playable && b.contains([s.lon, s.lat])).sort((x, y) => Math.hypot(x.lon - c.lng, x.lat - c.lat) - Math.hypot(y.lon - c.lng, y.lat - c.lat)).slice(0, 5), key = near.map((s) => s.id).join(); if (key === this.shownTown || !near.length) return; this.shownTown = key;
+    const all = await Promise.all(near.map(async (s) => { const r = await fetch(`${base}data/near/${s.id}.json`).catch(() => null), l: number[][] = r?.ok ? await r.json() : [], kx = 111_320 * Math.cos((4 * Math.PI) / 180), ky = 110_570; return l.map((q) => { const ring: [number, number][] = []; for (let i = 1; i + 1 < q.length; i += 2) ring.push([s.lon + q[i] / kx, s.lat + q[i + 1] / ky]); ring.push(ring[0]); return { type: 'Feature' as const, properties: { h: q[0] }, geometry: { type: 'Polygon' as const, coordinates: [ring] } }; }); }));
+    if (this.shownTown === key) (this.map.getSource('town') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: all.flat() });
+  }
+  /** Flies down to a station. False when motion is not wanted, so the caller opens the station at once. */
+  dive(lon: number, lat: number, done: () => void): boolean { if (reduced() || this.low) return false; this.map.flyTo({ center: [lon, lat], zoom: 15.4, pitch: 62, padding: NONE, duration: 2200 }); this.map.once('moveend', done); return true; }
   goto(r: RegionId) { this.map.flyTo({ ...VIEWS[r], padding: wide() ? PAD : NONE, duration: reduced() ? 0 : 1600 }); }
   focus(lon: number, lat: number, zoom = 11.5) { this.map.flyTo({ center: [lon, lat], zoom: Math.max(zoom, this.map.getZoom()), pitch: 52, padding: wide() ? PAD : NONE, duration: reduced() ? 0 : 1100 }); }
   fit(ids: string[]) {

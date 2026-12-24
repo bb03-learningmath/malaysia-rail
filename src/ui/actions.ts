@@ -3,12 +3,14 @@ import { bookWork, cancelWork, orderParts } from '../sim/care';
 import { FAULTS } from '../config/works';
 import type { Game, Result } from '../sim/game';
 import { learn } from '../sim/progress';
-import { answer, offer, propose, skipTalks } from '../sim/projects';
+import { signSupply } from '../sim/building';
+import { askFund } from '../sim/finance';
+import { answer, offer, propose, setMethod, skipTalks, survey } from '../sim/projects';
 import { accept, cancelStanding, choose, decline } from '../sim/quests';
 import type { MeasureId, RegionId, UpgradeId } from '../sim/types';
 
 const OK: Result = { ok: true };
-export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '']: string[]): Result {
+export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d = '']: string[]): Result {
   const st = g.state;
   switch (what) {
     case 'accept': return accept(g, a);
@@ -16,7 +18,12 @@ export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '']: s
     case 'choose': return choose(g, a, b);
     case 'standing': cancelStanding(g, a); return OK;
     case 'propose': return propose(g, a as 'halt', b.split(','));
-    case 'upgrade': return propose(g, 'upgrade', [a], b as UpgradeId);
+    case 'upgrade': return propose(g, 'upgrade', [a], b as UpgradeId, { slot: c === '' ? undefined : +c, method: d === 'close' ? 'close' : 'night' });
+    case 'crossing': return propose(g, 'crossing', [a], undefined, { guard: b as 'bridge' });
+    case 'survey': return survey(g, a);
+    case 'method': return setMethod(g, a, b as 'night');
+    case 'fund': return askFund(g, region, a as 'track');
+    case 'supply': return signSupply(g);
     case 'offer': return offer(g, a, b as MeasureId);
     case 'answer': return answer(g, a, b as 'retry');
     case 'skipTalks': return skipTalks(g, a);

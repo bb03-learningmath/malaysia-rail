@@ -1,6 +1,7 @@
 export type RegionId = 'peninsula' | 'sabah' | 'sarawak';
 export type StockId = 'commuterEmu' | 'expressEmu' | 'dieselLoco' | 'shuttleDmu' | 'ruralRailcar' | 'freightLoco';
-export type Label = 'sourced' | 'estimated' | 'invented';
+/** `unverified`: reported somewhere, but the source itself has not been read yet. */
+export type Label = 'sourced' | 'estimated' | 'invented' | 'unverified';
 export type LineStatus = 'open' | 'disused' | 'abandoned' | 'construction' | 'proposed';
 export type Upkeep = 'low' | 'normal' | 'high';
 export type Power = 'electric' | 'diesel';
@@ -87,7 +88,7 @@ export interface TripLeg { kind: LegKind; mode: 'walk' | 'train'; minutes: numbe
 
 // ---- Money ----
 
-export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve';
+export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve' | 'shops' | 'capitalGrant' | 'sandbox';
 /** Positive = money in. `ref` is the service, train, edge or station it belongs to. */
 export interface Entry { day: number; cat: Category; ref: string; amount: number }
 
@@ -112,13 +113,21 @@ export interface RegionState {
   autoCare: boolean;
   /** Money set aside for emergencies. */
   reserve: number;
+  /** 0 sound, 1 warning, 2 squeeze, 3 rescue with conditions, 4 run partly by the ministry. */
+  trouble: 0 | 1 | 2 | 3 | 4;
+  /** Day on which the rescue is judged or the takeover ends. */
+  until: number;
+  /** Grants that can only pay for one kind of work. */
+  funds: { purpose: FundId; left: number; until: number }[];
+  bid: { purpose: FundId; day: number } | null; lastBid: number;
 }
+export type FundId = 'stations' | 'track' | 'access';
 export type AlertLevel = 'info' | 'warning' | 'critical';
 export interface Alert { day: number; level: AlertLevel; region: RegionId; msg: Msg; target?: { kind: 'service' | 'station' | 'edge' | 'money' | 'report' | 'project' | 'quest' | 'care' | 'bus' | 'skills'; id: string } }
 
 // ---- Failures and maintenance ----
 
-export type FaultKind = 'brokenRail' | 'signalFault' | 'wireDown' | 'washout' | 'flood' | 'landslide' | 'trainFault';
+export type FaultKind = 'brokenRail' | 'signalFault' | 'wireDown' | 'washout' | 'flood' | 'landslide' | 'trainFault' | 'crossing';
 export interface Fault {
   id: string; day: number; region: RegionId; kind: FaultKind; part: Part | 'train';
   /** Edge id, or train id for a broken-down train. */
@@ -142,22 +151,34 @@ export interface BusRoute {
   /** The train timetable it was timed to; null = not timed. Out of step when that timetable has changed. */
   timedTo: string | null; follow: boolean; council: boolean; since: number;
 }
-export type UpgradeId = 'gate' | 'shelter' | 'busBay' | 'platform';
-export type StationFit = Partial<Record<Exclude<UpgradeId, 'platform'>, true>> & { platformM?: number };
-export type StageId = 'study' | 'talks' | 'submission' | 'display' | 'land' | 'permits' | 'build' | 'inspection' | 'done';
+/** Works added with Milestone 3. */
+export type PieceId = 'moto' | 'bridge' | 'gates' | 'cross' | 'lifts' | 'raise' | 'comfort' | 'shops' | 'drainage';
+export type UpgradeId = 'gate' | 'shelter' | 'busBay' | 'platform' | PieceId;
+/** What has been built at a station. `at` says where: a plot number, or the place of the second footbridge. */
+export type StationFit = Partial<Record<Exclude<UpgradeId, 'platform'>, true>> & { platformM?: number; at?: Partial<Record<UpgradeId, number>> };
+export type SoilId = 'firm' | 'fill' | 'soft' | 'peat';
+export interface Bid { firm: string; price: number; days: number }
+export interface Detail { crossings: Crossing[]; around: Record<string, Partial<Record<'school' | 'campus' | 'hospital' | 'work' | 'shops' | 'busStops', number>>> }
+/** A place where a road crosses the track on the level. `share` is the distance along the section of the original map. road: 1 service road to 5 main road. */
+export interface Crossing { id: string; edge: string; share: number; at: [number, number]; road: number; n: string }
+export type StageId = 'study' | 'talks' | 'submission' | 'display' | 'land' | 'permits' | 'tender' | 'build' | 'inspection' | 'done';
 export type GroupId = 'homeowners' | 'traders' | 'commuters' | 'landowners' | 'reserve';
 export type Concern = 'noise' | 'compensation' | 'flooding' | 'parking' | 'jobs' | 'access';
 export type MeasureId = 'townHall' | Concern | 'layout' | 'move';
 export interface Group { id: GroupId; size: number; support: number; concern: Concern; known: boolean }
 export interface Project {
-  id: string; kind: 'halt' | 'loop' | 'upgrade'; region: RegionId; started: number;
-  /** Halt: site id. Loop and upgrade: station id. */
+  id: string; kind: 'halt' | 'loop' | 'upgrade' | 'double' | 'crossing'; region: RegionId; started: number;
+  /** Halt: site id. Loop and upgrade: station id. Double track: section id. Crossing: crossing id. */
   at: string; upgrade?: UpgradeId;
   stage: StageId; left: number; days: number; stages: StageId[];
   /** Set when the player has to decide something before it can go on. */
-  blocked: Msg | null; ask: 'objections' | 'court' | 'money' | 'reinspect' | null;
+  blocked: Msg | null; ask: 'objections' | 'court' | 'money' | 'reinspect' | 'tender' | 'ground' | null;
   groups: Group[]; measures: MeasureId[]; skippedTalks: boolean; moved: boolean; joint: boolean;
-  estimate: number; final: number; paid: number; staged: boolean; log: { day: number; msg: Msg }[];
+  estimate: number; final: number; paid: number; staged: boolean;
+  /** Where in the station plan it goes. */ slot?: number;
+  /** What the ground is like, and whether anybody has looked. */ soil?: SoilId; surveyed?: boolean;
+  bids?: Bid[]; firm?: string; method?: 'night' | 'close'; step?: string; guard?: 'barriers' | 'bridge';
+  log: { day: number; msg: Msg }[];
 }
 
 // ---- Quests, levels ----
@@ -168,7 +189,7 @@ export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 3; seed: number;
+  version: 4; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -197,6 +218,12 @@ export interface GameState {
   /** Trust of the people living near a station, 0 to 100; 50 at the start. */
   trust: Record<string, number>;
   act: { done: string[]; streak: number; target: number; won: number | null; reviewed: boolean };
-  player: { xp: number; skills: string[]; sandbox: boolean; best: Record<string, number>; lastChoice: number; punctual: number };
-  tools: { fuelFixed: number; schoolAt: string; schoolUntil: number; pool: string; watch: string; cheapLoan: string[]; crewsDue: number; types: Record<string, number>; council: boolean };
+  player: { xp: number; skills: string[]; sandbox: boolean; best: Record<string, number>; lastChoice: number; punctual: number;
+    /** Hard mode: a takeover ends the game. */ hard: boolean; over: number | null;
+    /** Sandbox: money never runs out. */ freeMoney: boolean };
+  tools: { fuelFixed: number; schoolAt: string; schoolUntil: number; pool: string; watch: string; cheapLoan: string[]; crewsDue: number; types: Record<string, number>; council: boolean; /** Day the supply contract ends, and the price level it fixed. */ supplyUntil: number; supplyPrice: number };
+  /** Counted at the end of each month: people boarding, and the share of them who change trains. */
+  flow: Record<string, { on: number; chg: number }>;
+  /** Level crossings that have been improved. */
+  guards: Record<string, 'barriers' | 'bridge'>;
 }

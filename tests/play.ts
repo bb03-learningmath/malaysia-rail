@@ -15,6 +15,7 @@ export function playDay(g: Game, o: { trips?: number; buses?: boolean; halts?: b
     if (p.stage === 'talks' && !p.measures.includes('townHall')) offer(g, p.id, 'townHall');
     if (p.stage === 'submission') for (const x of p.groups) if (x.support < -8) offer(g, p.id, x.concern as MeasureId);
     if (p.ask === 'objections') answer(g, p.id, 'redesign'); if (p.ask === 'court') answer(g, p.id, 'settle'); if (p.ask === 'money') answer(g, p.id, 'retry');
+    if (p.ask === 'tender') answer(g, p.id, 'bid:1'); if (p.ask === 'ground') answer(g, p.id, 'pile');
   }
   // Call at each halt as it opens, in the order along the line.
   for (const h of HALTS) if (g.graph.stations.has(h) && !sh.stops.includes(h)) { const s = [...sh.stops]; const at = HALTS.filter((x) => s.includes(x) && HALTS.indexOf(x) < HALTS.indexOf(h)).length; s.splice(1 + at, 0, h); g.editService('sh2', { stops: s }); }

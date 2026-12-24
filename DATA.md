@@ -2,11 +2,12 @@
 
 Checked on 24 December 2026.
 
-Every value in the game carries one of three labels, shown beside it in the details panel on the right:
+Every value in the game carries one of four labels, shown beside it in the details panel on the right:
 
 - **Sourced**: taken from a named source below.
 - **Estimated**: worked out or judged from sourced facts. It could be wrong.
 - **Invented**: made up for play.
+- **Unverified**: reported by a source, but part of it could not be checked.
 
 ## Sources
 
@@ -16,6 +17,7 @@ Every value in the game carries one of three labels, shown beside it in the deta
 | [DOSM, population by district](https://open.dosm.gov.my) (`population_district.parquet`) | Official 2026 population of 166 districts | CC BY 4.0 | storage.dosm.gov.my |
 | [High Resolution Settlement Layer 1.5](https://registry.opendata.aws/dataforgood-fb-hrsl/), Meta and CIESIN | Where people live inside each district | CC BY 4.0 | AWS open data |
 | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Elevation | Open data from several agencies; [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | AWS open data |
+| [Overture Maps](https://docs.overturemaps.org/attribution/), release 2026-12-16.0 | Buildings within 420 m of stations, level crossings, and schools, hospitals and workplaces near stations | ODbL 1.0 | Overture's public storage on AWS. The buildings come from OpenStreetMap (19,508), Microsoft (22,663) and Google Open Buildings (16,628, CC BY 4.0) |
 | [Natural Earth](https://www.naturalearthdata.com/) 1:10m countries and states | Cutting track at the national border, Sabah's outline, neighbouring countries | Public domain | GitHub |
 | News reports and reference pages, listed below | Services, fares, ridership, money | Facts only, no text copied | Web search |
 
@@ -68,11 +70,11 @@ freight income, were used to tune the model, so their match is not independent e
 
 | Figure | Game | Reality | Note |
 |---|---|---|---|
-| Commuter riders a day | about 43,500 | about 44,000 | The model was tuned to this figure |
-| Express riders a day | about 9,900 | about 17,000 | Too low, see README |
-| Kempas Baru - Pasir Gudang, 2 trips each way | about 7 a day | no more than 6 | Not tuned directly |
-| Sabah riders a day | about 780 | about 1,385 in 2015 | No newer figure found, and today's timetable is uncertain |
-| Freight income a month | about RM10.7 million | about RM10.7 million (RM96 million over nine months) | The rate per train-km was set to match |
+| Commuter riders a day | about 46,900 | about 44,000 | The model was tuned to this figure |
+| Express riders a day | about 10,100 | about 17,000 | Too low, see README |
+| Kempas Baru - Pasir Gudang, 2 trips each way | about 8 a day | no more than 6 | Not tuned directly |
+| Sabah riders a day | about 950 | about 1,385 in 2015 | No newer figure found, and today's timetable is uncertain |
+| Freight income a month | about RM10.2 million | about RM10.7 million (RM96 million over nine months) | The rate per train-km was set to match |
 
 The 44,000 and 17,000 are daily averages worked out from reported totals for the first half of 2026.
 The model has separate settings for the Peninsula and Sabah, because one setting could not match both.
@@ -83,17 +85,28 @@ Opening cash, grants, credit limits, every train's build year, distance and cond
 opening condition of track, signals, wire, bridges and stations. No public data was found for any of them.
 
 Also invented: failure rates, repair times and costs, the number of crews, project costs and lengths,
-residents' views, XP and skill effects. All the people, villages and firms in the requests are made up.
+residents' views, XP and skill effects, building firms and their offers, soil, the price of steel and cement, and the chance of winning a grant. All the people, villages and firms in the requests are made up.
 
 ## New halts in southern Johor
 
 | Halt | Label | Basis |
 |---|---|---|
-| Taman Daya, Bandar Baru Seri Alam, Pasir Putih | Plan sourced, position estimated | Proposed in January 2026: [The Star](https://www.thestar.com.my/news/nation/2026/01/05/three-locations-proposed-for-kempas-baru-pasir-gudang-commuter-stations). No exact positions were published, so each was placed on the track nearest its neighbourhood |
+| Taman Daya, Bandar Baru Seri Alam, Pasir Putih | Unverified | Proposed in January 2026: [The Star](https://www.thestar.com.my/news/nation/2026/01/05/three-locations-proposed-for-kempas-baru-pasir-gudang-commuter-stations). The proposal is sourced. No exact positions were published, so each was placed on the track nearest its neighbourhood |
 | Taman Abad, Kampung Melayu Majidee, Larkin | Invented | Placed on the main line at the nearest point, which is 0.9 to 1.3 km from each neighbourhood |
 
 Feeder bus costs, speeds and the number of people who use them are estimated. No route data was used: the game picks
 stops where many people live.
+
+## Station layouts
+
+The game uses real station names, but every layout is invented: where the hall, stairs, bridges and plots stand, and how many people
+each stair carries. The buildings around a station have real outlines. Only about 2% of them have a known height, so the
+other heights are estimated.
+
+## Level crossings
+
+The map has 209 level crossings on track in the game, 11 of them on track with overhead wire. Their positions come from the map. What
+protects each one, and how often a collision happens there, are estimated from the size of the road and the number of trains.
 
 ## Known gaps in the processed map
 

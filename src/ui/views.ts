@@ -3,10 +3,13 @@ import { COSTS, FARE_LIMITS, LOAN, MAINTENANCE, REGION_BUDGET, RESCUE, STOCK, TI
 import { dateName, monthName, monthShort, say, t } from '../i18n';
 import type { TextKey } from '../i18n/en';
 import { REGIONS, type Game } from '../sim/game';
-import type { AlertLevel, Category, Condition, Label, Part, RegionId, ServiceSpec, StockId, Upkeep, WorkMethod, WorkType } from '../sim/types';
+import type { AlertLevel, Category, Condition, FundId, Label, Part, RegionId, ServiceSpec, StockId, Upkeep, WorkMethod, WorkType } from '../sim/types';
+import { FUND_RULES, FUNDS, MATERIALS, PURSE } from '../config/m3';
+import { materialPrice } from '../sim/building';
+import { fundChance, outlook } from '../sim/finance';
 import { levelOf, lineRiders } from '../sim/progress';
 import { possibleStops } from './actions';
-import { bar, busesTab, careTab, projectsTab, skillsTab, storyTab, workForm } from './panels';
+import { bar, btn, busesTab, careTab, projectsTab, skillsTab, storyTab, trackForm, workForm } from './panels';
 import { dur, esc, fixed, hhmm, int, pct, riders, rm, signedRm, tag } from './dom';
 import { C } from './theme';
 
@@ -66,19 +69,24 @@ function trainsTab(v: View) {
     }).join('')}</table><p>${t('t.src')} ${tag('invented')}</p>`;
 }
 
-const ORDER: Category[] = ['fares', 'freight', 'grant', 'loan', 'rescue', 'trains', 'leases', 'stations', 'buses', 'track', 'works', 'repairs', 'projects', 'quests', 'reserve', 'overhead', 'interest', 'changes', 'repayment'];
+const ORDER: Category[] = ['fares', 'freight', 'shops', 'grant', 'capitalGrant', 'loan', 'rescue', 'sandbox', 'trains', 'leases', 'stations', 'buses', 'track', 'works', 'repairs', 'projects', 'quests', 'reserve', 'overhead', 'interest', 'changes', 'repayment'];
 function ledger(title: string, totals: Partial<Record<Category, number>>) {
   const rows = ORDER.filter((c) => totals[c]), sum = rows.reduce((a, c) => a + totals[c]!, 0), cls = (n: number) => (n < 0 ? 'neg' : 'pos');
-  return `<h3>${title}</h3>` + (rows.length ? `<table>${rows.map((c) => `<tr><td>${t(K('led.' + c))}</td><td class="n ${cls(totals[c]!)}">${signedRm(totals[c]!)}</td></tr>`).join('')}<tr class="sum"><td>${t('m.change')}</td><td class="n ${cls(sum)}">${signedRm(sum)}</td></tr></table>` : `<p>${t('m.empty')}</p>`);
+  const part = (p: 'running' | 'building' | 'finance') => { const mine = rows.filter((c) => PURSE[c] === p); if (!mine.length) return ''; const all = mine.reduce((a, c) => a + totals[c]!, 0); return `<tr><th colspan="2">${t(K('m.' + p))}</th></tr>${mine.map((c) => `<tr><td>${t(K('led.' + c))}</td><td class="n ${cls(totals[c]!)}">${signedRm(totals[c]!)}</td></tr>`).join('')}${mine.length > 1 ? `<tr class="sub"><td>${t('m.result')}</td><td class="n ${cls(all)}">${signedRm(all)}</td></tr>` : ''}`; };
+  return `<h3>${title}</h3>` + (rows.length ? `<table class="ledger">${part('running')}${part('building')}${part('finance')}<tr class="sum"><td>${t('m.change')}</td><td class="n ${cls(sum)}">${signedRm(sum)}</td></tr></table>` : `<p>${t('m.empty')}</p>`);
 }
 function moneyTab(v: View) {
-  const g = v.game, r = v.region, st = g.state.regions[r], step = r === 'peninsula' ? LOAN.step : LOAN.minStep, k = g.knownTrack(r), soFar: Partial<Record<Category, number>> = {}, last = st.reports.at(-1);
+  const g = v.game, r = v.region, st = g.state.regions[r], day = g.state.day, step = r === 'peninsula' ? LOAN.step : LOAN.minStep, k = g.knownTrack(r), soFar: Partial<Record<Category, number>> = {}, last = st.reports.at(-1), o = outlook(g, r), tools = g.state.tools;
   for (const e of st.entries) soFar[e.cat] = (soFar[e.cat] ?? 0) + e.amount;
   return `<h2>${t('m.title', { region: regionName(r) })}</h2><p>${t('m.intro')}</p>
+    <p class="note state${st.trouble}"><b>${['✓', '!', '!!', '!!!', '✕'][st.trouble]} ${t(K('m.state' + st.trouble))}</b><br>${t(K('m.stateD' + st.trouble), { date: dateName(Math.max(0, st.until)) })}</p>
     <table>${row(t('m.cash'), rm(st.cash))}${row(t('m.loan'), rm(st.loan))}${row(t('m.limit'), rm(REGION_BUDGET[r].creditLimit))}${row(t('m.grant'), rm(REGION_BUDGET[r].grantPerMonth * (1 - RESCUE.grantCut * Math.min(RESCUE.maxCuts, st.rescues))), 'invented')}</table>
+    <h3>${t('m.ahead')}</h3>${last ? `<table>${row(t('m.aheadRun'), signedRm(o.running))}${o.building ? row(t('m.aheadBuild'), signedRm(o.building)) : ''}</table><p>${Number.isFinite(o.months) ? t('m.aheadMonths', { n: Math.floor(o.months), all: Number.isFinite(o.withLoan) ? Math.floor(o.withLoan) : '–' }) : t('m.aheadUp')} ${tag('estimated')}</p>` : `<p>${t('m.aheadNone')}</p>`}
     ${ledger(t('m.soFar'), soFar)}
+    <h3>${t('m.funds')}</h3><p>${t('m.fundsWhy')}</p>${st.funds.map((f) => `<p>${t('m.fundLeft', { purpose: t(K('fund.' + f.purpose)), n: rm(f.left), date: dateName(f.until) })}</p>`).join('')}${st.bid ? `<p>${t('m.fundWait', { purpose: t(K('fund.' + st.bid.purpose)), date: dateName(st.bid.day) })}</p>` : day - st.lastBid < FUND_RULES.gap ? `<p>${t('why.fundWait', { n: FUND_RULES.gap - (day - st.lastBid) })}</p>` : `<p>${t('m.fundChance', { n: pct(fundChance(g, r)) })} ${tag('invented')}</p><div class="row col">${(Object.keys(FUNDS) as FundId[]).map((f) => btn(`fund|${f}`, t('m.fundAsk', { purpose: t(K('fund.' + f)), n: rm(FUNDS[f].amount[r]) }))).join('')}</div>`}
     <h3>${t('m.loans')}</h3><p>${t('m.interest', { n: fixed(g.loanRate(r) * 100, 1) })} ${tag('estimated')}</p>
     <div class="row"><button data-loan="${step}" data-k="borrow">${t('m.borrow', { n: rm(step) })}</button><button data-loan="${-step}" data-k="repay" ${st.loan ? '' : 'disabled'}>${t('m.repay', { n: rm(Math.min(step, st.loan || step)) })}</button></div>
+    ${r === 'peninsula' ? `<h3>${t('m.supply')}</h3><p>${t('m.supplyNow', { n: pct(materialPrice(g)) })} ${tag('invented')}</p>${tools.supplyUntil > day ? `<p>${t('m.supplyOn', { date: dateName(tools.supplyUntil) })}</p>` : btn('supply', t('m.supplySign', { n: rm(MATERIALS.fee) }))}` : ''}
     ${k.average === null ? '' : `<h3>${t('m.upkeep')}</h3><p>${t('m.trackKnown', { n: Math.round(k.average), u: pct(k.unknownShare) })} ${t('m.trackSlow')}</p>
     <div class="row col" role="group" aria-label="${t('m.upkeepGroup')}">${(Object.keys(MAINTENANCE) as Upkeep[]).map((u) => `<button data-upkeep="${u}" data-k="up-${u}" aria-pressed="${st.upkeep === u}">${t('m.aMonth', { level: t(K('upkeep.' + u)), n: rm(g.trackCost(r) * MAINTENANCE[u].cost) })}</button>`).join('')}</div>`}
     ${last ? ledger(t('m.accounts', { month: last.month }), last.totals) : ''}`;
@@ -150,7 +158,7 @@ function edgeView(v: View, id: string) {
     ${row(t('line.wire'), t(e.electrified ? 'yes' : 'no'), e.src.electrified)}${row(t('line.gauge'), e.gaugeMm ? `${int(e.gaugeMm)} mm` : t('line.unknown'), e.gaugeMm ? e.src.gaugeMm : undefined)}
     ${row(t('line.limit'), e.maxKmh ? t('u.kmh', { n: e.maxKmh }) : t('line.noLimit'), e.maxKmh ? e.src.maxKmh : undefined)}${e.playable && e.status === 'open' ? row(t('line.use'), t(K('line.' + e.use)), e.src.use) : ''}</table>
     ${!e.playable ? `<p class="note">${t('line.other')}</p>` : e.status !== 'open' ? `<p class="note">${t('line.later')}</p>` : ''}
-    ${c ? `<h3>${t('line.condition')}</h3><table>${conditionRows([[t('part.track'), c.track], [t('part.signals'), c.signals], [t('part.wire'), c.wire], [t('part.bridges'), c.bridges]])}</table>${workForm(v, id)}` : ''}
+    ${c ? `<h3>${t('line.condition')}</h3><table>${conditionRows([[t('part.track'), c.track], [t('part.signals'), c.signals], [t('part.wire'), c.wire], [t('part.bridges'), c.bridges]])}</table>${trackForm(v, id)}${workForm(v, id)}` : ''}
     ${users.length ? `<h3>${t('line.services')}</h3>${users.map((s) => svcButton(v, s)).join('')}` : ''}`;
 }
 /** Every open station on the way, with a tick where the train stops. The two ends are fixed. */

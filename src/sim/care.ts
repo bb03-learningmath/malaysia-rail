@@ -2,6 +2,8 @@
 import { DELAY, MAINTENANCE, STOCK } from '../config/balance';
 import { CONDITION } from '../config/balance';
 import { CREWS, FAULTS, METHODS, PARTS, PROTECT, WORKS } from '../config/works';
+import { PIECE_EFFECT } from '../config/m3';
+import { partsFactor } from './building';
 import { calendarMonth, dayOfMonth, weekday } from './calendar';
 import type { Game, Result } from './game';
 import { rand } from './rng';
@@ -37,11 +39,12 @@ export function disruption(g: Game, r: RegionId): Disruption {
     if (f.region !== r) continue;
     if (f.part === 'train') { const t = st.trains.find((x) => x.id === f.at); if (t?.service && f.day === st.day) d.stranded.set(t.service, FAULTS.stranded * (g.has('spareRota') ? 0.45 : 1) * (g.has('rapid') ? 0.6 : 1)); continue; }
     const k = FAULTS.kinds[f.kind], e = g.graph.edges.get(f.at)!;
-    if (k.blocks && !(e.tracks === 2 && g.has('singleLine') && f.kind !== 'wireDown')) { d.blocked.set(f.at, f.kind === 'wireDown' ? 'wire' : 'all'); if (f.buses) d.buses.add(f.at); }
+    if (k.blocks && !(e.tracks === 2 && g.has('singleLine') && f.kind !== 'wireDown' && f.kind !== 'crossing')) { d.blocked.set(f.at, f.kind === 'wireDown' ? 'wire' : 'all'); if (f.buses) d.buses.add(f.at); }
     else d.slow.set(f.at, Math.max(d.slow.get(f.at) ?? 0, k.blocks ? 14 : k.slowMin));
   }
   const crew = st.works.length ? staffed(g, r) : null;
   for (const w of st.works) if (w.region === r && w.method !== 'night' && crew!.has(w.id) && (w.method === 'full' || weekday(st.day) >= 5)) { d.blocked.set(w.edge, 'all'); if (w.buses) d.buses.add(w.edge); }
+  for (const p of st.projects) if (p.region === r && p.kind === 'double' && p.stage === 'build' && p.method === 'close' && !p.ask) { d.blocked.set(p.at, 'all'); d.buses.add(p.at); }
   d.any = !!(d.blocked.size || d.slow.size || d.stranded.size);
   return d;
 }
@@ -79,7 +82,7 @@ export function edgeRisk(g: Game, e: Edge, part: Part, day = g.state.day): numbe
   const st = g.state, c = st.edgeCondition[e.id][part]; if (!c) return 0;
   const weak = part === 'bridges' && st.weak[e.id];
   let p = (FAULTS.perKmYear[part] * (weak ? Math.max(FAULTS.weakKm, e.km) : e.km) * hazard(c.now)) / 365;
-  if (part === 'bridges') p *= (0.4 + FAULTS.rain * DELAY.monsoon[e.region][calendarMonth(day)]) * (weak ? FAULTS.weakSpot : 1) * (protectedBy(g, e.id, 'drains') ? PROTECT.drains : 1);
+  if (part === 'bridges') p *= (0.4 + FAULTS.rain * DELAY.monsoon[e.region][calendarMonth(day)]) * (weak ? FAULTS.weakSpot : 1) * (protectedBy(g, e.id, 'drains') ? PROTECT.drains : 1) * (g.drained(e) ? PIECE_EFFECT.drainage : 1);
   if (part === 'track' && protectedBy(g, e.id, 'ultrasonic')) p *= PROTECT.ultrasonic;
   if ((part === 'wire' || part === 'signals') && protectedBy(g, e.id, 'clearing')) p *= PROTECT.clearing;
   return p;
@@ -181,7 +184,7 @@ function finishWork(g: Game, w: Work) {
 }
 export function cancelWork(g: Game, id: string) { g.state.works = g.state.works.filter((w) => w.id !== id); }
 export function orderParts(g: Game, r: RegionId): Result {
-  const rs = g.state.regions[r], cost = PARTS.batch * PARTS.price; if (!rs.crews) return g.no('noCrew'); if (rs.cash < cost) return g.no('noCash');
+  const rs = g.state.regions[r], cost = PARTS.batch * PARTS.price * partsFactor(g); if (!rs.crews) return g.no('noCrew'); if (rs.cash < cost) return g.no('noCash');
   rs.partsOnOrder.push({ day: g.state.day + PARTS.leadDays, n: PARTS.batch }); g.pay(r, 'works', 'parts', cost); return { ok: true };
 }
 /** Area managers mend the worst sections they know of, by night, and keep some crews free for failures. */

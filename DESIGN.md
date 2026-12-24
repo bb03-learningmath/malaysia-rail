@@ -5,7 +5,7 @@ projects, building them, and keeping trains and track in order. Part D has the r
 
 This file merges the original prompt and the additions of 24 December 2026. It is the single source of truth.
 Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements. Part E records later
-changes from `docs/chat-essentials.md` and is waiting for approval. The additions are kept in `docs/design-additions.md`.
+changes from `docs/chat-essentials.md` and was approved the same day. The additions are kept in `docs/design-additions.md`.
 
 **What is built:** Milestones 1 and 2 of seven (D1). README.md describes the game as it plays today.
 
@@ -73,8 +73,19 @@ These come from search summaries, because the news sites are blocked from the bu
 
 The previews approved before this milestone are in `docs/milestone-2-preview.html`. One rule was added while building: a skill can be bought up to five levels early, so there is always a choice of skills.
 
-**Before Milestone 3:** show a sketch of a national hub (`docs/milestone-3-preview.html`, waiting for approval).
-**Milestones 3 to 7:** as in the table in D1.
+**Before Milestone 3:** show a sketch of a national hub (`docs/milestone-3-preview.html`, approved).
+
+**Milestone 3: done on 24 December 2026**
+1. Station view in 3D with a top-down plan, 13 kinds of work, and a queue model that finds the weakest point (`src/sim/station.ts`, `src/ui/station3d.ts`).
+2. Running and building money kept apart, a look ahead, grants for works, four stages of money trouble, hard mode, and a sandbox without money (`src/sim/finance.ts`).
+3. Building with a ground survey, offers from five invented firms, material prices and a fixed-price supply contract (`src/sim/building.ts`).
+4. Second track, and level crossings with a risk of collision (`src/sim/crossings.ts`).
+5. Buildings on the map near stations, a flight from the map into the station, and a low-detail setting.
+
+Ridership also changed. The old estimate of crowding swung too far, so a better station could appear to lose riders. The new one settles between the two extremes (`src/sim/demand.ts`).
+
+**Milestone 4a (Peninsula) and 4b (Sabah and Sarawak):** as in E3, with a stop after each.
+**Milestones 5 to 7:** as in the table in D1.
 
 # Part C. Milestone 1 data model changes
 
@@ -427,7 +438,7 @@ The first nine exist, in `tests/`. The rest come with the systems they test.
 
 # Part E. Design changes from the essentials file
 
-Recorded on 24 December 2026 from [docs/chat-essentials.md](docs/chat-essentials.md), Part A. **Status: waiting for the owner's approval.**
+Recorded on 24 December 2026 from [docs/chat-essentials.md](docs/chat-essentials.md), Part A. **Status: approved on 24 December 2026, with the recommendations in E3 and E5.**
 Only the 3D wording has been changed in Part D so far. The game itself has not been changed. Item numbers such as A3 are those of the essentials file.
 
 ## E1. Contradictions and how they are resolved

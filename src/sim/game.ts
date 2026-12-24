@@ -1,11 +1,15 @@
 /** Game state, player actions and the daily calendar. No browser code in this folder. */
 import { CALENDAR, CONDITION, COSTS, DELAY, DEMAND, FARE_LIMITS, FREIGHT, LOAN, MAINTENANCE, REGION_BUDGET, RESCUE, STOCK, TIMETABLE } from '../config/balance';
 import { ACCESS, ACT1, BUS, CARS, CLOSED_HABIT, CREWS, DIESEL, MISREAD, PLATFORM, REPLACEMENT, UPGRADES, XP } from '../config/works';
+import { FLOW, PIECE_EFFECT, TROUBLE } from '../config/m3';
 import { SKILLS } from '../data/skills';
 import { ageAssets, firstCondition, firstEdgeConditions, makeDepots, makeTrain, nearestDepot } from './assets';
 import { accessGain, busCostPerMonth, changeWait, ownCells, routeIdeas, type OwnCell, type Place, type RouteIdea } from './buses';
 import { calendarMonth, dayOfMonth, isMonthEnd, monthIndex, weekday } from './calendar';
 import { disruption, evening, morning, piecesOf, type Disruption } from './care';
+import { crossingsDay, trainsOver } from './crossings';
+import { fundsDay, moneyDay, moneyMonth } from './finance';
+import { comfortMin, drawOf, flowOf, isPiece, pieceCost, rentPerDay } from './station';
 import { catchments, computeDemand, planTrip, stockOf, type DemandResult } from './demand';
 import { haversineKm, RailGraph } from './graph';
 import { averageDay, runDay, type DayRun } from './operations';
@@ -15,7 +19,7 @@ import { questsDay } from './quests';
 import { rand, signed } from './rng';
 import { buildTimetable, setsNeeded, type Timetable, type TrackCondition, type Train, type Tune } from './timetable';
 import { applyChanges } from './world';
-import type { Alert, AlertLevel, BusRoute, Category, DayResult, Edge, FareTable, GameState, MonthReport, Msg, Network, PopCells, RegionId, RegionState, ServiceSpec, ServiceStats, StockId } from './types';
+import type { Alert, AlertLevel, BusRoute, Category, Crossing, DayResult, Detail, Edge, FareTable, GameState, MonthReport, Msg, Network, PopCells, RegionId, RegionState, ServiceSpec, ServiceStats, StockId } from './types';
 
 export const REGIONS: RegionId[] = ['peninsula', 'sabah', 'sarawak'];
 /** Average days in a month, used to spread monthly costs. */
@@ -32,7 +36,9 @@ export interface Forecast { timetable: Timetable; demand: DemandResult; onTime: 
 export interface Shape { km: number; tripMin: number; heldMin: number; sets: number; trains: number }
 export interface OpeningData { services: ServiceSpec[]; fares: FareTable[] }
 
-export function newRegion(r: RegionId): RegionState { return { cash: REGION_BUDGET[r].cash, loan: 0, upkeep: 'normal', rescues: 0, entries: [], days: [], reports: [], last: null, riders: {}, boardings: {}, crews: CREWS[r].crews, parts: CREWS[r].parts, partsOnOrder: [], autoCare: true, reserve: 0 }; }
+export const newMoney = () => ({ trouble: 0 as const, until: -1, funds: [], bid: null, lastBid: -999 });
+export const newRules = () => ({ hard: false, over: null, freeMoney: false });
+export function newRegion(r: RegionId): RegionState { return { cash: REGION_BUDGET[r].cash, loan: 0, upkeep: 'normal', rescues: 0, entries: [], days: [], reports: [], last: null, riders: {}, boardings: {}, crews: CREWS[r].crews, parts: CREWS[r].parts, partsOnOrder: [], autoCare: true, reserve: 0, ...newMoney() }; }
 /** Everything Milestone 2 added to a saved game. Also used to bring older saves up to date. */
 export function newExtras(seed: number, net: Network, cond: GameState['edgeCondition'], day: number) {
   // One culvert has a hidden fault: somebody upstream filled in a drain. It is always on a busy enough single-track line away from Johor.
@@ -42,15 +48,15 @@ export function newExtras(seed: number, net: Network, cond: GameState['edgeCondi
     planned: Object.fromEntries(Object.entries(cond).map(([id, c]) => [id, c.track.now])), rev: 0, faults: [], past: [], works: [], protect: {}, weak: weak ? { [weak]: true } : {}, slow: {}, buses: [], fit: {}, extra: {},
     projects: [], quests: { offers: [], active: [], past: [], flags: {}, lastOffer: day - 99 }, standing: [], relations: { federal: 50, state: { Johor: 50 } }, trust: {},
     act: { done: [], streak: 0, target: ACT1.target, won: null, reviewed: false },
-    player: { xp: 0, skills: [], sandbox: false, best: {}, lastChoice: day, punctual: 0 },
-    tools: { fuelFixed: -1, schoolAt: '', schoolUntil: -1, pool: '', watch: '', cheapLoan: [], crewsDue: 0, types: {}, council: false },
+    player: { xp: 0, skills: [], sandbox: false, best: {}, lastChoice: day, punctual: 0, ...newRules() },
+    tools: { fuelFixed: -1, schoolAt: '', schoolUntil: -1, pool: '', watch: '', cheapLoan: [], crewsDue: 0, types: {}, council: false, supplyUntil: -1, supplyPrice: 1 }, flow: {}, guards: {},
   } satisfies Partial<GameState>;
 }
 
 export function newGame(seed: number, net: Network, open: OpeningData): GameState {
   const g = new RailGraph(net), edgeCondition = firstEdgeConditions(seed, g);
   const st: GameState = {
-    version: 3, seed, day: 0, minute: CALENDAR.dayStart,
+    version: 4, seed, day: 0, minute: CALENDAR.dayStart,
     regions: { peninsula: newRegion('peninsula'), sabah: newRegion('sabah'), sarawak: newRegion('sarawak') },
     services: structuredClone(open.services), fares: structuredClone(open.fares), trains: [], depots: makeDepots(g),
     edgeCondition, stationCondition: Object.fromEntries(net.stations.filter((s) => s.playable && s.status === 'open').map((s) => [s.id, firstCondition(seed, s.id)])),
@@ -78,7 +84,16 @@ export class Game {
   private cutMemo: { key: string; d: Disruption } | null = null;
   readonly no = no;
   /** `net` is the original map. `graph` has the player's changes on it. */
-  constructor(readonly net: Network, readonly cells: PopCells, public state: GameState, readonly places: Place[] = []) { this.load(state); }
+  constructor(readonly net: Network, readonly cells: PopCells, public state: GameState, readonly places: Place[] = [], readonly detail: Detail = { crossings: [], around: {} }) { this.crossings = detail.crossings; this.load(state); }
+  readonly crossings: Crossing[];
+  private over: { f: Forecast[]; n: Map<string, number> } | null = null;
+  /** Trains a day over each section, both ways. */
+  trainsOver() { const f = [this.forecast('peninsula'), this.forecast('sabah')]; if (!this.over || this.over.f.some((x, i) => x !== f[i])) this.over = { f, n: trainsOver(this) }; return this.over.n; }
+  rootKm(edge: string) { return this.net.edges.find((e) => e.id === edge)?.km; }
+  /** The nearest end of a section that is a station. */
+  nearStation(e: Edge) { return this.graph.stationAtNode.get(e.a) ?? this.graph.stationAtNode.get(e.b); }
+  /** Has a station at either end that has been drained. */
+  drained(e: Edge) { return [e.a, e.b].some((n) => { const s = this.graph.stationAtNode.get(n); return !!s && !!this.state.fit[s]?.drainage; }); }
   load(state: GameState) { this.state = state; this.ownMemo.clear(); this.catchMemo.clear(); this.memo.clear(); this.today.clear(); this.cutMemo = null; this.graph = new RailGraph(applyChanges(this.net, state.changes)); for (const r of REGIONS) this.staff(r); }
   /** The map has changed: a halt or a passing loop has opened. */
   remap() { this.graph = new RailGraph(applyChanges(this.net, this.state.changes)); this.ownMemo.clear(); this.catchMemo.clear(); this.bump(); }
@@ -114,7 +129,7 @@ export class Game {
   nearPool(e: Edge) { const d = this.state.depots.find((x) => x.id === this.state.tools.pool); if (!d || !this.has('rapid')) return false; const s = this.graph.stations.get(d.station)!, c = e.coords[0]; return haversineKm(s.lon, s.lat, c[0], c[1]) < 120; }
   /** Section of today's map at a distance along a section of the original map. */
   edgeAt(root: string, km: number) { let best = root, from = 0; for (const c of this.state.changes) if (c.kind === 'addStation' && c.onEdge === root && c.atKm < km && c.atKm > from) { from = c.atKm; best = `${root}+${c.station.id}`; } return best; }
-  private tune(): Tune { return { turnround: this.has('turnround') ? 13 : TIMETABLE.turnroundMin, stop: this.has('boarding') ? 0.95 : 1, run: this.has('gentle') ? 1.01 : 1, extra: this.state.slow }; }
+  private tune(): Tune { return { turnround: this.has('turnround') ? 13 : TIMETABLE.turnroundMin, stop: this.has('boarding') ? 0.95 : 1, run: this.has('gentle') ? 1.01 : 1, extra: this.state.slow, quick: { at: new Set(Object.entries(this.state.fit).filter(([, f]) => f.raise).map(([id]) => id)), stop: PIECE_EFFECT.raiseStop } }; }
 
   // ---- forecast ----
 
@@ -133,7 +148,12 @@ export class Game {
       const x = this.savedAt(id, served); if (x) saved[id] = x;
       if (st.buses.some((b) => b.station === id && b.status === 'running')) { access[id] = this.accessOf(id, served, services, onTime, delay); people.set(id, people.get(id)! * access[id].gain ** 2); }
     }
-    const input = { services, fares: st.fares, timetable, onTime, saved };
+    const change: Record<string, number> = {};
+    for (const id of served) {
+      const x = drawOf(this, id, () => this.own(id, served)); if (x !== 1) people.set(id, people.get(id)! * x);
+      if (st.flow[id] || st.fit[id]) change[id] = flowOf(this, id).change;
+    }
+    const input = { services, fares: st.fares, timetable, onTime, saved, change };
     let demand = computeDemand(this.graph, people, input), again = false;
     // A full bus leaves people behind: the gain shrinks to what the buses can carry.
     for (const [id, a] of Object.entries(access)) for (const [b, share] of Object.entries(a.byRoute)) {
@@ -156,7 +176,7 @@ export class Game {
   }
   /** Riders a day the region would settle at after a trial change. The game itself is not touched. */
   trial(r: RegionId, change: (st: GameState) => void): Forecast {
-    const keep = this.state, st = { ...keep, services: structuredClone(keep.services), fares: structuredClone(keep.fares), buses: structuredClone(keep.buses), fit: structuredClone(keep.fit), extra: { ...keep.extra }, rev: keep.rev };
+    const keep = this.state, st = { ...keep, services: structuredClone(keep.services), fares: structuredClone(keep.fares), buses: structuredClone(keep.buses), fit: structuredClone(keep.fit), extra: { ...keep.extra }, flow: { ...keep.flow }, rev: keep.rev + 0.5 };
     this.state = st; try { change(st); return this.forecast(r); } finally { this.state = keep; }
   }
   own(id: string, served = this.served(this.graph.stations.get(id)!.region, this.forecast(this.graph.stations.get(id)!.region).timetable)): OwnCell[] {
@@ -170,7 +190,7 @@ export class Game {
     let a = 0, b = 0; for (const [lon, lat, p, km] of this.own(id, served)) if (km < 1) { if (dx * (lat - s.lat) - dy * (lon - s.lon) > 0) a += p; else b += p; }
     return a + b ? Math.min(a, b) / (a + b) : 0;
   }
-  private savedAt(id: string, served: string[]) { const f = this.state.fit[id]; return f ? (f.gate ? ACCESS.gateSaveMin * this.farSide(id, served) : 0) + (f.shelter ? ACCESS.shelterSaveMin / 2 : 0) : 0; }
+  private savedAt(id: string, served: string[]) { const f = this.state.fit[id]; return comfortMin(this, id) + (f ? (f.gate ? ACCESS.gateSaveMin * this.farSide(id, served) : 0) + (f.shelter ? ACCESS.shelterSaveMin / 2 : 0) : 0); }
   /** Trains a day each way at a station, and a mark of their timetable that buses can be timed to. */
   trainsAt(id: string): { trips: number; mark: string } { const s = this.state.services.filter((x) => x.status === 'running' && x.fare && x.stops.includes(id)); return { trips: s.reduce((a, x) => a + x.tripsPerDay, 0), mark: s.map((x) => `${x.id}:${x.tripsPerDay}:${x.firstDep}:${x.lastDep}:${x.peakExtra ?? 0}`).sort().join() }; }
   inStep(b: BusRoute) { return b.timedTo !== null && (b.timedTo === this.trainsAt(b.station).mark || (b.follow && this.has('follow'))); }
@@ -188,7 +208,7 @@ export class Game {
   /** One door-to-door trip on today's timetable. */
   trip(from: string, to: string) {
     const r = this.graph.stations.get(from)!.region, f = this.forecast(r), served = this.served(r, f.timetable), c = this.catchMemo.get(served.join())!, saved = Object.fromEntries(served.map((x) => [x, this.savedAt(x, served)]));
-    return planTrip(this.graph, c, { services: this.services(r), fares: this.state.fares, timetable: f.timetable, onTime: f.onTime, saved }, from, to);
+    return planTrip(this.graph, c, { services: this.services(r), fares: this.state.fares, timetable: f.timetable, onTime: f.onTime, saved, change: Object.fromEntries(served.filter((x) => this.state.flow[x] || this.state.fit[x]).map((x) => [x, flowOf(this, x).change])) }, from, to);
   }
 
   /** What is broken or shut today. */
@@ -237,13 +257,13 @@ export class Game {
       if (kind === 'edge') this.alert(st.regions[region].autoCare && !this.focus(id) ? 'info' : 'warning', region, { key: 'alert.poorTrack', args: { part: '@part.' + part, value } }, { kind: 'edge', id });
       else this.alert('info', region, { key: 'alert.poorTrain', args: { id: id.toUpperCase(), value } });
     }, (id) => this.graph.edges.get(id)!.region, (id) => (wear[id] ?? 0) + this.monsoon(this.graph.edges.get(id)!.region) * CONDITION.wetWear, MISREAD * (this.has('trackWalk') ? 0.5 : 1));
-    evening(this); projectsDay(this); questsDay(this); actDay(this);
+    crossingsDay(this, this.trainsOver()); evening(this); projectsDay(this); fundsDay(this); questsDay(this); actDay(this);
     if (st.tools.watch && this.has('bridgeWatch')) { const c = st.edgeCondition[st.tools.watch]?.bridges; if (c) { c.known = Math.round(c.now); c.seen = st.day; } }
     if (st.tools.crewsDue === st.day && st.day > 0) { st.regions.peninsula.crews++; this.alert('info', 'peninsula', { key: 'alert.crew' }, { kind: 'care', id: '' }); }
     if (isMonthEnd(st.day)) {
       const reps: Partial<Record<RegionId, MonthReport>> = {};
       for (const r of REGIONS) { this.closeMonth(r); reps[r] = st.regions[r].reports.at(-1)!; }
-      actMonth(this, reps.peninsula!); awardMonth(this, reps); this.punctualGrant(reps.peninsula!);
+      this.countFlow(); actMonth(this, reps.peninsula!); awardMonth(this, reps); this.punctualGrant(reps.peninsula!);
       if (this.has('haltHosts')) for (const s of this.graph.stations.values()) if (s.kind === 'halt' && st.stationCondition[s.id]) { const c = st.stationCondition[s.id]; c.known = Math.round(c.now); c.seen = st.day; }
     }
     st.day++; st.minute = CALENDAR.dayStart; this.today.clear();
@@ -252,6 +272,11 @@ export class Game {
     const fresh = st.alerts.slice(last ? st.alerts.indexOf(last) + 1 : 0);
     if (st.alerts.length > 200) st.alerts.splice(0, st.alerts.length - 200);
     return fresh;
+  }
+  /** Once a month: how many people use each station, and how many change there. Queues in the next month follow from it. */
+  private countFlow() {
+    const st = this.state; st.flow = {};
+    for (const r of REGIONS) { const f = this.forecast(r), on = st.regions[r].boardings; for (const [id, n] of Object.entries(on)) if (n > 0) st.flow[id] = { on: Math.round(n * 10) / 10, chg: Math.round(Math.max(FLOW.changers / 10, (f.demand.changes[id] ?? 0) / Math.max(1, f.demand.boardings[id] ?? 1)) * 1000) / 1000 }; }
   }
   private punctualGrant(rep: MonthReport) { const p = this.state.player; p.punctual = rep.onTime >= 0.85 ? p.punctual + 1 : 0; if (p.punctual >= 12 && this.has('grantCase')) { p.punctual = 0; this.post('peninsula', 'grant', 3_000_000); this.alert('info', 'peninsula', { key: 'alert.bonus' }, { kind: 'money', id: 'peninsula' }); } }
   /** True when the player asked to be stopped for this. */
@@ -308,6 +333,7 @@ export class Game {
     let stations = 0;
     for (const id of this.served(r, f.timetable)) { const s = this.graph.stations.get(id)!; stations += s.kind === 'halt' || s.pop3 < COSTS.smallStationPeople ? COSTS.haltPerMonth : COSTS.stationPerMonth; }
     for (const [id, x] of Object.entries(st.fit)) if (this.graph.stations.get(id)?.region === r) for (const u of ['gate', 'shelter', 'busBay'] as const) if (x[u]) stations += UPGRADES[u].upkeep;
+    for (const [id, x] of Object.entries(st.fit)) if (this.graph.stations.get(id)?.region === r) { for (const u of Object.keys(x) as (keyof typeof x)[]) if (u !== 'at' && u !== 'platformM' && isPiece(u)) stations += pieceCost(this, id, u).upkeep; if (x.shops) add('shops', id, rentPerDay(this, id, rs.boardings[id] ?? 0)); }
     cost('stations', r, stations / DAYS);
     cost('track', r, (this.trackCost(r) * MAINTENANCE[rs.upkeep].cost) / DAYS);
     for (const b of st.buses) if (b.region === r && b.status === 'running') {
@@ -334,14 +360,10 @@ export class Game {
     if (rs.riders[id]) { rs.riders[id] *= Math.pow(1 - DEMAND.adjustPerMonth, 1 / 30); if (rs.riders[id] < 0.05) delete rs.riders[id]; }
   }
   private watchMoney(r: RegionId) {
-    const rs = this.state.regions[r], limit = REGION_BUDGET[r].creditLimit, seen = this.state.alerts.some((a) => a.region === r && a.msg.key === 'alert.overdrawn' && monthIndex(a.day) === monthIndex(this.state.day));
-    if (rs.cash < 0 && rs.loan >= limit && rs.cash < -limit * RESCUE.overdraftShare) {
-      const give = limit * RESCUE.cashAfter - rs.cash;
-      rs.entries.push({ day: this.state.day, cat: 'rescue', ref: r, amount: give }); rs.cash += give; rs.rescues++;
-      this.alert('critical', r, { key: 'alert.rescue', args: { cut: Math.round(RESCUE.grantCut * 100) } }, { kind: 'money', id: r });
-    } else if (rs.cash < 0 && !seen) this.alert('critical', r, { key: rs.loan < limit ? 'alert.overdrawn' : 'alert.overdrawnNoCredit' }, { kind: 'money', id: r });
+    moneyDay(this, r); const rs = this.state.regions[r], limit = REGION_BUDGET[r].creditLimit, seen = this.state.alerts.some((a) => a.region === r && a.msg.key === 'alert.overdrawn' && monthIndex(a.day) === monthIndex(this.state.day));
+    if (rs.cash < 0 && !seen) this.alert('critical', r, { key: rs.loan < limit ? 'alert.overdrawn' : 'alert.overdrawnNoCredit' }, { kind: 'money', id: r });
   }
-  loanRate(r: RegionId) { return LOAN.annualRate - (this.state.tools.cheapLoan.includes(r) ? 0.003 : 0); }
+  loanRate(r: RegionId) { return LOAN.annualRate - (this.state.tools.cheapLoan.includes(r) ? 0.003 : 0) + (this.state.regions[r].trouble >= 2 ? TROUBLE.extraRate : 0); }
   /** Diesel price against the average: it swings over the years unless a contract fixes it. */
   dieselPrice() { const m = this.state.day / 365, ph = rand(this.state.seed, 'diesel', 0) * 6.28; return 1 + DIESEL.swing * (0.7 * Math.sin(m * 3.1 + ph) + 0.3 * Math.sin(m * 7.7 + 2 * ph)); }
   private fuel() { return 1 + DIESEL.share * ((this.state.tools.fuelFixed > this.state.day ? 1 : this.dieselPrice()) - 1); }
@@ -356,7 +378,7 @@ export class Game {
     const km = Object.values(by).reduce((x, b) => x + b.km, 0);
     rs.reports.push({ month: monthIndex(this.state.day), days: n, totals, byService: by, cashEnd: rs.cash, ridersPerDay: rs.days.reduce((x, d) => x + d.riders, 0) / Math.max(1, n), onTime: km ? Object.values(by).reduce((x, b) => x + b.onTime * b.km, 0) / km : 0 });
     if (rs.reports.length > 240) rs.reports.shift();
-    rs.entries = []; rs.days = [];
+    rs.entries = []; rs.days = []; moneyMonth(this, r, rs.reports.at(-1)!);
     this.alert('info', r, { key: 'alert.month', args: { month: monthIndex(this.state.day) } }, { kind: 'report', id: r });
   }
   alert(level: AlertLevel, region: RegionId, msg: Msg, target?: Alert['target']) { this.state.alerts.push({ day: this.state.day, level, region, msg, target }); }
@@ -425,7 +447,7 @@ export class Game {
     const v = this.validate(next, fare); if (!v.ok) return v;
     const changed = (['tripsPerDay', 'firstDep', 'lastDep', 'status', 'stock', 'cars', 'peakExtra', 'priority'] as const).some((k) => (next[k] || null) !== (s[k] || null)) || next.stops.join() !== s.stops.join();
     const src = { ...s.src }; if (next.tripsPerDay !== s.tripsPerDay) src.trips = 'invented'; if (next.stock !== s.stock) src.stock = 'invented'; if (next.status !== s.status) src.status = 'invented';
-    const old = this.fare(s);
+    const old = this.fare(s); if (fare && old && this.state.regions[s.region].trouble === 4 && (fare.base !== old.base || fare.perKm !== old.perKm)) return no('takeover');
     if (fare && old && (fare.base !== old.base || fare.perKm !== old.perKm || (fare.offPeak ?? 0) !== (old.offPeak ?? 0))) {
       // A fare table can be shared. Changing it for one service gives that service its own table.
       const shared = this.state.services.some((x) => x !== s && x.fare === s.fare);

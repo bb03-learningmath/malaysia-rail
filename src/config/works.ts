@@ -1,5 +1,5 @@
 /** Balance numbers for Milestone 2: failures, maintenance, buses, projects, levels. Same tags as balance.ts: [S] [E] [I]. */
-import type { FaultKind, MeasureId, RegionId, UpgradeId, WorkType } from '../sim/types';
+import type { FaultKind, MeasureId, RegionId, WorkType } from '../sim/types';
 
 export const FAULTS = {
   /** Failures a year for one km of track (or one train) in condition `at`. Every `scale` points worse multiplies the risk by e. */
@@ -18,6 +18,7 @@ export const FAULTS = {
     washout: { days: 7, cost: 450_000, blocks: true, slowMin: 0 },
     flood: { days: 3, cost: 80_000, blocks: true, slowMin: 0 },
     landslide: { days: 5, cost: 300_000, blocks: true, slowMin: 0 },
+    crossing: { days: 1, cost: 120_000, blocks: true, slowMin: 0 },
     trainFault: { days: 3, cost: 35_000, blocks: false, slowMin: 0 },
   } as Record<FaultKind, { days: number; cost: number; blocks: boolean; slowMin: number }>, // [E] days, [I] cost
   steady: { cost: 0.6, days: 2 },          // [I] the cheaper, slower repair
@@ -72,7 +73,7 @@ export const ACCESS = {
   shelterSaveMin: 1.6,                     // [E] waiting feels shorter
   bayWalkMin: 0.9, bayCoverMin: 1.5,       // [E] saved by bus riders only
 };
-export const UPGRADES: Record<UpgradeId, { cost: number; days: number; upkeep: number }> = { // [I]
+export const UPGRADES: Record<'gate' | 'shelter' | 'busBay' | 'platform', { cost: number; days: number; upkeep: number }> = { // [I]
   gate: { cost: 400_000, days: 75, upkeep: 900 }, shelter: { cost: 250_000, days: 40, upkeep: 1_100 },
   busBay: { cost: 600_000, days: 70, upkeep: 700 }, platform: { cost: 1_500_000, days: 120, upkeep: 800 },
 };
@@ -81,8 +82,10 @@ export const CARS = { min: 2, max: 12, step: 2, costPower: 0.8 };
 
 export const PROJECTS = {
   /** Days per stage. Stage lengths are shorter than in life; see APPROVALS.md. */
-  halt: { study: 45, talks: 40, submission: 60, display: 45, land: 50, permits: 25, build: 150, inspection: 14 }, // [I]
-  loop: { study: 45, submission: 60, land: 40, permits: 25, build: 240, inspection: 21 },                          // [I]
+  halt: { study: 45, talks: 40, submission: 60, display: 45, land: 50, permits: 25, tender: 20, build: 150, inspection: 14 }, // [I]
+  loop: { study: 45, submission: 60, land: 40, permits: 25, tender: 20, build: 240, inspection: 21 },                         // [I]
+  double: { study: 60, submission: 75, land: 60, permits: 25, tender: 25, build: 150, inspection: 21 },             // [I] building time also grows with length
+  crossing: { permits: 30, tender: 15, build: 330, inspection: 14 },                                                // [I]
   cost: { study: 150_000, halt: 6_500_000, loop: 18_000_000, inspection: 40_000 },                                  // [I]
   spread: 0.13, shown: 0.15,               // [I] real spread of final costs, and the range shown to the player
   redesignDays: 40, courtDays: 120,        // [I]

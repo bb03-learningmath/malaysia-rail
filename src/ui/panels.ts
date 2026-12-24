@@ -1,5 +1,6 @@
 /** Side panels added with Milestone 2: story, projects, buses, repairs and skills. Buttons carry data-do="action|argument|…", handled in actions.ts. */
 import { BUS, FAULTS, MEASURES, METHODS, PARTS, PROJECTS, WORKS } from '../config/works';
+import { BUILD, CROSSING, DOUBLE } from '../config/m3';
 import { ACT1_STEPS } from '../data/act1';
 import { SITES } from '../data/sites';
 import { dateName, say, t } from '../i18n';
@@ -8,7 +9,9 @@ import { busCostPerMonth, vehicles } from '../sim/buses';
 import { crewsFree, quote, staffed } from '../sim/care';
 import type { Game } from '../sim/game';
 import { levelOf, lineRiders, majors, onOffer, pointsLeft } from '../sim/progress';
-import { live, measureCost, objectionRisk, siteOn } from '../sim/projects';
+import { firmOf } from '../sim/building';
+import { edgeOf, guardOf, yearlyRisk } from '../sim/crossings';
+import { buildCost, estimateOf, live, measureCost, placeName, objectionRisk, siteOn } from '../sim/projects';
 import { questOf, test } from '../sim/quests';
 import { SKILLS } from '../data/skills';
 import type { Fault, MeasureId, Part, Project, WorkMethod, WorkType } from '../sim/types';
@@ -41,20 +44,22 @@ export function storyTab(v: View) {
 }
 
 // ---- projects ----
-export const projectName = (g: Game, p: Project) => { const n = p.kind === 'halt' ? SITES.find((s) => s.id === p.at)!.name : name(g, p.at); return p.kind === 'upgrade' ? t('pj.upgrade', { what: t(K('up.' + p.upgrade)), name: n }) : t(K('pj.' + p.kind), { name: n }); };
-const ANSWERS: Record<string, string[]> = { objections: ['redesign', 'press'], court: ['settle', 'fight'], money: ['retry', 'staged'] };
+export const projectName = (g: Game, p: Project) => { const n = p.kind === 'upgrade' || p.kind === 'loop' ? name(g, p.at) : placeName(g, p); return p.kind === 'upgrade' ? t('pj.upgrade', { what: t(K('up.' + p.upgrade)), name: n }) : t(K('pj.' + p.kind), { name: n }); };
+const ANSWERS: Record<string, string[]> = { objections: ['redesign', 'press'], court: ['settle', 'fight'], money: ['retry', 'staged'], ground: ['pile', 'drain'] };
 function projectCard(g: Game, p: Project) {
   const n = p.stages.indexOf(p.stage) + 1, open = ['study', 'talks', 'submission', 'display'].includes(p.stage) || p.ask === 'court', risk = objectionRisk(g, p), survey = g.has('noiseSurvey');
   const view = (s: number) => `${s > 8 ? '▲ ' + t('view.for') : s < -8 ? '▼ ' + t('view.against') : '◆ ' + t('view.unsure')}`;
   const offers = (Object.keys(MEASURES) as MeasureId[]).filter((m) => !p.measures.includes(m) && (m !== 'layout' || g.has('layout')) && (['townHall', 'layout', 'move'].includes(m) || p.groups.some((x) => x.known && x.concern === m)));
   return `<article class="card" data-project="${p.id}"><h4>${esc(projectName(g, p))}</h4><p>${t('pj.step', { n, all: p.stages.length, stage: t(K('stage.' + p.stage)) })}${p.ask ? '' : ` <small>${t('days.left', { n: Math.ceil(p.left) })}</small>`}</p>${bar(n - 1 + (p.days ? 1 - p.left / p.days : 0), p.stages.length, t('pj.step', { n, all: p.stages.length, stage: t(K('stage.' + p.stage)) }))}
     <p>${p.blocked ? `<b class="neg">${say(p.blocked)}</b>` : p.stage === 'land' && p.groups.some((x) => x.id === 'reserve' && x.support < -10) ? t('block.reserve') : t('block.none')}</p>
-    ${p.ask ? `<div class="row col">${ANSWERS[p.ask]?.filter((a) => a !== 'staged' || g.has('staged')).map((a) => btn(`answer|${p.id}|${a}`, t(K('ans.' + a)))).join('')}</div>` : ''}
+    ${p.stage === 'build' && p.step ? `<p>${t('pj.at', { step: t(K('step.' + p.step)) })}${p.firm ? `. ${t('pj.builder', { name: firmOf(p.firm)!.name })}` : ''}</p>` : ''}${p.ask === 'tender' ? p.bids!.map((b, i) => { const f = firmOf(b.firm)!; return btn(`answer|${p.id}|bid:${i}`, `<b>${f.name}: ${t('pj.bid', { price: rm(b.price), days: b.days })}</b><small>${t('pj.firm', { n: pct(f.reliable), q: f.quality })}${f.local ? '. ' + t('pj.local') : ''}</small>`, { cls: 'choice' }); }).join('') + tag('invented') : ''}
+    ${p.ask && p.ask !== 'tender' ? `<div class="row col">${ANSWERS[p.ask]?.filter((a) => a !== 'staged' || g.has('staged')).map((a) => btn(`answer|${p.id}|${a}`, t(K('ans.' + a)))).join('')}</div>` : ''}
     ${p.groups.length ? `<table><thead><tr><th>${t('pj.groups')}</th><th>${t('pj.support')}</th><th>${t('pj.worry')}</th></tr></thead>${p.groups.map((x) => `<tr><td>${t(K('group.' + x.id))}</td><td class="keep">${view(x.support)}</td><td>${x.known ? t(K('worry.' + x.concern)) : `<small>${t('pj.unknown')}</small>`}</td></tr>`).join('')}</table>
     ${['build', 'inspection', 'land', 'permits'].includes(p.stage) ? '' : `<p>${t('pj.risk', { n: pct(Math.round(risk * 10) / 10) })} ${tag('estimated')}</p>`}` : ''}
     ${open && p.kind === 'halt' && offers.length ? `<details ${p.stage === 'talks' ? 'open' : ''}><summary>${t('pj.offer')}</summary>${offers.map((m) => btn(`offer|${p.id}|${m}`, `<b>${t(K('measure.' + m))}</b><small>${rm(MEASURES[m].cost)}${MEASURES[m].days ? ', ' + t('days.n', { n: MEASURES[m].days }) : ''}${survey && MEASURES[m].own ? ', ' + t('pj.extra', { n: MEASURES[m].own }) : ''}</small>`, { cls: 'choice' })).join('')}</details>` : ''}
     ${p.stages.includes('talks') && ['study', 'talks'].includes(p.stage) && !p.skippedTalks ? `<div class="row">${btn(`skipTalks|${p.id}`, t('pj.skip'))}</div><p><small>${t('pj.skipNote', { n: PROJECTS.halt.talks })}</small></p>` : ''}
-    ${p.kind === 'halt' ? `<div class="row">${btn(`site|${p.at}`, t('pj.show'))}</div>` : ''}<p><small>${t('pj.spent', { n: rm(p.paid) })}. ${p.kind !== 'upgrade' && !['build', 'inspection'].includes(p.stage) ? (['permits'].includes(p.stage) || p.ask === 'money' ? t('pj.toBuild', { n: rm(p.final + measureCost(p)), m: rm(measureCost(p)) }) : t('pj.toBuild', { n: `${costRange(g, p.estimate + measureCost(p)).lo} – ${costRange(g, p.estimate + measureCost(p)).hi}`, m: rm(measureCost(p)) })) + '. ' : ''}${p.kind === 'halt' ? t('pj.eia') : ''}</small></p>
+    ${p.stages.includes('tender') && !['build', 'inspection', 'done'].includes(p.stage) ? `<details ${p.stage === 'tender' ? 'open' : ''}><summary>${t('pj.how')}</summary>${p.kind === 'halt' || p.kind === 'loop' ? '' : (['night', 'close'] as const).map((m) => btn(`method|${p.id}|${m}`, t(K('pj.' + m)), { pressed: p.method === m, cls: 'choice' })).join('')}${p.surveyed ? `<p>${t('pj.soil', { soil: t(K('soil.' + p.soil)) })} ${tag('invented')}</p>` : `<p>${t('pj.soilUnknown')}</p>${p.stage === 'tender' ? '' : btn(`survey|${p.id}`, t('pj.survey', { n: rm(BUILD.survey.cost), d: BUILD.survey.days }))}`}</details>` : ''}
+    ${p.kind === 'halt' ? `<div class="row">${btn(`site|${p.at}`, t('pj.show'))}</div>` : ''}<p><small>${t('pj.spent', { n: rm(p.paid) })}. ${p.kind !== 'upgrade' && !['build', 'inspection'].includes(p.stage) ? (p.firm ? t('pj.toBuild', { n: rm(buildCost(p)), m: rm(measureCost(p)) }) : t('pj.toBuild', { n: `${costRange(g, p.estimate + measureCost(p)).lo} – ${costRange(g, p.estimate + measureCost(p)).hi}`, m: rm(measureCost(p)) })) + '. ' : ''}${p.kind === 'halt' ? t('pj.eia') : ''}</small></p>
     <details><summary>${t('pj.history')}</summary><ul class="plain">${p.log.map((l) => `<li><small>${dateName(l.day)}</small> ${say(l.msg)}</li>`).join('')}</ul></details></article>`;
 }
 export function projectsTab(v: View) {
@@ -62,7 +67,7 @@ export function projectsTab(v: View) {
   const sites = v.region === 'peninsula' ? SITES.filter((s) => !g.graph.stations.has(s.id) && !live(g).some((p) => p.at === s.id)) : [], joint = g.has('joint'), cost = PROJECTS.cost.study;
   return `<h2>${t('pj.title')}</h2><p>${t('pj.intro')}</p>${mine.length ? mine.map((p) => projectCard(g, p)).join('') : `<p>${t('pj.none')}</p>`}
     <h3>${t('pj.sites')}</h3>${v.region !== 'peninsula' ? `<p>${t('pj.where')}</p>` : `<p>${t('pj.estimate', { ...costRange(g, PROJECTS.cost.halt), study: rm(cost) })} ${tag('invented')}</p>`}
-    ${sites.map((s) => { const at = siteOn(g, s.id)!; return `<article class="card"><h4>${esc(s.name)}</h4><p>${t('pj.people', { n: int(at.pop.pop1) })}. ${t(s.src === 'sourced' ? 'pj.branch' : 'pj.main')}<br><small>${t('pj.plan')}</small> ${tag(s.src)}</p><div class="row">${btn(`propose|halt|${s.id}`, t('pj.propose', { cost: rm(cost) }), { main: !v.picked.size })}${btn(`site|${s.id}`, t('pj.show'))}${joint ? btn(`pick|${s.id}`, t('pj.pick'), { pressed: v.picked.has(s.id) }) : ''}</div></article>`; }).join('')}
+    ${sites.map((s) => { const at = siteOn(g, s.id)!; return `<article class="card"><h4>${esc(s.name)}</h4><p>${t('pj.people', { n: int(at.pop.pop1) })}. ${t(s.branch ? 'pj.branch' : 'pj.main')}<br><small>${t('pj.plan')}</small> ${tag(s.src)}</p><div class="row">${btn(`propose|halt|${s.id}`, t('pj.propose', { cost: rm(cost) }), { main: !v.picked.size })}${btn(`site|${s.id}`, t('pj.show'))}${joint ? btn(`pick|${s.id}`, t('pj.pick'), { pressed: v.picked.has(s.id) }) : ''}</div></article>`; }).join('')}
     ${joint && v.picked.size > 1 ? `<div class="row">${btn(`propose|halt|${[...v.picked].join(',')}`, `${t('pj.joint')}: ${rm(cost * 0.7 * v.picked.size)}`, { main: true })}</div>` : ''}
     ${done.length ? `<h3>${t('pj.done')}</h3><ul class="plain">${done.map((p) => `<li>${esc(projectName(g, p))} <small>${dateName(p.log.at(-1)!.day)}, ${rm(p.paid)}</small></li>`).join('')}</ul>` : ''}`;
 }
@@ -124,4 +129,11 @@ export function skillsTab(v: View) {
     ${fuel || g.has('reserve') ? `<h3>${t('branch.finance')}</h3>${fuel}${g.has('reserve') ? `<div class="row">${btn('tool|reserveIn', t('tool.reserveIn'))}${st.regions.peninsula.reserve ? btn('tool|reserveOut', t('tool.reserveOut', { n: rm(st.regions.peninsula.reserve) })) : ''}</div>` : ''}` : ''}
     <h3>${t('s.major')}</h3><table>${majors.map((s) => line(s, g.has(s.id) ? '✓' : '')).join('')}</table>
     ${p.sandbox ? '' : `<h3>${t('s.own')}</h3>${own.length ? `<table>${own.map((s) => line(s, '✓')).join('')}</table>` : `<p>${t('s.none')}</p>`}`}<p>${t('fallback.money', { f: Math.round(st.relations.federal), j: Math.round(st.relations.state.Johor ?? 50) })}</p><p>${t('s.invented')} ${tag('invented')}</p>`;
+}
+
+/** A second track, and the level crossings of a section, in its details. */
+export function trackForm(v: View, edge: string) {
+  const g = v.game, e = g.graph.edges.get(edge)!, n = g.trainsOver().get(edge) ?? 0, list = g.crossings.filter((x) => edgeOf(g, x) === edge), going = live(g).find((p) => p.kind === 'double' && p.at === edge);
+  const second = e.tracks === 1 && e.use !== 'none' ? `<h3>${t('line.double2')}</h3>${going ? `<p>${esc(projectName(g, going))}: ${t(K('stage.' + going.stage))}</p>` : `<p>${t('line.trains', { n })}. ${t('line.doubleWhy')}</p>${btn(`propose|double|${edge}`, t('line.doubleGo', costRange(g, estimateOf(g, 'double', edge))))} ${v.game.state.player.sandbox || levelOf(g.state.player.xp).level >= DOUBLE.minLevel ? '' : `<small>${t('why.level', { n: DOUBLE.minLevel })}</small>`}`}` : '';
+  return `${second}${list.length ? `<h3>${t('xg.title')}</h3><table>${list.map((x) => { const how = guardOf(g, x), y = yearlyRisk(g, x, n), busy = live(g).some((p) => p.kind === 'crossing' && p.at === x.id); return `<tr><td><b>${esc(x.n || t('xg.road'))}</b><br><small>${t(K('xg.' + how))}. ${how === 'bridge' ? '' : !n ? t('xg.none') : t('xg.risk', { n: 1 / y > 500 ? t('xg.long') : int(1 / y) })}</small></td><td class="n">${busy ? t('sp.building') : `${how === 'signs' ? btn(`crossing|${x.id}|barriers`, t('xg.goBarriers', { n: rm(CROSSING.cost.barriers) })) : ''} ${how === 'bridge' ? '' : btn(`crossing|${x.id}|bridge`, t('xg.goBridge', { n: rm(CROSSING.cost.bridge) }))}`}</td></tr>`; }).join('')}</table><p><small>${t('xg.note')} ${tag('estimated')}</small></p>` : ''}`;
 }

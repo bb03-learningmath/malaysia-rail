@@ -45,7 +45,7 @@ export function awardMonth(g: Game, reports: Partial<Record<RegionId, MonthRepor
 // ---- Act 1 ----
 
 /** The three planned halts are on the Pasir Gudang line itself. The invented sites are on the main line, where other trains already run. */
-const LINE = new Set(SITES.filter((s) => s.src === 'sourced').map((s) => s.id));
+const LINE = new Set(SITES.filter((s) => s.branch).map((s) => s.id));
 export function lineStations(g: Game): Set<string> { const out = new Set(LINE); for (const s of g.net.stations) if (['Pasir Gudang', 'Tanjung Pelepas'].includes(s.name) && s.playable) out.add(s.id); return out; }
 /** Services that count for Act 1: any passenger train calling at Pasir Gudang, a new halt or Tanjung Pelepas. */
 export function lineServices(g: Game): ServiceSpec[] { const l = lineStations(g); return g.state.services.filter((s) => s.region === 'peninsula' && s.fare && s.stops.some((x) => l.has(x))); }
