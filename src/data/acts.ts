@@ -2,6 +2,9 @@
 export const ACT2_STEPS = [
   { id: 'case2', xp: 1000 }, { id: 'sea', xp: 2500 }, { id: 'west', xp: 4000 }, { id: 'pontian', xp: 4000 }, { id: 'kempas', xp: 2500 }, { id: 'city', xp: 4000 }, { id: 'target2', xp: 12000 },
 ];
+export const ACT4_STEPS = [
+  { id: 'renewLower', xp: 9000 }, { id: 'gorge', xp: 12000 }, { id: 'north', xp: 12000 }, { id: 'deal', xp: 9000 }, { id: 'claims', xp: 12000 }, { id: 'goods', xp: 14000 }, { id: 'target4', xp: 40000 },
+];
 export const ACT3_STEPS = [
   { id: 'dickson', xp: 5000 }, { id: 'melaka', xp: 7000 }, { id: 'sitiawan', xp: 7000 }, { id: 'fair', xp: 4000 }, { id: 'town', xp: 3000 }, { id: 'target3', xp: 20000 },
 ];

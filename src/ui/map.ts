@@ -65,6 +65,7 @@ function style(net: Network): StyleSpecification {
       { id: 'city', type: 'line', source: 'extra', minzoom: 8.5, filter: ['all', ['==', ['get', 'k'], 'bus'], ['!=', ['get', 'mode'], 'bus']], paint: { 'line-color': C.bus, 'line-width': w(2, 4, 9) } },
       { id: 'plan', type: 'line', source: 'extra', filter: ['==', ['get', 'k'], 'plan'], paint: { 'line-color': C.proposed, 'line-width': ['case', ['get', 'on'], 4, 2], 'line-opacity': ['case', ['get', 'on'], 0.95, 0.55], 'line-dasharray': [2, 1.4] } },
       { id: 'bus-stop', type: 'circle', source: 'extra', minzoom: 10.5, filter: ['==', ['get', 'k'], 'stop'], paint: { 'circle-radius': 3.6, 'circle-color': '#fff', 'circle-stroke-color': C.bus, 'circle-stroke-width': 2 } },
+      { id: 'ring', type: 'circle', source: 'extra', filter: ['==', ['get', 'k'], 'ring'], paint: { 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 9, 1, 12, 5, 15, 40], 'circle-color': ['match', ['get', 'r'], 0, '#0b5d52', 1, '#4e9e86', 2, '#a9cbb4', '#c9c6bb'], 'circle-opacity': ['interpolate', ['linear'], ['get', 'p'], 0, 0.35, 400, 0.8], 'circle-stroke-width': ['match', ['get', 'r'], 0, 1.2, 0], 'circle-stroke-color': '#063a33' } },
       { id: 'site', type: 'circle', source: 'extra', minzoom: 8, filter: ['==', ['get', 'k'], 'site'], paint: { 'circle-radius': 6, 'circle-color': '#fff', 'circle-stroke-color': C.proposed, 'circle-stroke-width': 2.4 } },
       { id: 'town', type: 'fill-extrusion', source: 'town', minzoom: 13, paint: { 'fill-extrusion-color': '#cbc6b9', 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0.85 } },
       { id: 'xing', type: 'symbol', source: 'xing', minzoom: 10, layout: { 'text-field': '×', 'text-font': BOLD, 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 14, 14, 26], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: text(C.shut) },
@@ -125,12 +126,13 @@ export class GameMap {
     (this.map.getSource('rail') as maplibregl.GeoJSONSource).setData(edges); (this.map.getSource('stations') as maplibregl.GeoJSONSource).setData(st); this.trains.setStations(net);
   }
   /** Bus routes, shut sections and halts being planned. */
-  extras(o: { buses: { mode: string; path: [number, number][]; stops: [number, number][] }[]; plan: { path: [number, number][]; on: boolean; stops: { n: string; at: [number, number] }[] }[]; shut: string[]; sites: { n: string; at: [number, number] }[] }) {
+  extras(o: { buses: { mode: string; path: [number, number][]; stops: [number, number][] }[]; plan: { path: [number, number][]; on: boolean; stops: { n: string; at: [number, number] }[] }[]; shut: string[]; sites: { n: string; at: [number, number] }[]; rings: { at: [number, number]; people: number; ring: number }[] }) {
     const f = (k: string, geometry: any, p = {}) => ({ type: 'Feature' as const, properties: { k, ...p }, geometry });
     (this.map.getSource('extra') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: [
       ...o.shut.map((id) => f('shut', { type: 'LineString', coordinates: this.net.edges[this.edgeIdx.get(id)!].coords })),
       ...o.buses.flatMap((c) => [f('bus', { type: 'LineString', coordinates: c.path }, { mode: c.mode }), ...c.stops.map((p) => f('stop', { type: 'Point', coordinates: p }))]),
       ...o.plan.flatMap((c) => [...(c.path.length > 1 ? [f('plan', { type: 'LineString', coordinates: c.path }, { on: c.on })] : []), ...c.stops.map((s) => f('site', { type: 'Point', coordinates: s.at }, { n: s.n }))]),
+      ...o.rings.map((r) => f('ring', { type: 'Point', coordinates: r.at }, { r: r.ring, p: r.people })),
       ...o.sites.map((s) => f('site', { type: 'Point', coordinates: s.at }, { n: s.n }))] });
   }
   /** Flat map without hills or buildings, for slower machines. */

@@ -1,9 +1,10 @@
 import { m2en } from './m2';
 import { m3en } from './m3';
 import { m4en } from './m4';
+import { m4ben } from './m4b';
 /** English text. Every key here must also be in ms.ts; a test checks this. {name} marks a value filled in by the game. */
 export const en = {
-  ...m2en, ...m3en, ...m4en,
+  ...m2en, ...m3en, ...m4en, ...m4ben,
   'app.title': 'Restoring Malayan Rail', 'app.loading': 'Loading the network…', 'app.failed': 'The game could not start. {why}', 'app.skip': 'Skip to services',
   'app.map': 'Map of the railway. Use Find or the panels to reach lines and stations by keyboard.', 'app.panel': 'Region management', 'app.details': 'Details of the selected item',
   'region.peninsula': 'Peninsula', 'region.sabah': 'Sabah', 'region.sarawak': 'Sarawak', 'region.group': 'Region',
@@ -17,7 +18,7 @@ export const en = {
 
   'svc.title': '{region} services', 'svc.intro': 'Choose a service to change its trains, times or fares.', 'svc.each': '{n} each way a day, {stock}', 'svc.eachShort': '{n} each way a day', 'svc.perDay': 'riders a day', 'svc.freight': 'freight', 'svc.paused': 'paused', 'svc.new': 'Start a new service',
   'svc.under1': 'under 1',
-  'sarawak.title': 'No trains run in Sarawak', 'sarawak.p1': 'Sarawak has no working railway. The old line south from Kuching, about 16 km long, closed in the last century, with sources giving 1931 or 1947.', 'sarawak.p2': 'Kuching is building an urban transit system, but its vehicles run on rubber tyres, so it is not shown as rail.', 'sarawak.p3': 'New lines here come in a later part of the game. Until then this region only collects its small planning grant.',
+  'sarawak.title': 'No trains run in Sarawak', 'sarawak.p1': 'Sarawak has no working railway. The old line south from Kuching, about 16 km long, closed in the last century, with sources giving 1931 or 1947.', 'sarawak.p2': 'Kuching is building an urban transit system, but its vehicles run on rubber tyres, so it is not shown as rail.', 'sarawak.p3': 'New lines can be planned on the Lines tab once Act 4 is under way. Until then this region only collects its small planning grant.',
   'cat.klang': 'Klang Valley', 'cat.north': 'North', 'cat.south': 'South', 'cat.eastcoast': 'East Coast', 'cat.night': 'Night train', 'cat.express': 'Express', 'cat.freight': 'Freight', 'cat.sabah': 'Sabah', 'cat.own': 'New',
   'svc.name': '{cat}: {from} – {to}',
   'stock.commuterEmu': 'commuter electric train', 'stock.expressEmu': 'express electric train', 'stock.dieselLoco': 'diesel locomotive and coaches', 'stock.shuttleDmu': 'diesel shuttle train', 'stock.ruralRailcar': 'light railcar', 'stock.freightLoco': 'freight locomotive and wagons',

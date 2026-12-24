@@ -11,10 +11,14 @@ import { firstService, reserveLine, setHub, studyLine } from '../sim/lines';
 import { askSupport } from '../sim/support';
 import { answer, offer, propose, setMethod, skipTalks, survey } from '../sim/projects';
 import { accept, cancelStanding, choose, decline } from '../sim/quests';
-import type { LineId, MeasureId, RegionId, UpgradeId } from '../sim/types';
+import { brief } from '../sim/gov';
+import { careFor, claim, signDeal } from '../sim/borneo';
+import { signFreight } from '../sim/freight';
+import { patternOf, setLast, setLive, setTicket } from '../sim/last';
+import type { CareId, Deal, LineId, MeasureId, RegionId, UpgradeId } from '../sim/types';
 
 const OK: Result = { ok: true };
-export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d = '']: string[]): Result {
+export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d = '', e = '']: string[], terms?: Deal): Result {
   const st = g.state;
   switch (what) {
     case 'accept': return accept(g, a);
@@ -25,9 +29,18 @@ export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d 
     case 'upgrade': return propose(g, 'upgrade', [a], b as UpgradeId, { slot: c === '' ? undefined : +c, method: d === 'close' ? 'close' : 'night' });
     case 'study': return studyLine(g, a as LineId);
     case 'reserve': return reserveLine(g, a as LineId, b as 'new');
-    case 'line': return propose(g, 'line', [a], undefined, { route: b as 'new', wired: c === '1', tracks: d === '2' ? 2 : 1 });
+    case 'line': return propose(g, 'line', [a], undefined, { route: b as 'new', wired: c === '1', tracks: d === '2' ? 2 : 1, ...(e === '1435' ? { gauge: 1435 as const } : {}) });
+    case 'before': return careFor(g, a, b as CareId);
+    case 'claim': return claim(g, a, b, c as 'fair');
+    case 'signDeal': return terms ? signDeal(g, a, terms) : g.no('gone');
+    case 'brief': return brief(g, a);
+    case 'goods': return signFreight(g, a, +b);
+    case 'last': return setLast(g, a, b as 'vans', +c);
+    case 'ticket': return setTicket(g, +a as 0);
+    case 'live': return setLive(g, a === '1');
+    case 'pattern': return g.editService(a, patternOf(+b as 60));
     case 'coach': return propose(g, 'coach', [a], undefined, { lanes: b === '1' });
-    case 'lineRun': { const s = firstService(g, a as LineId, b as 'rail'); return g.addService({ region: 'peninsula', stock: s.stock, stops: s.stops, tripsPerDay: s.tripsPerDay, base: 1.5, perKm: 0.11 }); }
+    case 'lineRun': { const s = firstService(g, a as LineId, b as 'rail'); return g.addService({ region: s.region, stock: s.stock, stops: s.stops, tripsPerDay: s.tripsPerDay, base: 1.5, perKm: 0.11 }); }
     case 'hub': return setHub(g, a, b === '1');
     case 'develop': return develop(g, a, b as 'compact');
     case 'support': return askSupport(g, a);

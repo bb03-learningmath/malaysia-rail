@@ -1,13 +1,15 @@
 /** Panels added with Milestone 4a: new lines, city routes, drivers and managers, land around stations, support, power, and Acts 2 and 3. */
 import { ACT2, ACT3, CITY, COACH, DELEGATE, DEV, DEVELOP, DEVELOPERS, DRIVERS, HUB, LINE_COST, LINES, OPERATORS, POWER, QUAD, SUPPORT, URBAN } from '../config/m4';
-import { ACT2_STEPS, ACT3_STEPS } from '../data/acts';
+import { ACT4 } from '../config/m4b';
+import { ACT2_STEPS, ACT3_STEPS, ACT4_STEPS } from '../data/acts';
+import { tonnesPart } from './borneo';
 import { dateName, t } from '../i18n';
 import type { TextKey } from '../i18n/en';
 import { actNow, actRiders } from '../sim/acts';
 import { cityCost, cityLoad, cityShare, council, driversNeeded, localRiders, modeOf, reached, running, suggested } from '../sim/city';
 import { DEV_PLANS, homesYear, landValue, outYear } from '../sim/develop';
 import type { Game } from '../sim/game';
-import { builtAs, coachCost, govShare, LINE_IDS, lineCost, lineData, lineName, lineOpen, railRoutes, reserveCost } from '../sim/lines';
+import { builtAs, coachCost, govShare, LINE_IDS, lineCost, lineData, lineName, lineOpen, railRoutes, regionOfLine, reserveCost, waitsFor } from '../sim/lines';
 import { feederOf, loads } from '../sim/power';
 import { estimateOf, live } from '../sim/projects';
 import { fuelPrice, spotOf } from '../sim/roads';
@@ -25,45 +27,46 @@ const SKILL_LEVEL: Record<string, number> = { clockface: 55, transit: 60, depotM
 const spread = (n: number) => { const lo = n * 0.7, hi = n * 1.35, k = (x: number) => (x >= 300 ? Math.round(x / 50) * 50 : x >= 40 ? Math.round(x / 10) * 10 : Math.round(x)); return { lo: int(k(lo)), hi: int(k(hi)) }; };
 
 /** What the player is planning on the Lines tab, and on the streets around a station. */
-export interface LinePlan { route: RouteId; wired: boolean; tracks: 1 | 2 }
+export interface LinePlan { route: RouteId; wired: boolean; tracks: 1 | 2; gauge?: 1000 | 1435 }
 export interface CityPlan { station: string; streets: Streets; places: { at: [number, number]; people: number; km: number }[]; stops: [number, number][]; ring: boolean; mode: UrbanMode; trips: number; traced: Traced | null }
 
 // ---- new lines ----
 const stateOf = (g: Game, id: LineId) => {
-  const x = g.state.lines[id], p = live(g).find((q) => q.at === id && (q.kind === 'line' || q.kind === 'coach')), built = builtAs(g, id);
-  return p ? t('nl.building', { stage: t(K('stage.' + p.stage)) }) : built.length ? t(built.some((c) => c.how === 'rail') ? 'nl.openRail' : 'nl.openCoach') : x?.due !== undefined ? t('nl.studying', { n: Math.max(1, x.due - g.state.day) }) : x?.study ? t('nl.studied') : lineOpen(g, id) ? t('nl.fresh') : t('nl.locked', { n: LINES.act[id], level: LINES.level[LINES.act[id]] });
+  const x = g.state.lines[id], p = live(g).find((q) => q.at === id && (q.kind === 'line' || q.kind === 'coach')), built = builtAs(g, id), wait = waitsFor(g, id); if (wait) return t('nl.waits', { name: lineName(g, wait) });
+  return p ? t('nl.building', { stage: t(K('stage.' + p.stage)) }) : built.length ? t(built.some((c) => c.how === 'rail') ? 'nl.openRail' : 'nl.openCoach') : x?.due !== undefined ? t('nl.studying', { n: Math.max(1, x.due - g.state.day) }) : x?.study ? t('nl.studied') : lineOpen(g, id) ? t('nl.fresh') : t('nl.locked', { n: LINES.act[id], level: regionOfLine(g, id) === 'sarawak' ? LINES.sarawakLevel : LINES.level[LINES.act[id]] });
 };
 function caseTable(list: CaseOption[]) {
   const m = (n: number) => `${n < 0 ? '−' : '+'}RM${fixed(Math.abs(n) / 1e6, Math.abs(n) < 1e7 ? 1 : 0)}${t('u.m')}`;
   return `<table class="case"><thead><tr><th class="n">${t('nl.cost')}</th><th class="n">${t('nl.time')}</th><th class="n">${t('nl.riders')}</th><th class="n">${t('nl.year')}</th></tr></thead>
-    ${list.map((o) => { const s = spread(o.riders); return `<tbody><tr><th colspan="4" scope="rowgroup">${t(K('case.' + o.id))}${o.cost ? ` <small>${t('nl.yours', { n: rm(o.agency) })}</small>` : ''}</th></tr><tr><td class="n">${o.cost ? rm(o.cost) : '–'}</td><td class="n">${o.minutes ? t('u.min', { m: o.minutes }) : '–'}</td><td class="n">${o.riders ? `${s.lo}–${s.hi}` : '0'}</td><td class="n ${o.perYear < 0 ? 'neg' : ''}">${o.perYear ? m(o.perYear) : '–'}</td></tr></tbody>`; }).join('')}</table>
+    ${list.map((o) => { const s = spread(o.riders); return `<tbody><tr><th colspan="4" scope="rowgroup">${t(K('case.' + o.id))}${o.cost ? ` <small>${t('nl.yours', { n: rm(o.agency) })}</small>` : ''}</th></tr><tr><td class="n">${o.cost ? rm(o.cost) : '–'}</td><td class="n">${o.minutes ? t('u.min', { m: o.minutes }) : '–'}</td><td class="n">${o.riders ? `${s.lo}–${s.hi}` : '0'}</td><td class="n ${o.perYear < 0 ? 'neg' : ''}">${o.perYear ? m(o.perYear) : '–'}</td></tr>${o.goods ? `<tr><td colspan="4"><small>${t('nl.goods')}: ${t('nl.tonnes', { n: int(o.goods) })}</small></td></tr>` : ''}</tbody>`; }).join('')}</table>
     <p><small>${t('nl.caseNote', { rail: LINES.study.trips.rail, coach: LINES.study.trips.coach, lanes: LINES.study.trips.lanes })}</small> ${tag('estimated')}</p>`;
 }
 function lineCard(v: View, id: LineId) {
-  const g = v.game, l = lineData(g, id), x = g.state.lines[id], open = lineOpen(g, id), built = builtAs(g, id), rail = built.some((c) => c.how === 'rail'), busy = live(g).some((p) => p.at === id), routes = l.coach ? [] : railRoutes(g, id), plan = v.linePlan, route = routes.includes(plan.route) ? plan.route : routes[routes.length - 1], r = route && l.routes[route], ends = l.stops[l.stops.length - 1];
-  const run = built.length && !g.state.services.some((s) => s.stops.includes(ends.id)), form = r && !rail && !busy, cost = r ? lineCost(g, id, route, plan) : 0, found = x?.study?.find((o) => o.id === route), share = govShare(g, found?.riders ?? 0, l.stops[0].state);
+  const g = v.game, l = lineData(g, id), x = g.state.lines[id], open = lineOpen(g, id) && !waitsFor(g, id), far = !!l.region, built = builtAs(g, id), rail = built.some((c) => c.how === 'rail'), busy = live(g).some((p) => p.at === id), routes = l.coach ? [] : railRoutes(g, id), plan = { ...v.linePlan, gauge: l.region === 'sarawak' ? v.linePlan.gauge ?? 1000 : 1000 as const }, route = routes.includes(plan.route) ? plan.route : routes[routes.length - 1], r = route && l.routes[route], ends = l.stops[l.stops.length - 1];
+  const run = built.length && !g.state.services.some((s) => s.stops.includes(ends.id)), form = r && !rail && !busy, cost = r ? lineCost(g, id, route, plan) : 0, found = x?.study?.find((o) => o.id === route), share = govShare(g, found?.riders ?? 0, l.stops[0].state, id, found?.goods);
   return `<details class="card" data-line="${id}" ${v.openLine === id ? 'open' : ''}><summary><b>${esc(lineName(g, id))}</b><br><small>${stateOf(g, id)}</small></summary><p>${t(K('nl.why.' + id))}</p>
     <table>${l.stops.map((s) => row(esc(s.name), int(s.pop[2]))).join('')}</table><p><small>${t('nl.pop')} ${t('nl.invented')}</small> ${tag('invented')}</p><div class="row">${btn(`plan|${id}`, t('nl.show'), { pressed: v.planOnMap === id })}</div>
     ${x?.study ? caseTable(x.study) : ''}${x?.due !== undefined || !open || rail || busy ? '' : btn(`study|${id}`, t(x?.study ? 'nl.again' : 'nl.study', { n: rm(LINES.study.cost), d: LINES.study.days }), { main: !x?.study })}
     ${run ? btn(`lineRun|${id}|${built[built.length - 1].how}`, t('nl.run'), { main: true }) : ''}
     ${open && !built.length && !busy ? `<h4>${t('case.coach')}</h4><p>${t('nl.coachWhy')}</p>${btn(`coach|${id}|0`, t('nl.coachGo', { n: rm(coachCost(g, id, false)), d: COACH.days }))} ${g.has('transit') ? btn(`coach|${id}|1`, t('nl.lanesGo', { n: rm(coachCost(g, id, true) * (1 - COACH.lanes.share)), all: rm(coachCost(g, id, true)) })) : lock('transit')}` : ''}
     ${form ? `<h4>${t('nl.rail')}</h4><label class="inline">${t('nl.route')} <select data-s="lineRoute" data-k="lineRoute">${routes.map((q) => `<option value="${q}" ${q === route ? 'selected' : ''}>${t(K('route.' + q))}</option>`).join('')}</select></label>
-      <table>${row(t('line.length'), t('u.km', { n: fixed(r.km, 1) }))}${row(t('nl.grade'), t('nl.permille', { n: fixed(r.grade, 1) }))}${row(t('nl.radius'), `${int(r.radius)} m`)}${row(t('nl.speed'), t('u.kmh', { n: r.kmh }))}${row(t('nl.dig'), `${fixed(r.dig, 1)} m`)}${row(t('nl.town'), pct(r.town))}${row(t('nl.homes'), int(r.homes))}${row(t('nl.rivers'), int(r.rivers))}${row(t('nl.roads'), int(r.roads))}</table><p><small>${t(K('route.d.' + route))}</small> ${tag('estimated')}</p>
+      <table>${row(t('line.length'), t('u.km', { n: fixed(r.km, 1) }))}${row(t('nl.grade'), t('nl.permille', { n: fixed(r.grade, 1) }))}${row(t('nl.radius'), `${int(r.radius)} m`)}${row(t('nl.speed'), t('u.kmh', { n: r.kmh }))}${row(t('nl.dig'), `${fixed(r.dig, 1)} m`)}${row(t('nl.town'), pct(r.town))}${row(t('nl.homes'), int(r.homes))}${row(t('nl.rivers'), int(r.rivers))}${row(t('nl.roads'), int(r.roads))}${r.wet !== undefined ? row(t('nl.wet'), t('u.km', { n: fixed(r.wet, 1) })) : ''}</table><p><small>${t(K('route.d.' + route))}</small> ${tag('estimated')}</p>
       ${open ? `<label class="check"><input type="checkbox" data-s="lineWired" data-k="lineWired" ${plan.wired ? 'checked' : ''}> ${t('nl.wired', { n: rm(LINE_COST.wirePerKm) })}</label><label class="check"><input type="checkbox" data-s="lineDouble" data-k="lineDouble" ${plan.tracks === 2 ? 'checked' : ''}> ${t('nl.double')}</label>
-      <p>${t('nl.price', { lo: costRange(g, cost).lo, hi: costRange(g, cost).hi, own: rm(cost * (1 - share)), share: pct(share) })} ${tag('estimated')}</p>${x?.study ? btn(`line|${id}|${route}|${+plan.wired}|${plan.tracks}`, t('nl.propose'), { main: true }) : `<p><small>${t('why.studyFirst')}</small></p>`}` : ''}
+      ${l.region === 'sarawak' ? `<label class="inline">${t('nl.gauge')} <select data-s="lineGauge" data-k="lineGauge">${[1000, 1435].map((q) => `<option value="${q}" ${plan.gauge === q ? 'selected' : ''}>${t(K('nl.g' + q))}</option>`).join('')}</select></label><p><small>${t('nl.gaugeWhy')}</small></p>` : ''}
+      <p>${t('nl.price', { lo: costRange(g, cost).lo, hi: costRange(g, cost).hi, own: rm(cost * (1 - share)), share: pct(share) })} ${far ? t('nl.afterDeal') : ''} ${tag('estimated')}</p>${x?.study ? btn(`line|${id}|${route}|${+plan.wired}|${plan.tracks}|${plan.gauge}`, t('nl.propose'), { main: true }) : `<p><small>${t('why.studyFirst')}</small></p>`}` : ''}
       ${x?.reserved ? `<p>✓ ${t('nl.reserved', { route: t(K('route.' + x.reserved.route)), date: dateName(x.reserved.day + LINES.reserve.years * 365) })}</p>` : `<p>${t('nl.reserveWhy', { n: LINES.reserve.years })}</p>${btn(`reserve|${id}|${route}`, t('nl.reserve', { n: rm(reserveCost(g, id, route)) }))}`}` : ''}</details>`;
 }
 export function linesTab(v: View) {
-  if (v.region !== 'peninsula') return `<h2>${t('nl.title')}</h2><p>${t('nl.later')}</p>`;
-  return `<h2>${t('nl.title')}</h2><p>${t('nl.intro')}</p>${([2, 3] as const).map((a) => `<h3>${t(K('act.name' + a))}</h3>${LINE_IDS.filter((l) => LINES.act[l] === a).map((l) => lineCard(v, l)).join('')}`).join('')}`;
+  const g = v.game, mine = LINE_IDS.filter((l) => regionOfLine(g, l) === v.region);
+  return `<h2>${t('nl.title')}</h2><p>${t('nl.intro')}</p>${([2, 3, 4] as const).filter((a) => mine.some((l) => LINES.act[l] === a)).map((a) => `<h3>${t(K('act.name' + a))}</h3>${mine.filter((l) => LINES.act[l] === a).map((l) => lineCard(v, l)).join('')}`).join('')}`;
 }
 
 // ---- acts 2 and 3 ----
-export const goalOf = (g: Game) => { const a = actNow(g), k = a === 3 ? ACT3 : ACT2; return { act: a, now: actRiders(g, a === 3 ? 3 : 2), goal: k.target }; };
-export function actPart(g: Game, a: 2 | 3) {
-  const k = a === 2 ? ACT2 : ACT3, list = a === 2 ? ACT2_STEPS : ACT3_STEPS, st = g.state.acts, n = actRiders(g, a), won = (a === 2 ? st.won2 : st.won3) !== null, done = list.filter((s) => !s.id.startsWith('target') && st.done.includes(s.id)).length;
+export const goalOf = (g: Game) => { const a = actNow(g), k = a > 3 ? ACT4 : a === 3 ? ACT3 : ACT2; return { act: a, now: actRiders(g, a > 3 ? 4 : a === 3 ? 3 : 2), goal: k.target }; };
+export function actPart(g: Game, a: 2 | 3 | 4) {
+  const k = a === 2 ? ACT2 : a === 3 ? ACT3 : ACT4, list = a === 2 ? ACT2_STEPS : a === 3 ? ACT3_STEPS : ACT4_STEPS, st = g.state.acts, n = actRiders(g, a), won = (a === 2 ? st.won2 : a === 3 ? st.won3 : st.won4) !== null, done = list.filter((s) => !s.id.startsWith('target') && st.done.includes(s.id)).length;
   return `<h2>${t(K('act.name' + a))}</h2><p>${t(won ? K('act.end' + a) : K('act.intro' + a))}</p><ul class="steps">${list.map((s) => { const ok = st.done.includes(s.id); return `<li class="${ok ? 'done' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span> ${t(K('act.' + s.id), { n: int(k.target) })}${ok ? ` <span class="sr">(${t('qs.past')})</span>` : ''}</li>`; }).join('')}</ul>
-    <p>${t('act.need', { n: done, need: k.need })} ${t('act.nowAct', { n: int(n), goal: int(k.target) })}</p>${bar(n, k.target, t('act.nowAct', { n: int(n), goal: int(k.target) }))}<p><small>${won ? '' : t('act.streak', { n: st.streak }) + ' '}${t(K('act.count' + a))}</small></p>`;
+    <p>${t('act.need', { n: done, need: k.need })} ${t('act.nowAct', { n: int(n), goal: int(k.target) })}</p>${bar(n, k.target, t('act.nowAct', { n: int(n), goal: int(k.target) }))}${a === 4 ? tonnesPart(g) : ''}<p><small>${won ? '' : t('act.streak', { n: st.streak }) + ' '}${t(K('act.count' + a))}</small></p>`;
 }
 
 // ---- city routes ----
@@ -111,7 +114,7 @@ export function placePart(v: View, id: string) {
     ${g.has('districts') ? `<details class="card" ${d ? '' : 'open'}><summary>${t(d ? 'dev.change' : 'dev.choose')}</summary>${d ? `<p>${t('dev.now', { plan: t(K('dev.plan.' + d.plan)), firm: DEVELOPERS.find((x) => x.id === d.developer)?.name ?? '' })}</p>` : ''}${DEV_PLANS.map((p) => btn(`develop|${id}|${p}`, `<b>${t(K('dev.plan.' + p))}</b><small>${t(K('dev.d.' + p))} ${t('dev.guess', { homes: spread(homesYear(g, id, p)).lo, more: spread(homesYear(g, id, p)).hi, out: int(outYear(g, id, p)), cost: rm(DEVELOP[p].cost) })}</small>`, { cls: 'choice', pressed: d?.plan === p, off: d?.plan === p })).join('')}<p><small>${t('dev.rule', { n: DEV.relation, max: DEV.maxSites })}</small> ${tag('invented')}</p></details>` : lock('districts')}`;
 }
 export function supportPart(g: Game, s: ServiceSpec) {
-  if (s.region !== 'peninsula' || !s.fare) return ''; const deal = g.state.support.find((d) => d.service === s.id), r = resultOf(g, s.id); if (!deal && (r.months < 1 || r.net >= 0)) return ''; const x = supportFor(g, s.id);
+  if (!s.fare) return ''; const deal = g.state.support.find((d) => d.service === s.id), r = resultOf(g, s.id); if (!deal && (r.months < 1 || r.net >= 0)) return ''; const x = supportFor(g, s.id);
   return `<h3>${t('sup.title')}</h3><p>${t('sup.loss', { n: rm(-r.net), each: r.riders > 0 ? rm(-r.net / (r.riders * 30.4)).replace(/^RM\d+$/, `RM${fixed(-r.net / (r.riders * 30.4), 2)}`) : '–' })}</p>${deal ? `<p>✓ ${t('sup.on', { n: rm(deal.perMonth), trips: Math.ceil(deal.trips * SUPPORT.minTrips), time: pct(SUPPORT.onTime), date: dateName(deal.until), miss: deal.misses })}</p>` : x && x.perMonth >= 1000 ? `<p>${t('sup.offer', { trips: Math.ceil(s.tripsPerDay * SUPPORT.minTrips), time: pct(SUPPORT.onTime), n: SUPPORT.months })}</p>${btn(`support|${s.id}`, t('sup.ask', { n: rm(x.perMonth) }), { main: true })} ${tag('invented')}` : `<p>${t('why.supportEmpty')}</p>`}`;
 }
 export function powerPart(g: Game, edge: string) {

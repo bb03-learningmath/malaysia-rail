@@ -1,10 +1,9 @@
 # Restoring Malayan Rail
 
 A browser game about running a fictional rail agency in Peninsular Malaysia, Sabah and Sarawak.
-**Status:** the game is being built in seven stages, called milestones. Milestones 1 to 3 and the Peninsula half of
-Milestone 4 are playable. You run the existing network, rebuild stations, add new lines and city routes, and play the
-first three chapters of the story, called acts. Still to come: new lines, elections and inland freight for Sabah and
-Sarawak (the other half of Milestone 4), then later acts, balancing, train orders and local factories.
+**Status:** the game is being built in seven stages, called milestones. Milestones 1 to 4 are playable. You run the
+existing network, rebuild stations, add new lines and city routes, and play the first four chapters of the story, called
+acts. Still to come: a tutorial, more events and requests, train orders and local factories.
 [DESIGN.md](DESIGN.md) has the full plan.
 
 The agency, its budget and its decisions are fictional. The game has no link to any real operator or
@@ -46,7 +45,7 @@ Choose one in the left panel to change it, or start a new one between two statio
 | Fast | 2 seconds | The same, quicker |
 
 The **Next event** button in the bottom bar runs to the next alert or the end of the month. The Alerts tab sets which alerts pause the
-game. The Peninsula, Sabah and Sarawak each have their own money, with a report every month. Sarawak has no railway. This version of the game cannot build one there; the second half of Milestone 4 will add that.
+game. The Peninsula, Sabah and Sarawak each have their own money, with a report every month. Sarawak has no railway at the start. You can build the first one in Act 4.
 
 ### Act 1: Six Passengers
 
@@ -74,6 +73,18 @@ the steps of each act. You need four of Act 2's six steps, or three of Act 3's f
 4. **Lines:** when it opens, press **Start a first timetable**, then adjust the service like any other.
 5. **Map:** choose a station where two services stop and press **Make trains meet here**, so that people who change wait about 5 minutes.
 
+### Act 4: Across the Sea
+
+Act 4 opens when you win Act 3. Some of it also opens by level: work on the old line in Sabah at level 170, and new lines in Sarawak at level 250. You need four of its six steps, and then 4,000 riders a day in Sabah and 45,000 tonnes of goods a month in Sarawak, three months in a row. Choose the region at the top of the screen first.
+
+1. **Projects, Sabah:** renew the old line in three parts, so that trains can run faster and more often.
+2. **Lines:** study a line and propose a railway. In Sarawak you also choose the track width: 1,000 mm like the rest of the network, or 1,435 mm. Trains cannot run from one to the other.
+3. **Projects:** before the route is fixed, meet the communities and map who uses the land. Then propose an agreement to the federal and state governments. The card shows what each of them thinks of your terms. Later you settle each claim to land: pay, share the income, move the route, or ask the state to take the land. The last is slow, and people remember it.
+4. **Goods:** when a line reaches a customer, build the terminals and sign a contract. Customers compare the whole price by train with the price by lorry.
+5. **Money:** see who leads each government, what they care about and when the next election is.
+
+### All lines
+
 A railway usually loses more money each year than a coach. The Money and Services tabs show where public support can cover part of a loss.
 
 ### Towns and streets
@@ -81,6 +92,8 @@ A railway usually loses more money each year than a coach. The Money and Service
 - **City routes:** in the Buses tab, choose a station and press **Draw your own route**. Add stops from the list or by clicking the map, and the route follows real streets. Rapid buses with their own lanes open at level 60 and trams at level 80. The game compares the busiest hour with what the route can carry.
 - **Drivers and managers:** at the end of the Buses tab. Your own buses need drivers. Other firms bring theirs, but cancel more trips. From level 62 a manager can look after the timetables, and from level 90 also open new routes within a budget. You can keep single routes in your own hands.
 - **Land around a station:** choose a station to see jams, parking and land value. From level 70 you can agree with the local council on what gets built there, such as affordable homes, towers or nothing new. Each plan brings a different number of homes, and pushes out a different number of residents and traders. More roofs and car parks also mean more flood water on the track.
+- **The way to a station:** choose a station to add bicycle parking, a place for booked cars, or vans that come when called. **Show on the map** marks who can reach it in 15, 30 and 45 minutes. The Reports tab gives the share of people in the region who can reach a useful train within 30 minutes.
+- **Tickets and timetables:** the Money tab sells one ticket for trains and buses, and live times at stations. A service's own page has ready-made timetables with a train every 60, 30 or 15 minutes.
 - **Low incomes:** the Money tab shows how many trips are not made because the fare is too high, and can start a cheaper fare for people on low incomes.
 
 ### Stations, building and money
@@ -113,12 +126,12 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - The skill for building a passing loop, where trains on single track can pass each other, comes at level 40, and second tracks come at level 45. A scripted test player won Act 1 at about level 30, so you will probably win before you can build one.
 - A service that needs more trains leases them at once. Ordering trains comes in Milestone 6, and so do depots and named staff.
 - The routes the game suggests for feeder buses are drawn as straight lines. Only routes you draw yourself follow streets. Mersing and Kahang, the two stops of the coach line to the east coast, have no street map.
-- The six new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
+- The eleven new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
 - Trams and rapid buses are simplified: jams slow them, but single junctions, tram depots and accidents are not simulated.
 - A study assumes one simple timetable. Your own timetable can do much better or worse, mostly because trains wait for each other on single track.
-- Some planned tools for towns and timetables are missing, such as a map of who can reach a station, one ticket for train and bus, and ready-made half-hourly patterns. DESIGN.md, Part B, has the list.
 - The new railway across the strait to Singapore only changes how many people start a trip at JB Sentral. Its trains are not shown.
-- Scripted test players won Act 2 in about 3 game years and Act 3 in about 2, with coaches and rapid buses only. Nobody has played either act by hand from start to finish.
+- Scripted test players won Act 2 in about 3 game years and Act 3 in about 2, with coaches and rapid buses only. One scripted player won Act 4 in about 9 more, with both a railway in Sabah and goods in Sarawak. Nobody has played any of these acts by hand from start to finish.
+- In Sabah and Sarawak, goods customers, claims to land, leaders and elections are invented. The state governments there are judged by the same rules as every other government in the game.
 - Approvals are simplified, and the laws behind them were not read in full. See [APPROVALS.md](APPROVALS.md).
 - The game has 500 levels and aims for about 100 hours of play. A calculation from an assumed good year of play gave about 86 hours. That figure leaves out the new lines of Acts 2 and 3.
 - An overnight train and an early train of the next day can overlap on single track, because each game day starts at 4 am.
@@ -145,6 +158,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 | `src/config/balance.ts` | Balance numbers for trains, riders and money, commented and tagged sourced, estimated or invented |
 | `src/config/works.ts` | The same for repairs, buses, projects, levels and Act 1 |
 | `src/config/m4.ts` | The same for roads, new lines, city routes, land, support, power and Acts 2 and 3 |
+| `src/config/m4b.ts` | The same for Sabah and Sarawak, governments, goods, tickets and Act 4 |
 | `src/config/m3.ts` | The same for station works, builders, grants, second tracks and level crossings |
 | `src/data/` | Halt sites, skills, story steps and requests |
 | `src/sim/` | The simulation. No browser code, no UI imports |

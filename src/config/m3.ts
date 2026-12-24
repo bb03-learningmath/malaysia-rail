@@ -4,7 +4,7 @@ import type { Category, PieceId, RegionId, SoilId } from '../sim/types';
 // ---- money ----
 /** Running the railway, building things, or loans and rescues. */
 export const PURSE: Record<Category, 'running' | 'building' | 'finance'> = {
-  fares: 'running', support: 'running', land: 'running', freight: 'running', shops: 'running', grant: 'running', trains: 'running', leases: 'running', stations: 'running', track: 'running', overhead: 'running', changes: 'running', repairs: 'running', works: 'running', buses: 'running', quests: 'running', interest: 'running',
+  fares: 'running', support: 'running', share: 'running', land: 'running', freight: 'running', shops: 'running', grant: 'running', trains: 'running', leases: 'running', stations: 'running', track: 'running', overhead: 'running', changes: 'running', repairs: 'running', works: 'running', buses: 'running', quests: 'running', interest: 'running',
   projects: 'building', capitalGrant: 'building', loan: 'finance', repayment: 'finance', rescue: 'finance', reserve: 'finance', sandbox: 'finance',
 };
 export const TROUBLE = {                   // [I]

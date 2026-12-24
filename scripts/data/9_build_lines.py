@@ -11,7 +11,7 @@ import numpy as np, pyarrow.compute as pc, pyarrow.parquet as pq, shapely
 from collections import defaultdict
 from PIL import Image
 W = sys.argv[1]; net = json.load(open('public/data/network.json')); EDGE = {e['id']: e for e in net['edges']}; NODE = {n['id']: n for n in net['nodes']}
-cells = json.load(open('public/data/cells.json')); g = np.load('data/raw/pop_peninsula.npz'); POP, PW, PN, PC = g['grid'], float(g['west']), float(g['north']), float(g['cell'])
+cells = json.load(open('public/data/cells.json')); 
 KY = 110.57
 def km(a, b): return math.hypot((a[0] - b[0]) * 111.32 * math.cos(math.radians((a[1] + b[1]) / 2)), (a[1] - b[1]) * KY)
 def length(c): return sum(km(a, b) for a, b in zip(c, c[1:]))
@@ -24,25 +24,37 @@ LINES = {
   'dickson': dict(join=('node', 'n94'), old=['e368'], stops=[('lukut', 'Lukut', 101.83, 2.565, 'Negeri Sembilan', 'Port Dickson'), ('portdickson', 'Port Dickson', 101.7953, 2.5214, 'Negeri Sembilan', 'Port Dickson')]),
   'melaka':  dict(join=('node', 'n103'), old=['e421', 'e420', 'e419', 'e418', 'e417', 'e416', 'e415', 'e414', 'e413'], stops=[('alorgajah', 'Alor Gajah', 102.213, 2.382, 'Melaka', 'Alor Gajah'), ('cheng', 'Cheng', 102.252, 2.262, 'Melaka', 'Melaka Tengah'), ('melaka', 'Melaka', 102.2479, 2.2017, 'Melaka', 'Melaka Tengah')]),
   'sitiawan': dict(join=('station', 's15'), stops=[('trong', 'Trong', 100.707, 4.690, 'Perak', 'Larut dan Matang'), ('pantairemis', 'Pantai Remis', 100.632, 4.455, 'Perak', 'Manjung'), ('ayertawar', 'Ayer Tawar', 100.752, 4.305, 'Perak', 'Manjung'), ('sitiawan', 'Sitiawan', 100.700, 4.217, 'Perak', 'Manjung')]),
+  # Sabah and Sarawak. `free`: the line starts at its own first stop, because nothing is there to join. `on`: another new line that has to be there first.
+  'tuaran':   dict(area='kk', join=('station', 's135'), stops=[('kotakinabalu', 'Kota Kinabalu', 116.0915, 5.9745, 'Sabah', 'Kota Kinabalu'), ('inanam', 'Inanam', 116.1300, 5.9960, 'Sabah', 'Kota Kinabalu'), ('sepanggar', 'Sepanggar', 116.1560, 6.0620, 'Sabah', 'Kota Kinabalu'), ('tuaran', 'Tuaran', 116.2300, 6.1740, 'Sabah', 'Tuaran')]),
+  'sipitang': dict(area='kk', join=('station', 's145'), stops=[('sipitang', 'Sipitang', 115.5530, 5.0850, 'Sabah', 'Sipitang'), ('sindumin', 'Sindumin', 115.5130, 4.9760, 'Sabah', 'Sipitang')]),
+  'kidurong': dict(area='btu', join=('free', 'n-bintulu'), stops=[('bintulu', 'Bintulu', 113.0600, 3.1850, 'Sarawak', 'Bintulu'), ('kidurong', 'Kidurong', 113.0930, 3.2560, 'Sarawak', 'Bintulu'), ('samalaju', 'Samalaju', 113.3100, 3.5250, 'Sarawak', 'Bintulu')]),
+  'miri':     dict(area='btu', join=('on', 'n-samalaju', 'kidurong'), stops=[('niah', 'Batu Niah', 113.7550, 3.8250, 'Sarawak', 'Miri'), ('miri', 'Miri', 113.9905, 4.3780, 'Sarawak', 'Miri')]),
+  'serian':   dict(area='kch', join=('free', 'n-kuching'), stops=[('kuching', 'Kuching', 110.3480, 1.5220, 'Sarawak', 'Kuching'), ('siburan', 'Siburan', 110.4130, 1.3640, 'Sarawak', 'Kuching'), ('serian', 'Serian', 110.5680, 1.1690, 'Sarawak', 'Serian')]),
 }
+AREA = {'pen': 'peninsula', 'kk': 'sabah', 'btu': 'sarawak', 'kch': 'sarawak'}
 # Where trains or coaches start, and the coach route from there on ordinary roads.
-START = dict(cross='s181', mersing='s181', pontian='s186', dickson='s57', melaka='s61', sitiawan='s15')
+START = dict(cross='s181', mersing='s181', pontian='s186', dickson='s57', melaka='s61', sitiawan='s15', tuaran='s135', sipitang='s145', kidurong='n-bintulu', miri='n-samalaju', serian='n-kuching')
 RANK = dict(motorway=6, trunk=5, primary=4, secondary=3, tertiary=2, unclassified=1)
 
 # ---- roads as a graph ----
 want = ['trunk', 'primary', 'secondary', 'tertiary']
-t = pq.read_table(f'{W}/road-pen.parquet', columns=['geometry', 'class', 'connectors'], filters=pc.field('class').isin(want))
-geo = shapely.from_wkb(t.column('geometry').to_pylist()); cls = t.column('class').to_pylist(); con = t.column('connectors').to_pylist()
-road = defaultdict(list); at = {}; segs = []
-for line, c, cs in zip(geo, cls, con):
-    if line.geom_type != 'LineString' or not cs: continue
-    xy = shapely.get_coordinates(line); s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]); cs = sorted(cs, key=lambda x: x['at'])
-    for a, b in zip(cs, cs[1:]):
-        lo, hi = a['at'] * s[-1], b['at'] * s[-1]
-        if hi <= lo: continue
-        p = [[np.interp(v, s, xy[:, 0]), np.interp(v, s, xy[:, 1])] for v in [lo, *s[(s > lo) & (s < hi)], hi]]
-        i = len(segs); L = length(p); segs.append((c, p, L)); road[a['connector_id']].append((b['connector_id'], i, 1)); road[b['connector_id']].append((a['connector_id'], i, 0)); at[a['connector_id']] = p[0]; at[b['connector_id']] = p[-1]
-ids = list(at); XY = np.array([at[i] for i in ids]); print('road nodes', len(ids), 'segments', len(segs), flush=True)
+def enter(area):
+    """Loads the roads and the population grid of one area."""
+    global POP, PW, PN, PC, road, at, segs, ids, XY, main
+    g = np.load(f"data/raw/pop_{'peninsula' if area == 'pen' else 'borneo'}.npz"); POP, PW, PN, PC = g['grid'], float(g['west']), float(g['north']), float(g['cell'])
+    t = pq.read_table(f'{W}/road-{area}.parquet', columns=['geometry', 'class', 'connectors'], filters=pc.field('class').isin(want))
+    geo = shapely.from_wkb(t.column('geometry').to_pylist()); cls = t.column('class').to_pylist(); con = t.column('connectors').to_pylist()
+    road = defaultdict(list); at = {}; segs = []
+    for line, c, cs in zip(geo, cls, con):
+        if line.geom_type != 'LineString' or not cs: continue
+        xy = shapely.get_coordinates(line); s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]); cs = sorted(cs, key=lambda x: x['at'])
+        for a, b in zip(cs, cs[1:]):
+            lo, hi = a['at'] * s[-1], b['at'] * s[-1]
+            if hi <= lo: continue
+            p = [[np.interp(v, s, xy[:, 0]), np.interp(v, s, xy[:, 1])] for v in [lo, *s[(s > lo) & (s < hi)], hi]]
+            i = len(segs); L = length(p); segs.append((c, p, L)); road[a['connector_id']].append((b['connector_id'], i, 1)); road[b['connector_id']].append((a['connector_id'], i, 0)); at[a['connector_id']] = p[0]; at[b['connector_id']] = p[-1]
+    ids = list(at); XY = np.array([at[i] for i in ids]); print('road nodes', len(ids), 'segments', len(segs), flush=True)
+    main = shapely.STRtree([shapely.LineString(p) for c, p, _ in segs if len(p) > 1])
 def near(p): return ids[int(np.argmin(((XY[:, 0] - p[0]) * math.cos(math.radians(p[1]))) ** 2 + (XY[:, 1] - p[1]) ** 2))]
 def drive(a, b, like):
     s, e = near(a), near(b); dist = {s: 0}; prev = {}; q = [(0, s)]; goal = at[e]
@@ -94,7 +106,6 @@ def smooth(c, tol):
 def even(c, step=0.1):
     s = np.concatenate([[0], np.cumsum([km(a, b) for a, b in zip(c, c[1:])])]); v = np.arange(0, s[-1], step); return np.interp(v, s, [p[0] for p in c]), np.interp(v, s, [p[1] for p in c])
 rivers = shapely.STRtree([shapely.geometry.shape(f['geometry']).boundary if 'Polygon' in f['geometry']['type'] else shapely.geometry.shape(f['geometry']) for f in json.load(open('public/data/water.json'))['features']])
-main = shapely.STRtree([shapely.LineString(p) for c, p, _ in segs if len(p) > 1])
 def facts(c, kind):
     x, y = even(c); h = np.array([height(a, b) for a, b in zip(x, y)]); n = len(h)
     # The track is laid as an even slope over 1.2 km; cuttings and banks make up the difference to the ground.
@@ -103,12 +114,16 @@ def facts(c, kind):
     for i in range(3, n - 3): a, b, d = e[i - 3], e[i], e[i + 3]; A = abs((b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1])) / 2; r.append(np.linalg.norm(a - b) * np.linalg.norm(b - d) * np.linalg.norm(a - d) / (4 * A) * 1000 if A > 1e-9 else 1e5)
     radius = float(np.percentile(r, 12)) if r else 1e5; line = shapely.LineString(c)
     homes = sum(people(a, b) for a, b in zip(x, y)) * 0.1 * 0.12 / 0.213   # people in a strip 120 m wide
-    return dict(km=round(length(c), 2), grade=round(float(np.percentile(up, 97)) * 1000, 1), dig=round(dig, 1), radius=round(min(radius, 5000)), kmh=int(max(50, min(120, 10 * round(3.6 * math.sqrt(min(radius, 5000) * 1.05) / 10)))), town=round(sum(people(a, b) > 350 for a, b in zip(x, y)) * 0.1, 1), homes=int(round(homes, -1)),
+    wet = round(float(np.sum((h < 5) & (np.array([people(a, b) for a, b in zip(x, y)]) < 60))) * 0.1, 1)   # low, empty ground near the coast: often peat or swamp
+    return dict(**(dict(wet=wet) if AREA[area] != 'peninsula' else {}), km=round(length(c), 2), grade=round(float(np.percentile(up, 97)) * 1000, 1), dig=round(dig, 1), radius=round(min(radius, 5000)), kmh=int(max(50, min(120, 10 * round(3.6 * math.sqrt(min(radius, 5000) * 1.05) / 10)))), town=round(sum(people(a, b) > 350 for a, b in zip(x, y)) * 0.1, 1), homes=int(round(homes, -1)),
                 rivers=int(len({int(i) for i in rivers.query(line, 'intersects')})), roads=int(round(len(main.query(line, 'intersects')) * (0.5 if kind == 'road' else 0.7))))
-out = {}; new_stops = []
+out = {}; new_stops = []; by_area = defaultdict(list); extra = []; have = {(c[0], c[1]) for c in cells}; area = ''
 for id_, L in LINES.items():
+    if L.get('area', 'pen') != area: area = L.get('area', 'pen'); enter(area)
     stops = [[s[2], s[3]] for s in L['stops']]; j = L['join']; first = dict(kind=j[0], at=j[1])
-    if j[0] == 'edge':
+    if j[0] == 'free': pass
+    elif j[0] == 'on': p = next(s for s in out[j[2]]['stops'] if s['id'] == j[1]); stops = [[p['lon'], p['lat']]] + stops
+    elif j[0] == 'edge':
         c = EDGE[j[1]]['coords']; line = shapely.LineString(c); near_ = line.interpolate(line.project(shapely.Point(stops[0]))); p = [near_.x, near_.y]; done = length([q for q in c if line.project(shapely.Point(q)) < line.project(near_)] + [p])
         first.update(km=round(done / length(c) * EDGE[j[1]]['km'], 2)); L['stops'] = [(j[2], j[3], *p, j[4], j[5])] + L['stops']; stops = [p] + stops
     else: n = NODE[j[1]] if j[0] == 'node' else next(s for s in net['stations'] if s['id'] == j[1]); stops = [[n['lon'], n['lat']]] + stops
@@ -121,37 +136,44 @@ for id_, L in LINES.items():
         routes['old'] = dict(parts=parts, **facts([p for q in parts for p in q], 'old')); stops = [parts[0][0]] + [p[-1] for p in parts]
         L['stops'] = [(*s[:2], *q, *s[4:]) for s, q in zip(L['stops'], stops[1:])]
     routes['road'] = dict(parts=[smooth(drive(a, b, MAIN), 0.0011 ) for a, b in zip(stops, stops[1:])])
-    s0 = next(s for s in net['stations'] if s['id'] == START[id_]); way = [[s0['lon'], s0['lat']]] + (stops[2:] if j[0] == 'edge' else stops[1:])
+    way = stops
+    if j[0] == 'edge': s0 = next(s for s in net['stations'] if s['id'] == START[id_]); way = [[s0['lon'], s0['lat']]] + stops[2:]
+    elif j[0] in ('station', 'node'): s0 = next(s for s in net['stations'] if s['id'] == START[id_]); way = [[s0['lon'], s0['lat']]] + stops[1:]
     routes['bus'] = dict(parts=[smooth(drive(a, b, MAIN), 0.0002) for a, b in zip(way, way[1:])]); routes.pop('road') if L.get('coach') else None
     if not L.get('coach'): routes['new'] = dict(parts=[smooth(across(a, b), 0.003) for a, b in zip(stops, stops[1:])])
     for k, r in routes.items():
         if 'km' not in r: r.update(facts([p for q in r['parts'] for p in q], k))
         r['parts_km'] = [round(length(q), 2) for q in r['parts']]
-    out[id_] = dict(join=first, start=START[id_], coach=bool(L.get('coach')), replaces=old or [], stops=[dict(id='n-' + s[0], name=s[1], lon=round(s[2], 5), lat=round(s[3], 5), state=s[4], district=s[5]) for s in L['stops']], routes=routes); new_stops += out[id_]['stops']
+    out[id_] = dict(**({} if AREA[area] == 'peninsula' else dict(region=AREA[area])), **(dict(needs=j[2]) if j[0] == 'on' else {}), join=dict(kind='station', at=j[1]) if j[0] == 'on' else first, start=START[id_], coach=bool(L.get('coach')), replaces=old or [], stops=[dict(id='n-' + s[0], name=s[1], lon=round(s[2], 5), lat=round(s[3], 5), state=s[4], district=s[5]) for s in L['stops']], routes=routes); new_stops += out[id_]['stops']; by_area[area] += out[id_]['stops']
     print(id_, first, {k: {a: b for a, b in r.items() if a not in ('parts', 'parts_km')} for k, r in routes.items()}, flush=True)
 
 # ---- people around the new stops that the railway's own cells do not cover ----
-have = {(c[0], c[1]) for c in cells}; extra = []
-for i, j in zip(*np.nonzero(POP >= 4)):
-    lon, lat = PW + (j + .5) * PC, PN - (i + .5) * PC
-    if any(abs(lon - s['lon']) < .09 and abs(lat - s['lat']) < .09 and km((lon, lat), (s['lon'], s['lat'])) < 8.6 for s in new_stops) and (round(lon, 4), round(lat, 4)) not in have: extra.append([round(lon, 4), round(lat, 4), round(float(POP[i, j]))])
+for area, stops_ in by_area.items():
+    enter(area)
+    for i, j in zip(*np.nonzero(POP >= 4)):
+        lon, lat = PW + (j + .5) * PC, PN - (i + .5) * PC
+        if any(abs(lon - s['lon']) < .09 and abs(lat - s['lat']) < .09 and km((lon, lat), (s['lon'], s['lat'])) < 8.6 for s in stops_) and (round(lon, 4), round(lat, 4)) not in have: have.add((round(lon, 4), round(lat, 4))); extra.append([round(lon, 4), round(lat, 4), round(float(POP[i, j]))])
 allc = cells + extra
 for s in new_stops:
     d = [(km((c[0], c[1]), (s['lon'], s['lat'])), c[2]) for c in allc if abs(c[0] - s['lon']) < .08 and abs(c[1] - s['lat']) < .08]
     s['pop'] = [int(round(sum(p for k, p in d if k < r), -1)) for r in (1, 3, 8)]
-KIND = {'school': 'school', 'university': 'campus', 'college': 'campus', 'hospital': 'hospital', 'industrial': 'work', 'retail': 'shops', 'commercial': 'work'}; u = pq.read_table(f'{W}/use-pen.parquet', columns=['geometry', 'class'])
-for q, c in zip(shapely.from_wkb(u.column('geometry').to_pylist()), u.column('class').to_pylist()):
-    m = q.centroid
-    for s in new_stops:
-        d = km((m.x, m.y), (s['lon'], s['lat']))
-        if d < 3: a = s.setdefault('around', {}); a[KIND[c]] = round(a.get(KIND[c], 0) + min(q.area * 111320 * 110570, 3e6) / 1e4 * math.exp(-d / 1.2), 1)
+KIND = {'school': 'school', 'university': 'campus', 'college': 'campus', 'hospital': 'hospital', 'industrial': 'work', 'retail': 'shops', 'commercial': 'work'}
+for area, stops_ in by_area.items():
+    u = pq.read_table(f'{W}/use-{area}.parquet', columns=['geometry', 'class'])
+    for q, c in zip(shapely.from_wkb(u.column('geometry').to_pylist()), u.column('class').to_pylist()):
+        m = q.centroid
+        for s in stops_:
+            d = km((m.x, m.y), (s['lon'], s['lat']))
+            if d < 3: a = s.setdefault('around', {}); a[KIND[c]] = round(a.get(KIND[c], 0) + min(q.area * 111320 * 110570, 3e6) / 1e4 * math.exp(-d / 1.2), 1)
 json.dump(dict(lines=out, cells=[c for c in extra if c[2] > 0]), open('public/data/lines.json', 'w'), separators=(',', ':')); print('extra cells', len(extra), [(s['name'], s['pop']) for s in new_stops], flush=True)
 
 # ---- streets around every station: nodes in metres from it, and the links between them ----
 os.makedirs('public/data/streets', exist_ok=True); R = 6.0; size = 0
 SITES = [('h-daya', 103.7645, 1.5427), ('h-alam', 103.8752, 1.4995), ('h-putih', 103.9288, 1.4802), ('h-abad', 103.7665, 1.4790), ('h-melayu', 103.7640, 1.4960), ('h-larkin', 103.7440, 1.4966)]
-idx = {k: i for i, k in enumerate(ids)}
-for sid, lon, lat in [(s['id'], s['lon'], s['lat']) for s in net['stations'] if s['playable'] and s['region'] == 'peninsula'] + SITES + [(s['id'], s['lon'], s['lat']) for s in new_stops if s['id'] != 'n-mersing' and s['id'] != 'n-kahang']:
+todo = {'pen': [(s['id'], s['lon'], s['lat']) for s in net['stations'] if s['playable'] and s['region'] == 'peninsula'] + SITES, 'kk': [(s['id'], s['lon'], s['lat']) for s in net['stations'] if s['playable'] and s['region'] == 'sabah']}
+area = ''
+for area_, sid, lon, lat in [(a, *x) for a, stops_ in by_area.items() for x in todo.get(a, []) + [(s['id'], s['lon'], s['lat']) for s in stops_ if s['id'] not in ('n-mersing', 'n-kahang')]]:
+    if area_ != area: area = area_; enter(area)
     kx = 111320 * math.cos(math.radians(4)); inside = {ids[i] for i in np.nonzero(np.hypot((XY[:, 0] - lon) * kx, (XY[:, 1] - lat) * KY * 1000) < R * 1000)[0]}; adj = defaultdict(dict)
     for u in inside:
         for v, i, f in road[u]:
@@ -181,3 +203,11 @@ for sid, lon, lat in [(s['id'], s['lon'], s['lat']) for s in net['stations'] if 
     L = [[num[a], num[b], r, round(length(c) * 1000), *[v for p in shapely.get_coordinates(shapely.simplify(shapely.LineString(c), 0.0002))[1:-1] for v in f(p)]] for (a, b), (c, r) in sorted(link.items()) if a in num]
     s = json.dumps(dict(n=[v for u in sorted(seen) for v in f(at[u])], l=L), separators=(',', ':')); size += len(s); open(f'public/data/streets/{sid}.json', 'w').write(s)
 print('streets', round(size / 1e6, 2), 'MB')
+
+# Three stations at Kota Kinabalu had no population figure, because their squares fell on the sea in the first count.
+enter('kk'); cells = json.load(open('public/data/cells.json')); fixed = 0
+for s in net['stations']:
+    if s['region'] == 'sabah' and s['playable'] and s['pop8'] == 0:
+        for r in (1, 3, 8): s[f'pop{r}'] = int(round(sum(p for lon, lat, p in cells if abs(lat - s['lat']) < .08 and km((lon, lat), (s['lon'], s['lat'])) < r), -1))
+        fixed += 1; print(s['name'], s['pop1'], s['pop3'], s['pop8'])
+if fixed: json.dump(net, open('public/data/network.json', 'w'), ensure_ascii=False, separators=(',', ':'))

@@ -2,9 +2,10 @@ import type { TextKey } from './en';
 import { m2ms } from './m2';
 import { m3ms } from './m3';
 import { m4ms } from './m4';
+import { m4bms } from './m4b';
 /** Teks Bahasa Melayu. Draft translation: needs a check by a fluent speaker (see README). */
 export const ms: Record<TextKey, string> = {
-  ...m2ms, ...m3ms, ...m4ms,
+  ...m2ms, ...m3ms, ...m4ms, ...m4bms,
   'app.title': 'Restoring Malayan Rail', 'app.loading': 'Memuatkan rangkaian…', 'app.failed': 'Permainan tidak dapat dimulakan. {why}', 'app.skip': 'Terus ke perkhidmatan',
   'app.map': 'Peta kereta api. Guna Cari atau panel untuk mencapai laluan dan stesen dengan papan kekunci.', 'app.panel': 'Pengurusan wilayah', 'app.details': 'Butiran perkara yang dipilih',
   'region.peninsula': 'Semenanjung', 'region.sabah': 'Sabah', 'region.sarawak': 'Sarawak', 'region.group': 'Wilayah',
@@ -18,7 +19,7 @@ export const ms: Record<TextKey, string> = {
 
   'svc.title': 'Perkhidmatan {region}', 'svc.intro': 'Pilih perkhidmatan untuk mengubah tren, waktu atau tambang.', 'svc.each': '{n} perjalanan sehala sehari, {stock}', 'svc.eachShort': '{n} perjalanan sehala sehari', 'svc.perDay': 'penumpang sehari', 'svc.freight': 'kargo', 'svc.paused': 'digantung', 'svc.new': 'Mulakan perkhidmatan baharu',
   'svc.under1': 'kurang 1',
-  'sarawak.title': 'Tiada kereta api di Sarawak', 'sarawak.p1': 'Sarawak tidak mempunyai kereta api yang beroperasi. Laluan lama ke selatan dari Kuching, kira-kira 16 km, ditutup pada abad lalu; sumber menyebut 1931 atau 1947.', 'sarawak.p2': 'Kuching sedang membina sistem transit bandar, tetapi kenderaannya menggunakan tayar getah, jadi ia tidak ditunjukkan sebagai rel.', 'sarawak.p3': 'Laluan baharu di sini hadir dalam bahagian permainan yang akan datang. Sehingga itu, wilayah ini hanya menerima geran perancangan yang kecil.',
+  'sarawak.title': 'Tiada kereta api di Sarawak', 'sarawak.p1': 'Sarawak tidak mempunyai kereta api yang beroperasi. Laluan lama ke selatan dari Kuching, kira-kira 16 km, ditutup pada abad lalu; sumber menyebut 1931 atau 1947.', 'sarawak.p2': 'Kuching sedang membina sistem transit bandar, tetapi kenderaannya menggunakan tayar getah, jadi ia tidak ditunjukkan sebagai rel.', 'sarawak.p3': 'Laluan baharu boleh dirancang di tab Laluan sebaik Babak 4 berjalan. Sehingga itu wilayah ini hanya menerima geran perancangan yang kecil.',
   'cat.klang': 'Lembah Klang', 'cat.north': 'Utara', 'cat.south': 'Selatan', 'cat.eastcoast': 'Pantai Timur', 'cat.night': 'Tren malam', 'cat.express': 'Ekspres', 'cat.freight': 'Kargo', 'cat.sabah': 'Sabah', 'cat.own': 'Baharu',
   'svc.name': '{cat}: {from} – {to}',
   'stock.commuterEmu': 'tren elektrik komuter', 'stock.expressEmu': 'tren elektrik ekspres', 'stock.dieselLoco': 'lokomotif diesel dan koc', 'stock.shuttleDmu': 'tren ulang-alik diesel', 'stock.ruralRailcar': 'gerabak ringan', 'stock.freightLoco': 'lokomotif dan gerabak kargo',

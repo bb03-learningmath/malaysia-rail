@@ -88,3 +88,7 @@ details>summary{cursor:pointer}details{margin:5px 0}.sr{position:absolute;width:
 [role=tabpanel]:focus{outline:none}
 .case th[colspan]{text-align:left;font-weight:600;padding-top:8px}.case tbody td{padding-top:0}.case th[colspan] small{font-weight:400;color:var(--soft)}
 .stoplist{margin:8px 0;padding-left:22px}.stoplist li{margin:4px 0}.stoplist button{min-height:30px;padding:2px 8px;margin-left:4px}#cityplan .inline input{width:90px}
+/* Milestone 4b */
+.choice[aria-pressed='true'] small { color: inherit; opacity: 1; }
+.terms { display: grid; gap: 6px; margin: 6px 0; }
+.terms label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; }

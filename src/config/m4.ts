@@ -38,14 +38,18 @@ export const LINES = {
      // [I]
   reserve: { perKm: 260_000, years: 12, landOff: 0.45, landDays: 0.5, homesGrow: 0.03 }, // [I] a reserved strip stays free of new homes
   /** Part paid by the federal and state governments: base, plus what the case adds. */
-  share: { base: 0.78, perRider: 0.00003, max: 0.93, relation: 0.0015 }, // [I]
+  share: { base: 0.78, perRider: 0.00003, perTonne: 1e-7, max: 0.93, relation: 0.0015 }, // [I]
   days: { talks: 60, submission: 120, display: 60, environment: 90, land: 150, permits: 45, tender: 40, buildFixed: 260, perKm: 6, inspection: 45 }, // [I]
   mix: { gradeSoft: 15, gradeMax: 25 },     // [E] per mille: above gradeSoft trains lose speed
   loopEvery: 9,                             // [E] km between passing places on a new single line
   /** Where trains from the new line run on to. This is what a railway can do and a feeder coach cannot. */
-  through: { cross: ['Kluang', 'Kulai', 'Kempas Baru', 'JB Sentral'], mersing: ['Kluang'], pontian: ['Kempas Baru', 'JB Sentral'], dickson: ['Seremban', 'Kajang', 'Bandar Tasik Selatan', 'KL Sentral'], melaka: ['Pulau Sebang/Tampin', 'Seremban', 'Kajang', 'Bandar Tasik Selatan', 'KL Sentral'], sitiawan: ['Taiping', 'Bukit Mertajam', 'Butterworth'] } as Record<LineId, string[]>,
-  act: { cross: 2, mersing: 2, pontian: 2, dickson: 3, melaka: 3, sitiawan: 3 } as Record<LineId, 2 | 3>,
-  level: { 2: 51, 3: 121 } as Record<2 | 3, number>,
+  through: { cross: ['Kluang', 'Kulai', 'Kempas Baru', 'JB Sentral'], mersing: ['Kluang'], pontian: ['Kempas Baru', 'JB Sentral'], dickson: ['Seremban', 'Kajang', 'Bandar Tasik Selatan', 'KL Sentral'], melaka: ['Pulau Sebang/Tampin', 'Seremban', 'Kajang', 'Bandar Tasik Selatan', 'KL Sentral'], sitiawan: ['Taiping', 'Bukit Mertajam', 'Butterworth'],
+    tuaran: ['Sembulan', 'Tanjung Aru', 'Putatan', 'Kinarut', 'Kawang', 'Papar'], sipitang: ['Beaufort', 'Membakut', 'Bongawan', 'Kimanis', 'Papar', 'Tanjung Aru'], kidurong: [], miri: ['Samalaju', 'Kidurong', 'Bintulu'], serian: [] } as Record<LineId, string[]>,
+  act: { cross: 2, mersing: 2, pontian: 2, dickson: 3, melaka: 3, sitiawan: 3, tuaran: 4, sipitang: 4, kidurong: 4, miri: 4, serian: 4 } as Record<LineId, 2 | 3 | 4>,
+  level: { 2: 51, 3: 121, 4: 170 } as Record<2 | 3 | 4, number>,
+  sarawakLevel: 250,
+  wide: { kmh: 1.3, cost: 1.18 },           // [E] standard gauge against metre gauge
+  borneoTrips: { rail: 10, coach: 14, lanes: 24 }, // [I] in a study
 };
 /** Coaches on ordinary roads, and the same with lanes of their own. */
 export const COACH = { setup: 6_000_000, days: 90, kmh: 62, lanes: { perKm: 7_500_000, kmh: 82, days: 420, share: 0.75 } }; // [E] speeds, [I] cost

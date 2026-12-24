@@ -3,6 +3,11 @@ import { ATTRACTION, CALENDAR, CONDITION, COSTS, DELAY, DEMAND, FARE_LIMITS, FRE
 import { ACCESS, ACT1, BUS, CARS, CLOSED_HABIT, CREWS, DIESEL, MISREAD, PLATFORM, REPLACEMENT, UPGRADES, XP } from '../config/works';
 import { FLOW, PIECE_EFFECT, TROUBLE } from '../config/m3';
 import { DELEGATE, DRIVERS, HUB, URBAN } from '../config/m4';
+import { GOODS, LATE_MODE, LIVE, TICKET } from '../config/m4b';
+import { dealsMonth, ownerPays } from './borneo';
+import { freightDay, freightMonth } from './freight';
+import { govDay, newGovs } from './gov';
+import { lastGain, lastPerMonth } from './last';
 import { SKILLS } from '../data/skills';
 import { ageAssets, firstCondition, firstEdgeConditions, makeDepots, makeTrain, nearestDepot } from './assets';
 import { accessGain, busCostPerMonth, changeWait, ownCells, routeIdeas, type OwnCell, type Place, type RouteIdea } from './buses';
@@ -35,6 +40,7 @@ export const DAYS = 30.4;
 export type Result = { ok: true; id?: string } | { ok: false; why: Msg };
 const OK: Result = { ok: true };
 const no = (key: string, args?: Msg['args']): Result => ({ ok: false, why: { key: 'why.' + key, args } });
+const GOODS_UPKEEP = GOODS.terminal.cost * 0.0015;
 const LEVELS: AlertLevel[] = ['info', 'warning', 'critical'];
 
 /** How well a station can be reached: gain from buses, share of users who come by bus, wait to change and share of missed connections by route. */
@@ -48,7 +54,9 @@ export const newMoney = () => ({ trouble: 0 as const, until: -1, funds: [], bid:
 export const newRules = () => ({ hard: false, over: null, freeMoney: false });
 export function newRegion(r: RegionId): RegionState { return { cash: REGION_BUDGET[r].cash, loan: 0, upkeep: 'normal', rescues: 0, entries: [], days: [], reports: [], last: null, riders: {}, boardings: {}, crews: CREWS[r].crews, parts: CREWS[r].parts, partsOnOrder: [], autoCare: true, reserve: 0, ...newMoney() }; }
 /** Everything Milestone 4a added to a saved game. */
-export const newSouth = () => ({ lines: {}, hubs: {}, roads: { fuel: 1, wide: {}, rts: false }, concession: false, dev: {}, support: [], feeders: {}, buses2: { care: 0 as const, budget: 1_500_000, drivers: DRIVERS.start, training: [] }, acts: { done: [], streak: 0, won2: null, won3: null } });
+export const newSouth = () => ({ lines: {}, hubs: {}, roads: { fuel: 1, wide: {}, rts: false }, concession: false, dev: {}, support: [], feeders: {}, buses2: { care: 0 as const, budget: 1_500_000, drivers: DRIVERS.start, training: [] }, acts: { done: [], streak: 0, won2: null, won3: null, won4: null } });
+/** Everything Milestone 4b added. */
+export const newBorneo = (seed: number, day = 0) => ({ gov: newGovs(seed, day), deals: {}, freight: { deals: [], terminals: {} }, last: {}, ticket: 0 as const, live: false });
 /** Everything Milestone 2 added to a saved game. Also used to bring older saves up to date. */
 export function newExtras(seed: number, net: Network, cond: GameState['edgeCondition'], day: number) {
   // One culvert has a hidden fault: somebody upstream filled in a drain. It is always on a busy enough single-track line away from Johor.
@@ -59,14 +67,14 @@ export function newExtras(seed: number, net: Network, cond: GameState['edgeCondi
     projects: [], quests: { offers: [], active: [], past: [], flags: {}, lastOffer: day - 99 }, standing: [], relations: { federal: 50, state: { Johor: 50 }, council: {} }, trust: {},
     act: { done: [], streak: 0, target: ACT1.target, won: null, reviewed: false },
     player: { xp: 0, skills: [], sandbox: false, best: {}, lastChoice: day, punctual: 0, ...newRules() },
-    tools: { fuelFixed: -1, schoolAt: '', schoolUntil: -1, pool: '', watch: '', cheapLoan: [], crewsDue: 0, types: {}, council: false, supplyUntil: -1, supplyPrice: 1 }, flow: {}, guards: {}, ...newSouth(),
+    tools: { fuelFixed: -1, schoolAt: '', schoolUntil: -1, pool: '', watch: '', cheapLoan: [], crewsDue: 0, types: {}, council: false, supplyUntil: -1, supplyPrice: 1 }, flow: {}, guards: {}, ...newSouth(), ...newBorneo(seed, day),
   } satisfies Partial<GameState>;
 }
 
 export function newGame(seed: number, net: Network, open: OpeningData): GameState {
   const g = new RailGraph(net), edgeCondition = firstEdgeConditions(seed, g);
   const st: GameState = {
-    version: 5, seed, day: 0, minute: CALENDAR.dayStart,
+    version: 6, seed, day: 0, minute: CALENDAR.dayStart,
     regions: { peninsula: newRegion('peninsula'), sabah: newRegion('sabah'), sarawak: newRegion('sarawak') },
     services: structuredClone(open.services), fares: structuredClone(open.fares), trains: [], depots: makeDepots(g),
     edgeCondition, stationCondition: Object.fromEntries(net.stations.filter((s) => s.playable && s.status === 'open').map((s) => [s.id, firstCondition(seed, s.id)])),
@@ -82,7 +90,7 @@ export function newGame(seed: number, net: Network, open: OpeningData): GameStat
   }
   return st;
 }
-const trackCondition = (st: GameState): TrackCondition => (id) => st.planned[id] ?? CONDITION.slowBelow;
+const trackCondition = (st: GameState): TrackCondition => (id) => Math.max(5, (st.planned[id] ?? CONDITION.slowBelow) - (st.player.late ? LATE_MODE.condition : 0));
 
 /** Joins the fixed map data to the changing game state. */
 export class Game {
@@ -118,7 +126,7 @@ export class Game {
   }
   addXp(n: number) {
     const p = this.state.player, was = levelOf(p.xp).level; p.xp += Math.max(0, n); const now = levelOf(p.xp).level; if (now === was) return;
-    this.bump(); const m = majors.filter((x) => x.level > was && x.level <= now);
+    const m = majors.filter((x) => x.level > was && x.level <= now); if (m.length) this.bump(); // other levels only bring a point to spend
     for (const x of m) { this.alert('warning', 'peninsula', { key: 'alert.major', args: { level: x.level, name: `@sk.${x.id}` } }, { kind: 'skills', id: x.id }); if (x.id === 'partnership') this.state.relations.state.Johor = Math.min(100, (this.state.relations.state.Johor ?? 50) + 10); }
     if (!m.length) this.alert('info', 'peninsula', { key: 'alert.level', args: { level: now } }, { kind: 'skills', id: '' });
   }
@@ -139,17 +147,17 @@ export class Game {
   nearPool(e: Edge) { const d = this.state.depots.find((x) => x.id === this.state.tools.pool); if (!d || !this.has('rapid')) return false; const s = this.graph.stations.get(d.station)!, c = e.coords[0]; return haversineKm(s.lon, s.lat, c[0], c[1]) < 120; }
   /** Section of today's map at a distance along a section of the original map. */
   edgeAt(root: string, km: number) { let best = root, from = 0; for (const c of this.state.changes) if (c.kind === 'addStation' && c.onEdge === root && c.atKm < km && c.atKm > from) { from = c.atKm; best = `${root}+${c.station.id}`; } return best; }
-  private tune(): Tune { const low = slowed(this), extra = Object.keys(low).length ? { ...this.state.slow } : this.state.slow; for (const e in low) extra[e] = (extra[e] ?? 0) + low[e]; return { turnround: this.has('turnround') ? 13 : TIMETABLE.turnroundMin, stop: this.has('boarding') ? 0.95 : 1, run: this.has('gentle') ? 1.01 : 1, extra, quick: { at: new Set(Object.entries(this.state.fit).filter(([, f]) => f.raise).map(([id]) => id)), stop: PIECE_EFFECT.raiseStop } }; }
+  private tune(): Tune { const low = slowed(this), extra = Object.keys(low).length ? { ...this.state.slow } : this.state.slow; for (const e in low) extra[e] = (extra[e] ?? 0) + low[e]; return { turnround: this.has('turnround') ? 13 : TIMETABLE.turnroundMin, stop: this.has('boarding') ? 0.95 : 1, run: (this.has('gentle') ? 1.01 : 1) * (this.state.player.late ? LATE_MODE.run : 1), extra, quick: { at: new Set(Object.entries(this.state.fit).filter(([, f]) => f.raise).map(([id]) => id)), stop: PIECE_EFFECT.raiseStop } }; }
 
   // ---- forecast ----
 
   /** What today's timetable would settle at, before daily variation. Refreshed on any change and at the start of each month. */
   forecast(r: RegionId): Forecast {
     const st = this.state, services = this.services(r);
-    const key = JSON.stringify([r, monthIndex(st.day), st.rev, services, services.map((s) => this.fare(s)), st.buses, st.fit, st.extra]);
+    const key = JSON.stringify([r, monthIndex(st.day), st.rev, services, services.map((s) => this.fare(s)), st.buses, st.fit, st.extra, st.last, st.ticket, st.live, !!st.player.late]);
     const hit = this.memo.get(key); if (hit) return hit;
     const cond = trackCondition(st), tune = this.tune(), timetable = buildTimetable(this.graph, services, cond, tune);
-    const { onTime, delay } = averageDay(timetable, this.monsoon(r), cond);
+    const { onTime, delay } = averageDay(timetable, this.extraChance(r), cond);
     const served = this.served(r, timetable), ck = served.join();
     if (!this.catchMemo.has(ck)) this.catchMemo.set(ck, catchments(this.graph, this.cells, served));
     const people = new Map(this.catchMemo.get(ck)!), saved: Record<string, number> = {}, access: Record<string, Access> = {};
@@ -160,10 +168,10 @@ export class Game {
     }
     const change: Record<string, number> = {};
     for (const id of served) {
-      const x = drawOf(this, id, () => this.own(id, served)); if (x !== 1) people.set(id, people.get(id)! * x);
+      const x = drawOf(this, id, () => this.own(id, served)); if (x !== 1) people.set(id, people.get(id)! * x); if (st.last[id]) people.set(id, people.get(id)! * lastGain(this, id, this.own(id, served)).gain ** 2);
       if (st.flow[id] || st.fit[id]) change[id] = flowOf(this, id).change;
     }
-    const input = { services, fares: st.fares, timetable, onTime, saved, change, road: roadNet(this), hubs: new Set(Object.keys(st.hubs)) };
+    const input = { services, fares: st.fares, timetable, onTime, saved, change, road: roadNet(this), hubs: new Set(Object.keys(st.hubs)), ticket: st.ticket };
     let demand = computeDemand(this.graph, people, input), again = false;
     // A full bus leaves people behind: the gain shrinks to what the buses can carry.
     for (const [id, a] of Object.entries(access)) for (const [b, share] of Object.entries(a.byRoute)) {
@@ -207,7 +215,7 @@ export class Game {
     let a = 0, b = 0; for (const [lon, lat, p, km] of this.own(id, served)) if (km < 1) { if (dx * (lat - s.lat) - dy * (lon - s.lon) > 0) a += p; else b += p; }
     return a + b ? Math.min(a, b) / (a + b) : 0;
   }
-  private savedAt(id: string, served: string[]) { const f = this.state.fit[id]; return comfortMin(this, id) + (f ? (f.gate ? ACCESS.gateSaveMin * this.farSide(id, served) : 0) + (f.shelter ? ACCESS.shelterSaveMin / 2 : 0) : 0); }
+  private savedAt(id: string, served: string[]) { const f = this.state.fit[id]; return comfortMin(this, id) + (this.state.live ? LIVE.saves : 0) + (f ? (f.gate ? ACCESS.gateSaveMin * this.farSide(id, served) : 0) + (f.shelter ? ACCESS.shelterSaveMin / 2 : 0) : 0); }
   /** Trains a day each way at a station, and a mark of their timetable that buses can be timed to. */
   trainsAt(id: string): { trips: number; mark: string } { const s = this.state.services.filter((x) => x.status === 'running' && x.fare && x.stops.includes(id)); return { trips: s.reduce((a, x) => a + x.tripsPerDay, 0), mark: s.map((x) => `${x.id}:${x.tripsPerDay}:${x.firstDep}:${x.lastDep}:${x.peakExtra ?? 0}`).sort().join() }; }
   inStep(b: BusRoute) { return b.timedTo !== null && (b.timedTo === this.trainsAt(b.station).mark || (b.follow && this.has('follow'))); }
@@ -216,8 +224,9 @@ export class Game {
     const share = here.reduce((a, s) => a + (1 - onTime[s.id]) * s.tripsPerDay, 0) / n, mean = here.reduce((a, s) => a + delay[s.id] * s.tripsPerDay, 0) / n, late = { share, min: share > 0.01 ? Math.min(60, Math.max(5, mean / share)) : 5 };
     const trips = this.trainsAt(id).trips, routes = this.state.buses.filter((b) => b.station === id && b.status === 'running'), waits = Object.fromEntries(routes.map((b) => [b.id, changeWait({ ...b, trips: b.trips * running(this, b) }, trips, this.inStep(b), late)]));
     const saved = this.state.fit[id]?.busBay ? ACCESS.bayWalkMin + ACCESS.bayCoverMin : 0;
-    return { ...accessGain(this.graph, this.own(id, served), id, routes.map((route) => ({ route, wait: waits[route.id].wait })), saved, roadNet(this).at(id).jam), waits, full: [] };
+    return { ...accessGain(this.graph, this.own(id, served), id, routes.map((b) => (this.state.ticket ? { ...b, fare: b.fare * TICKET.bus } : b)).map((route) => ({ route, wait: waits[route.id].wait })), saved, roadNet(this).at(id).jam), waits, full: [] };
   }
+  private extraChance(r: RegionId) { return this.monsoon(r) + (this.state.player.late ? LATE_MODE.chance : 0); }
   private monsoon(r: RegionId) { return DELAY.monsoon[r][calendarMonth(this.state.day)]; }
   served(r: RegionId, tt: Timetable) {
     return [...new Set(this.services(r).filter((s) => s.status === 'running' && s.tripsPerDay > 0 && !STOCK[s.stock].freight && !tt.failed.includes(s.id)).flatMap((s) => s.stops))].sort();
@@ -225,7 +234,7 @@ export class Game {
   /** One door-to-door trip on today's timetable. */
   trip(from: string, to: string) {
     const r = this.graph.stations.get(from)!.region, f = this.forecast(r), served = this.served(r, f.timetable), c = this.catchMemo.get(served.join())!, saved = Object.fromEntries(served.map((x) => [x, this.savedAt(x, served)]));
-    return planTrip(this.graph, c, { services: this.services(r), fares: this.state.fares, timetable: f.timetable, onTime: f.onTime, saved, change: Object.fromEntries(served.filter((x) => this.state.flow[x] || this.state.fit[x]).map((x) => [x, flowOf(this, x).change])), road: roadNet(this), hubs: new Set(Object.keys(this.state.hubs)) }, from, to);
+    return planTrip(this.graph, c, { services: this.services(r), fares: this.state.fares, timetable: f.timetable, onTime: f.onTime, saved, change: Object.fromEntries(served.filter((x) => this.state.flow[x] || this.state.fit[x]).map((x) => [x, flowOf(this, x).change])), road: roadNet(this), hubs: new Set(Object.keys(this.state.hubs)), ticket: this.state.ticket }, from, to);
   }
 
   /** What is broken or shut today. */
@@ -244,7 +253,7 @@ export class Game {
   dayRun(r: RegionId): DayRun {
     const f = this.forecast(r), d = this.disrupted(r), key = `${r}|${this.state.day}|${this.cutMemo!.key}|${this.services(r).map((s) => this.shortOf(s.id).toFixed(2)).join()}`, hit = this.today.get(key);
     if (hit && this.runOf === f) return hit;
-    const run = runDay({ trains: this.trainsToday(r), failed: f.timetable.failed }, this.state.seed, this.state.day, this.monsoon(r), trackCondition(this.state), 'delay', d);
+    const run = runDay({ trains: this.trainsToday(r), failed: f.timetable.failed }, this.state.seed, this.state.day, this.extraChance(r), trackCondition(this.state), 'delay', d);
     this.runOf = f; this.today.clear(); this.today.set(key, run);
     return run;
   }
@@ -273,14 +282,14 @@ export class Game {
     ageAssets(st, kmToday, (kind, id, part, value, region) => {
       if (kind === 'edge') this.alert(st.regions[region].autoCare && !this.focus(id) ? 'info' : 'warning', region, { key: 'alert.poorTrack', args: { part: '@part.' + part, value } }, { kind: 'edge', id });
       else this.alert('info', region, { key: 'alert.poorTrain', args: { id: id.toUpperCase(), value } });
-    }, (id) => this.graph.edges.get(id)!.region, (id) => (wear[id] ?? 0) + this.monsoon(this.graph.edges.get(id)!.region) * CONDITION.wetWear, MISREAD * (this.has('trackWalk') ? 0.5 : 1));
-    crossingsDay(this, this.trainsOver()); evening(this); projectsDay(this); fundsDay(this); questsDay(this); actDay(this); linesDay(this); roadsDay(this); cityDay(this); actsDay(this);
+    }, (id) => this.graph.edges.get(id)!.region, (id) => (wear[id] ?? 0) + this.monsoon(this.graph.edges.get(id)!.region) * CONDITION.wetWear + (st.player.late ? LATE_MODE.wear : 0), MISREAD * (this.has('trackWalk') ? 0.5 : 1));
+    crossingsDay(this, this.trainsOver()); evening(this); projectsDay(this); fundsDay(this); questsDay(this); actDay(this); linesDay(this); govDay(this); roadsDay(this); cityDay(this); actsDay(this);
     if (st.tools.watch && this.has('bridgeWatch')) { const c = st.edgeCondition[st.tools.watch]?.bridges; if (c) { c.known = Math.round(c.now); c.seen = st.day; } }
     if (st.tools.crewsDue === st.day && st.day > 0) { st.regions.peninsula.crews++; this.alert('info', 'peninsula', { key: 'alert.crew' }, { kind: 'care', id: '' }); }
     if (isMonthEnd(st.day)) {
       const reps: Partial<Record<RegionId, MonthReport>> = {};
       for (const r of REGIONS) { this.closeMonth(r); reps[r] = st.regions[r].reports.at(-1)!; }
-      this.countFlow(); actMonth(this, reps.peninsula!); actsMonth(this, reps.peninsula!); supportMonth(this, reps.peninsula!); devDay(this); awardMonth(this, reps); this.punctualGrant(reps.peninsula!);
+      this.countFlow(); actMonth(this, reps.peninsula!); supportMonth(this); freightMonth(this, reps.peninsula!.days); dealsMonth(this); actsMonth(this, reps.peninsula!); devDay(this); awardMonth(this, reps); this.punctualGrant(reps.peninsula!);
       if (this.has('haltHosts')) for (const s of this.graph.stations.values()) if (s.kind === 'halt' && st.stationCondition[s.id]) { const c = st.stationCondition[s.id]; c.known = Math.round(c.now); c.seen = st.day; }
     }
     st.day++; st.minute = CALENDAR.dayStart; this.today.clear();
@@ -324,7 +333,7 @@ export class Game {
       const wobble = 1 + signed(st.seed, 'riders', day, s.id) * DEMAND.noise;
       let riders = 0, fares = 0;
       const km = sh.km * (1 - runs), running = km * k.costPerTrainKm * (k.electric ? 1 : this.fuel()) * (this.has('gentle') ? 0.98 : 1);
-      if (k.freight) { fares = km * FREIGHT.revenuePerTrainKm * FREIGHT.weekday[wd] * wobble; add('freight', s.id, fares); }
+      if (k.freight) { fares = freightDay(this, s, 1 - runs, FREIGHT.weekday[wd]) ?? (s.category === 'freight' ? km * FREIGHT.revenuePerTrainKm * FREIGHT.weekday[wd] * wobble : 0); add('freight', s.id, fares); }
       else if (d) {
         // Opening services start at their settled level. After a change riders respond over months.
         const from = rs.riders[s.id] ?? (day === 0 ? d.riders : 0);
@@ -354,8 +363,9 @@ export class Game {
     cost('stations', r, stations / DAYS);
     cost('track', r, (this.trackCost(r) * MAINTENANCE[rs.upkeep].cost) / DAYS);
     for (const b of st.buses) if (b.region === r && b.status === 'running') {
-      cost('buses', b.id, busCostPerMonth(b) / DAYS); const a = f.access[b.station], on = rs.boardings[b.station] ?? 0; if (a) add('buses', b.id, 2 * on * (a.byRoute[b.id] ?? 0) * b.fare); const own = localRiders(this, b); add('buses', b.id, own * b.fare); if (b.mode && b.mode !== 'bus') out.riders += own;
+      cost('buses', b.id, busCostPerMonth(b) / DAYS); const a = f.access[b.station], on = rs.boardings[b.station] ?? 0; if (a) add('buses', b.id, 2 * on * (a.byRoute[b.id] ?? 0) * b.fare * (st.ticket ? TICKET.bus : 1)); const own = localRiders(this, b); add('buses', b.id, own * b.fare); if (b.mode && b.mode !== 'bus') out.riders += own;
     }
+    const way = lastPerMonth(this, r) + Object.keys(st.freight.terminals).filter((id) => this.graph.stations.get(id)?.region === r).length * GOODS_UPKEEP; if (way) cost('buses', 'last', way / DAYS); if (r === 'peninsula' && (st.ticket || st.live)) cost('stations', 'ticket', (TICKET.perMonth[st.ticket] + (st.live ? LIVE.perMonth : 0)) / DAYS);
     if (r === 'peninsula') { cost('stations', r, (Object.keys(st.hubs).length * HUB.perMonth) / DAYS); cost('buses', 'care', DELEGATE.perMonth[st.buses2.care] / DAYS); }
     for (const x of st.standing) if (x.region === r) cost('quests', x.quest, x.perMonth / DAYS);
     add('overhead', r, -spent.v * COSTS.overheadShare);
@@ -405,7 +415,7 @@ export class Game {
   trackCost(r: RegionId): number {
     let c = 0;
     for (const e of this.graph.edges.values())
-      if (e.region === r && e.playable && e.status === 'open' && e.use !== 'none' && e.system !== 'road') c += e.km * e.tracks * (COSTS.trackPerKmMonth + (e.electrified ? COSTS.wirePerKmMonth : 0));
+      if (e.region === r && e.playable && e.status === 'open' && e.use !== 'none' && e.system !== 'road') c += e.km * e.tracks * (1 - ownerPays(this, e.id)) * (COSTS.trackPerKmMonth + (e.electrified ? COSTS.wirePerKmMonth : 0));
     return c;
   }
   /** Average true condition of a region's track, weighted by length, from what inspections have found. */
@@ -454,7 +464,7 @@ export class Game {
     const way = this.graph.routeVia(s.stops, wayOf(s.stock) === 'road' && 'road');
     if (!way) return no('noTrack');
     if (STOCK[s.stock].electric && !this.graph.routeVia(s.stops, true)) return no('noWire');
-    if (way.steps.some((x) => x.edge.gaugeMm !== null && x.edge.gaugeMm !== 1000)) return no('gauge');
+    if (way.steps.some((x) => x.edge.gaugeMm !== null && x.edge.gaugeMm !== (STOCK[s.stock].gauge ?? 1000))) return no('gauge');
     return OK;
   }
 
@@ -484,11 +494,16 @@ export class Game {
     this.choice(); this.spend(s.region, id, COSTS.newServiceFee); this.staff(s.region);
     return { ok: true, id };
   }
+  /** A goods train for a customer with a contract. It has no fare table. */
+  addFreight(region: RegionId, stock: StockId, stops: string[], tripsPerDay: number): Result {
+    const id = `own${this.state.nextId}`, s: ServiceSpec = { id, region, category: 'own', stock, stops, tripsPerDay, firstDep: 300, lastDep: 1260, days: 127, cars: null, fare: '', status: 'running', src: { trips: 'invented', stops: 'invented', status: 'invented', stock: 'invented' } };
+    const v = this.validate(s); if (!v.ok) return v; this.state.nextId++; this.state.services.push(s); this.choice(); this.staff(region); return { ok: true, id };
+  }
   removeService(id: string): Result {
     const s = this.service(id); if (!s || s.category !== 'own') return no('onlyOwn');
     for (const t of this.trainsOf(id)) { t.service = null; t.status = 'spare'; }
     this.state.services = this.state.services.filter((x) => x !== s); this.state.fares = this.state.fares.filter((f) => f.id !== s.fare);
-    delete this.state.regions[s.region].riders[id]; this.staff(s.region);
+    this.state.freight.deals = this.state.freight.deals.filter((d) => d.service !== id); delete this.state.regions[s.region].riders[id]; this.staff(s.region);
     return OK;
   }
   setUpkeep(r: RegionId, u: RegionState['upkeep']) { this.state.regions[r].upkeep = u; this.choice(); }

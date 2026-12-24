@@ -110,7 +110,9 @@ people near a station. The game counts the 242,000 travellers a day at Woodlands
 
 ## New lines
 
-`scripts/data/9_build_lines.py` works out the routes. All six lines and all their stops are **invented**; none is an official plan. They run from Kluang to Batu Pahat, Kluang to Mersing (coach only), Kempas Baru to Pontian, Seremban to Port Dickson, Tampin to Melaka, and Taiping to Sitiawan.
+`scripts/data/9_build_lines.py` works out the routes. All eleven lines and all their stops are **invented**; none is an official plan. In the Peninsula they run from Kluang to Batu Pahat, Kluang to Mersing (coach only), Kempas Baru to Pontian, Seremban to Port Dickson, Tampin to Melaka, and Taiping to Sitiawan. In Sabah they run from Sembulan through Kota Kinabalu to Tuaran, and from Beaufort to Sindumin. In Sarawak they run from Bintulu to Samalaju, from Samalaju to Miri, and from Kuching to Serian.
+
+A railway from Bintulu to Samalaju has been proposed in life. News reports of May 2026 say Sarawak wants to build it first, as part of the Trans-Borneo Railway ([The Borneo Post](https://www.theborneopost.com/2026/05/30/sarawak-to-prioritise-bintulu-samalaju-rail-link-under-trans-borneo-railway-plan/)). No route was published in the reports found, so the route and stops in the game are invented.
 
 The Lines tab offers up to three routes for a railway:
 
@@ -123,6 +125,8 @@ How the other figures were made:
 - **Stops** were placed by hand in or near existing towns. The people around them come from the same population map as the rest of the game.
 - **Slopes, cuttings and curves** come from elevation tiles with points tens of metres apart, so they are rough. A real survey would differ.
 - **Residents in the way** counts the people in a strip 120 m wide.
+- **Wet ground** in Sabah and Sarawak is taken from height and slope, not from a soil map, so it is rough.
+- **Goods customers**, their tonnes and their road prices are invented.
 - **Building costs** are estimated from public figures for other projects in Malaysia, which vary widely. The share paid by the governments is invented.
 
 ## City routes

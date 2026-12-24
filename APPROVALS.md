@@ -50,8 +50,12 @@ read in full. Each point is marked:
 | Point | Mark | Source |
 |---|---|---|
 | Whether the Railways Act covers the Sabah railway. The Act names Sabah, Sarawak and Labuan, but a law firm's note says its definition leaves out the Sabah railway, which has its own older Ordinance | Unclear | [Naqiz & Partners](https://naqiz.com/2017/09/11/applicable-laws-and-regulations-for-rail-transportation-in-malaysia/) |
+| Sabah's own legislature may make laws about the Sabah Railway, under State List IIA of the constitution | Reported | [Journal of Malaysian and Comparative Law](https://ijeas.um.edu.my/index.php/JMCL/article/download/61843/18386/171738) |
 | Land is taken under state law, not the Peninsular Act | Reported | [Act 463](https://www.commonlii.org/my/legis/consol_act/ra1991121/) |
-| Time limits under those state laws, and Sarawak's own environmental rules. These are needed before new lines are planned there | Not found | |
+| In Sarawak the Land Code governs this. Sections 46 to 49 cover taking land for a public purpose. The value is set at the date of the notice under section 47 or 48, and a dispute over the amount can go to court | Reported | [Land and Survey Department](https://landsurvey.sarawak.gov.my/web/subpage/webpage_view/1581), [The Borneo Post, 2010](https://www.theborneopost.com/2010/10/31/land-and-survey-director-explains-need-to-acquire-land/) |
+| Native customary rights over land in Sarawak are recognised by the Land Code (section 5). They can be ended for a public purpose, with compensation | Reported | [Land and Survey Department](https://landsurvey.sarawak.gov.my/web/subpage/webpage_view/1635) |
+| Sarawak has its own environmental law, the Natural Resources and Environment Ordinance, and its own board. A law passed in November 2024 widened the state's powers | Reported | [The Star](https://www.thestar.com.my/news/nation/2024/11/12/new-bill-gives-s039wak-full-regulatory-power-in-environmental-matters), [the board's questions and answers](https://nreb.gov.my/web/subpage/faq_view) |
+| Whether that Ordinance lists railways among the works that need an assessment, a railway law of Sarawak, and the current Sabah law on taking land | Not found | |
 
 ### The three planned halts on the Pasir Gudang line
 
@@ -82,5 +86,16 @@ Simplified on purpose:
 - The council, state and ministry are not separate steps, and planning permission is part of the regulator's review.
 - One application can cover up to three small halts once the player reaches level 20. This is a game rule.
 - Station improvements such as a shelter or bus bay need no approval, except a second gate, which waits 21 days for a permit.
+- New lines in Sabah and Sarawak have two extra steps, described below.
 - Resident groups are homeowners, traders, commuters, landowners and families living on railway land. Their views depend on the site and on
   what you offer. Ethnicity and religion are not in the model.
+
+### New lines in Sabah and Sarawak
+
+The steps are the same for both, although the laws differ. All times, prices and leaders are invented (`src/config/m4b.ts`).
+
+1. **The route, 90 days.** You can meet the communities, map with them who uses the land, invite an independent observer, and raise the line over wet ground. Without a map some claims come up late, when they cost more time.
+2. **Agreement between the federal government, the state and the agency.** You propose who pays, who owns the line, who runs the trains, how much work goes to local firms, how fares are shared and who carries higher costs. Each government judges the terms by its own aims, and both have to agree.
+3. **Submission, environment report and land.** Land can have a title, be farmed for generations under native customary rights, be shared by a village, or hold graves. You can pay the full value, add a lasting share in the line, move the route, or ask the state to take the land. Taking it needs at least 240 days, can go to court, and lowers trust and relations with the state.
+
+The game does not judge whether a claim is valid. It shows how much evidence there is and what the people who made the claim ask for. The steps for proving native customary rights in life are more complex than this.

@@ -7,7 +7,7 @@ This file merges two briefs from the game's owner: the original prompt, and addi
 Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements. Part E records later
 changes from `docs/chat-essentials.md` and was approved the same day. The additions are kept in `docs/design-additions.md`.
 
-**What is built:** Milestones 1 to 3 of seven, and Milestone 4a, the Peninsula half of the fourth (Part B). README.md describes the game as it plays today.
+**What is built:** Milestones 1 to 4 of seven (Part B). README.md describes the game as it plays today.
 
 # Part A. Contradictions and how they are resolved
 
@@ -41,7 +41,7 @@ At the written speeds a three-year train order arrives after 37 minutes at Norma
 
 ## Cut or postponed
 
-Nothing is cut. Postponed: old Kuching line scenario (Milestone 4b, optional);
+Nothing is cut. Postponed: old Kuching line scenario (optional in Milestone 4b, not built);
 KTMB's GTFS timetable and monthly ridership (until data.gov.my can be reached; noted trip counts are used until then).
 
 ## Facts checked again on 24 December 2026
@@ -50,8 +50,8 @@ These come from search summaries, because the news sites are blocked from the bu
 
 - **ECRL:** opened 12 December 2026 from Kota Bharu to Gombak, 523 km and 16 stations. The Port Klang section is targeted for January 2028. [Business Today](https://www.businesstoday.com.my/2026/12/12/ecrl-is-about-to-reshape-east-coast-moving-people-and-goods-faster-than-ever-before/), [NST](https://www.nst.com.my/amp/news/nation/2026/12/1597402/first-ecrl-passengers-excited-commercial-services-begin). The game map already has 519 km of it as open.
 - **Shuttle Selatan trains:** 10 new electric sets for more than RM200 million, in two to three years. [Bernama](https://bernama.com/en/news.php?id=2569271). One outlet printed RM2 billion, which looks like an error.
-- **Trans-Borneo Railway:** study finished 7 August 2026 and found it technically feasible. The same report says the full network is **not** commercially viable on its own and needs heavy government support. [The Star](https://www.thestar.com.my/news/nation/2026/10/14/federal-study-found-trans-borneo-railway-project-feasible-s039wak-assembly-told). No source was found for a Bintulu-Kidurong rail proposal, so that mission will be labelled invented unless one turns up.
-- **Sarawak law:** the working assumptions in D4 are not verified yet. That research must be in `APPROVALS.md` before Milestone 4b starts.
+- **Trans-Borneo Railway:** study finished 7 August 2026 and found it technically feasible. The same report says the full network is **not** commercially viable on its own and needs heavy government support. [The Star](https://www.thestar.com.my/news/nation/2026/10/14/federal-study-found-trans-borneo-railway-project-feasible-s039wak-assembly-told). A railway from Bintulu to Samalaju is a reported proposal of the Sarawak government: [The Borneo Post](https://www.theborneopost.com/2026/05/30/sarawak-to-prioritise-bintulu-samalaju-rail-link-under-trans-borneo-railway-plan/). The route in the game is invented.
+- **Sarawak law:** checked as far as search summaries allow. `APPROVALS.md` lists what was reported and what was not found.
 
 # Part B. Plan and progress
 
@@ -96,11 +96,15 @@ Two choices were made while building. Governments pay about 80 to 90% of a new r
 
 Simplified against the plan: trams do not have depots or conflicts at single junctions, and the rail link to Singapore changes demand but shows no trains.
 
-Requirements of Milestone 4 that 4a did not build. They are proposed for 4b:
-- From D8: on-demand vans, e-hailing and cycling as ways to reach a station; live information for passengers; a map layer of how many people can reach each station in 15, 30 and 45 minutes; and the side quests School Run, Clinic Day and Island Connection.
-- From D10: ready-made 60, 30 and 15 minute patterns; a check whether journey times between meeting points fit; one ticket across trains and buses, with a guaranteed connection; and a score for the share of people within 30 minutes of a useful service.
+**Milestone 4b, Sabah and Sarawak: done on 24 December 2026**
+1. Five new lines, two gauges, and early work with communities and landholders (`src/sim/borneo.ts`).
+2. Agreements between the federal government, the state and the agency, with elections that change what a government wants (`src/sim/gov.ts`).
+3. Renewal of the old line in Sabah in three parts.
+4. Goods: customers who compare the whole price by train and by road, terminals, contracts and loads for the way back (`src/sim/freight.ts`).
+5. Act 4, "Across the Sea" (`src/sim/acts.ts`).
+6. The tools of D8 and D10 that 4a had left out (`src/sim/last.ts`): bicycles, booked cars and vans on demand; live times; a map of who can reach a station in 15, 30 and 45 minutes; the quests School Run, Clinic Day and Island Connection; ready-made hourly, half-hourly and quarter-hourly timetables; a check of ride times between meeting points; one ticket with a promise; and a score for people within 30 minutes of a useful train.
 
-**Milestone 4b, Sabah and Sarawak:** not started. It holds what E3 lists for the two regions, and waits for the owner's reply to 4a.
+Choices made while building: both governments pay a monthly sum towards trains on agreed lines and renewed track, because Sabah otherwise ran out of money after every improvement. Winning Act 3 also brings a building grant to Sabah and Sarawak. The scenario about the old line in Kuching was optional and is not built.
 **Milestones 5 to 7:** as in the table in D1.
 
 # Part C. Milestone 1 data model changes

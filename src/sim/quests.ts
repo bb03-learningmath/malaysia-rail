@@ -7,7 +7,7 @@ import type { Game, Result } from './game';
 import { lineRiders, lineServices } from './progress';
 import { rel, trust } from './projects';
 import { rand } from './rng';
-import type { QuestRun } from './types';
+import type { QuestRun, RegionId } from './types';
 
 type Ctx = QuestRun['ctx'];
 /** Facts a condition can test, with the range each can take (used by the validator). */
@@ -28,14 +28,26 @@ export const FINDERS: Record<string, (g: Game) => Ctx | null> = {
   pasirGudang: (g) => { const s = g.net.stations.find((x) => x.name === 'Pasir Gudang' && x.playable); return s && on(g).some((x) => x.stops.includes(s.id)) ? { station: s.id } : null; },
   /** A stop on a new line that trains or coaches have served for a while. */
   newStop: (g) => { const s = [...g.graph.stations.values()].find((x) => x.id.startsWith('n-') && g.state.services.some((y) => y.status === 'running' && y.fare && y.stops.includes(x.id)) && Object.values(g.state.lines).some((l) => l!.since !== undefined && g.state.day - l!.since > 30)); return s ? { station: s.id } : null; },
+  schoolStop: (g) => stopLike(g, (n) => n > 300 && n < 6000),
+  quietStop: (g) => stopLike(g, (n) => n > 20 && n <= 300),
+  /** A served stop where boats to an island leave. */
+  jettyStop: (g) => { const s = [...g.graph.stations.values()].find((x) => JETTIES.includes(x.name) && x.status === 'open' && g.trainsAt(x.id).trips > 0); return s ? { station: s.id } : null; },
   repeatCulvert: (g) => { const n: Record<string, number> = {}; for (const f of g.state.past) if (f.kind === 'washout' && g.state.weak[f.at] && f.day > g.state.day - 365) n[f.at] = (n[f.at] ?? 0) + 1; const e = Object.keys(n).find((k) => n[k] >= 2); return e ? { edge: e } : null; },
   signalFault: (g) => { const f = g.state.past.find((x) => x.kind === 'signalFault' && x.days >= 2 && x.day > g.state.day - 30); return f ? { edge: f.at } : null; },
   floodedEast: (g) => { const wet = DELAY.monsoon.peninsula[calendarMonth(g.state.day)] > 0.015; const f = wet && g.state.faults.find((x) => x.region === 'peninsula' && (x.kind === 'washout' || x.kind === 'flood') && g.isEast(x.at) && x.day >= g.state.day - 1 && !g.state.weak[x.at]); return f ? { edge: f.at, fault: f.id } : null; },
 };
+/** The stop in the game where an island ferry leaves [unverified; the ferry firm in the quest is invented]. */
+const JETTIES = ['Mersing'];
+const stopLike = (g: Game, ok: (perDay: number) => boolean): Ctx | null => {
+  const list = [...g.graph.stations.values()].filter((s) => s.playable && s.status === 'open' && g.trainsAt(s.id).trips > 0 && ok(g.state.flow[s.id]?.on ?? 0) && !g.state.extra[s.id]);
+  return list.length ? { station: list[Math.floor(rand(g.state.seed, 'stop', Math.floor(g.state.day / 90)) * list.length)].id } : null;
+};
+/** Whose money a quest uses: the region of the station or line it is about. */
+export const regionOf = (g: Game, r: QuestRun): RegionId => g.graph.stations.get(r.ctx.station)?.region ?? 'peninsula';
 /** What a choice or an ending can change. */
 export const EFFECTS: Record<string, (g: Game, e: Effect, r: QuestRun) => void> = {
-  pay: (g, e, r) => g.pay('peninsula', 'quests', 'q.' + r.id, e.n!),
-  monthly: (g, e, r) => { g.state.standing.push({ id: `s${g.state.nextId++}`, region: 'peninsula', perMonth: e.n!, name: { key: `q.${r.id}.pay.${e.name}` }, quest: r.id, flag: e.name! }); g.state.quests.flags[e.name!] = 1; },
+  pay: (g, e, r) => g.pay(regionOf(g, r), 'quests', 'q.' + r.id, e.n!),
+  monthly: (g, e, r) => { g.state.standing.push({ id: `s${g.state.nextId++}`, region: regionOf(g, r), perMonth: e.n!, name: { key: `q.${r.id}.pay.${e.name}` }, quest: r.id, flag: e.name! }); g.state.quests.flags[e.name!] = 1; },
   stopMonthly: (g, e) => { g.state.standing = g.state.standing.filter((s) => s.flag !== e.name); g.state.quests.flags[e.name!] = 0; },
   flag: (g, e) => { g.state.quests.flags[e.name!] = e.n!; },
   until: (g, e) => { g.state.quests.flags[e.name!] = g.state.day + e.n!; },
@@ -45,7 +57,7 @@ export const EFFECTS: Record<string, (g: Game, e: Effect, r: QuestRun) => void> 
   slow: (g, e, r) => { if (r.ctx.edge) { g.state.slow[r.ctx.edge] = e.n!; g.bump(); } },
   slowUntil: (g, e, r) => { g.state.slow[r.ctx.edge] = 3; g.state.quests.flags['slowEnd:' + r.ctx.edge] = g.state.day + e.n!; g.bump(); },
   people: (g, e, r) => { g.state.extra[r.ctx.station] = e.n!; g.bump(); },
-  shut: (g, e, r) => { const c = g.state.edgeCondition[r.ctx.edge]?.bridges; g.state.works.push({ id: `w${g.state.nextId++}`, region: 'peninsula', edge: r.ctx.edge, type: 'overhaul', part: 'bridges', method: 'full', buses: true, days: e.n!, left: e.n!, cost: 0 }); if (c) c.known = c.known ?? Math.round(c.now); },
+  shut: (g, e, r) => { const c = g.state.edgeCondition[r.ctx.edge]?.bridges; g.state.works.push({ id: `w${g.state.nextId++}`, region: regionOf(g, r), edge: r.ctx.edge, type: 'overhaul', part: 'bridges', method: 'full', buses: true, days: e.n!, left: e.n!, cost: 0 }); if (c) c.known = c.known ?? Math.round(c.now); },
   fixCulvert: (g, _e, r) => { g.state.weak[r.ctx.edge] = false; },
   faultDays: (g, e, r) => { const f = g.state.faults.find((x) => x.id === r.ctx.fault); if (f) { f.heldBy = undefined; f.left = e.n!; } },
   trimTarget: (g) => { g.state.act.target = ACT1.trimmedTarget; g.state.act.streak = 0; },
@@ -70,7 +82,7 @@ export function questsDay(g: Game) {
     const r: QuestRun = { id: d.id, stage: '', since: day, ctx }; if (!test(g, d.when, r)) continue;
     q.offers.push(r); if (!d.urgent) q.lastOffer = day; if (d.id === 'review') g.state.act.reviewed = true;
     const f = ctx.fault && g.state.faults.find((x) => x.id === ctx.fault); if (f) f.heldBy = d.id;
-    g.alert(d.urgent ? 'critical' : 'warning', 'peninsula', { key: 'alert.quest', args: { title: `@q.${d.id}.title` } }, { kind: 'quest', id: d.id });
+    g.alert(d.urgent ? 'critical' : 'warning', regionOf(g, r), { key: 'alert.quest', args: { title: `@q.${d.id}.title` } }, { kind: 'quest', id: d.id });
   }
   for (const r of [...q.active]) { const s = questOf(r.id).stages[r.stage]; if (s.type === 'wait' && day - r.since >= s.days) go(g, r, s.next); }
 }
@@ -81,10 +93,10 @@ function go(g: Game, r: QuestRun, to: string, quiet = false) {
     r.stage = to; const s = d.stages[to];
     if (s.type === 'branch') { to = s.branches.find((b) => test(g, b.if, r))?.next ?? s.else; continue; }
     if (s.type === 'wait') { run(g, s.effects, r); return; }
-    if (s.type === 'choice') { if (!quiet) g.alert('warning', 'peninsula', { key: 'alert.questChoice', args: { title: `@q.${r.id}.title` } }, { kind: 'quest', id: r.id }); return; }
+    if (s.type === 'choice') { if (!quiet) g.alert('warning', regionOf(g, r), { key: 'alert.questChoice', args: { title: `@q.${r.id}.title` } }, { kind: 'quest', id: r.id }); return; }
     run(g, s.effects, r); const q = g.state.quests; q.active = q.active.filter((x) => x !== r); q.past.push({ id: r.id, day: g.state.day, end: to });
     const f = r.ctx.fault && g.state.faults.find((x) => x.id === r.ctx.fault); if (f) f.heldBy = undefined;
-    g.alert('warning', 'peninsula', { key: s.good ? 'alert.questGood' : 'alert.questBad', args: { title: `@q.${r.id}.title` } }, { kind: 'quest', id: r.id }); return;
+    g.alert('warning', regionOf(g, r), { key: s.good ? 'alert.questGood' : 'alert.questBad', args: { title: `@q.${r.id}.title` } }, { kind: 'quest', id: r.id }); return;
   }
 }
 const run = (g: Game, list: Effect[] | undefined, r: QuestRun) => list?.forEach((e) => EFFECTS[e.do](g, e, r));
@@ -102,7 +114,7 @@ export function choose(g: Game, id: string, choice: string): Result {
   const r = g.state.quests.active.find((x) => x.id === id); if (!r) return g.no('gone');
   const s = questOf(id).stages[r.stage]; if (s.type !== 'choice') return g.no('gone');
   const c = s.choices.find((x) => x.id === choice); if (!c || (c.needs && !test(g, c.needs, r))) return g.no('gone');
-  const due = c.effects.filter((e) => e.do === 'pay').reduce((a, e) => a + e.n!, 0); if (due > g.state.regions.peninsula.cash) return g.no('noCash');
+  const due = c.effects.filter((e) => e.do === 'pay').reduce((a, e) => a + e.n!, 0); if (due > g.state.regions[regionOf(g, r)].cash) return g.no('noCash');
   const at = r.stage; run(g, c.effects, r); r.result = { key: `q.${id}.${at}.${choice}.result` }; go(g, r, c.next, true); g.choice(); return { ok: true };
 }
 /** Ends a running cost the player promised. People notice. */

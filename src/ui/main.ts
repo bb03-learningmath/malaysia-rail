@@ -2,12 +2,14 @@ import '@fontsource/barlow/400.css'; import '@fontsource/barlow/600.css';
 import '@fontsource/barlow-semi-condensed/400.css'; import '@fontsource/barlow-semi-condensed/600.css';
 import './style.css';
 import { CALENDAR, COSTS, FARE_LIMITS, SAMPLE_MINUTES_PER_SECOND, SPEEDS, STOCK, TIMETABLE, wayOf } from '../config/balance';
+import { rings } from '../sim/last';
+import { dealOf } from './borneo';
 import { dateName, getLang, say, setLang, t, type Lang } from '../i18n';
 import type { TextKey } from '../i18n/en';
 import { Game, newGame, REGIONS, stationsBetween, type OpeningData, type Result } from '../sim/game';
 import type { DayRun } from '../sim/operations';
 import { deserialize, SaveError, serialize } from '../sim/save';
-import type { Alert, AlertLevel, Crossing, Detail, LineData, LineId, Network, PopCells, RegionId, StockId, UpgradeId, Upkeep, WorkType } from '../sim/types';
+import type { Deal, Alert, AlertLevel, Crossing, Detail, LineData, LineId, Network, PopCells, RegionId, StockId, UpgradeId, Upkeep, WorkType } from '../sim/types';
 import { $, esc, hhmm, rm, toMin } from './dom';
 import { GameMap, loadMapFonts } from './map';
 import { C } from './theme';
@@ -30,7 +32,7 @@ import * as V from './views';
 type Speed = keyof typeof SPEEDS;
 const SAVE = 'restoring-malayan-rail', LANG = SAVE + '-lang', LOW = SAVE + '-low', DAY = CALENDAR.dayEnd - CALENDAR.dayStart;
 let game: Game, map: GameMap, opening: OpeningData;
-let region: RegionId = 'peninsula', tab: V.Tab = 'story', sel: V.Sel = null, fleetType = '', tripTo = '', busAt = '', busGain: number[] = [], openBus = '', openLine: LineId | '' = '', planOnMap: LineId | '' = '', city: CityPlan | null = null;
+let region: RegionId = 'peninsula', tab: V.Tab = 'story', sel: V.Sel = null, fleetType = '', tripTo = '', busAt = '', busGain: number[] = [], openBus = '', openLine: LineId | '' = '', planOnMap: LineId | '' = '', city: CityPlan | null = null, deal: Deal | null = null, ringAt = '';
 const linePlan: LinePlan = { route: 'new', wired: false, tracks: 1 };
 const picked = new Set<string>(), work: V.View['work'] = { type: 'inspect', part: 'track', method: 'night' };
 /** The last alert the player has seen. Old alerts are dropped in long games, so this is the alert itself, not its number. */
@@ -42,7 +44,7 @@ let part = 0, sampleMinute = 7 * 60;
 /** True once a day has been watched at Dispatcher speed: it is then closed with the delays the player saw. */
 let watched = false, yesterday: DayRun | null = null;
 
-const view = (): V.View => ({ game, region, sel, fleetType, tripTo, picked, busAt, busGain, openBus, openLine, planOnMap, linePlan, city, work, live: speed === 'dispatcher' ? map.trains.live.map((x) => ({ service: x.train.service, up: x.train.up, late: x.late })) : null });
+const view = (): V.View => ({ game, region, sel, fleetType, tripTo, picked, busAt, busGain, openBus, openLine, planOnMap, linePlan, city, deal, ringAt, work, live: speed === 'dispatcher' ? map.trains.live.map((x) => ({ service: x.train.service, up: x.train.up, late: x.late })) : null });
 const errorText = (e: unknown) => (e instanceof SaveError ? say(e.msg) : (e as Error).message);
 
 async function boot() {
@@ -85,6 +87,7 @@ function setTrains() {
   map.extras({
     buses: game.state.buses.filter((b) => b.status === 'running').map((b) => { const s = game.graph.stations.get(b.station)!; return { mode: b.mode ?? 'bus', path: b.path ?? [[s.lon, s.lat] as [number, number], ...b.stops], stops: b.stops }; }), plan: planned(), shut: [...cut.blocked.keys()],
     sites: live(game).filter((p) => p.kind === 'halt').map((p) => { const s = siteOn(game, p.at)!; return { n: SITES.find((x) => x.id === p.at)!.name, at: [s.lon, s.lat] as [number, number] }; }),
+    rings: ringAt && game.graph.stations.has(ringAt) ? rings(game, ringAt) : [],
   });
   if (speed === 'dispatcher') map.trains.setRuns([{ runs: game.dayRun(region).runs, dayAgo: false }, { runs: yesterday?.runs ?? sample(), dayAgo: true }]);
   else map.trains.setRuns([{ runs: sample(), dayAgo: false }, { runs: sample(), dayAgo: true }]);
@@ -226,6 +229,8 @@ $('#panel').addEventListener('change', (e) => {
   const x = e.target as HTMLSelectElement;
   if (x.dataset.s === 'fleet') { fleetType = x.value; panel(); } if (x.dataset.s === 'busAt') { busAt = x.value; busGain = busAt ? busEffects() : []; panel(); } if (x.dataset.s === 'autoCare') { game.state.regions[region].autoCare = (e.target as HTMLInputElement).checked; save(); } if (x.dataset.s === 'pool') { const r = game.useTool('pool', x.value); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (x.dataset.s === 'lineRoute') { linePlan.route = x.value as 'new'; setTrains(); panel(); } if (x.dataset.s === 'lineWired') { linePlan.wired = (e.target as HTMLInputElement).checked; panel(); } if (x.dataset.s === 'lineDouble') { linePlan.tracks = (e.target as HTMLInputElement).checked ? 2 : 1; panel(); }
+  if (x.dataset.s === 'lineGauge') { linePlan.gauge = x.value === '1435' ? 1435 : 1000; panel(); }
+  if (x.dataset.s === 'deal') { const p = game.state.projects.find((q) => q.stage === 'deal' || q.ask === 'deal'); if (p) { deal = { ...dealOf(view(), p), [x.dataset.f!]: ['owner', 'operator', 'over'].includes(x.dataset.f!) ? x.value : Number(x.value) }; panel(); } }
   if (x.dataset.s === 'operator' || x.dataset.s === 'hands') { openBus = x.dataset.id!; const r = x.dataset.s === 'operator' ? act(game, region, ['operator', x.dataset.id!, x.value]) : game.editBus(x.dataset.id!, { hands: (e.target as HTMLInputElement).checked }); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (x.dataset.s === 'careBudget') { const r = setCare(game, game.state.buses2.care, Number(x.value) * 1e6); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (city && x.dataset.s === 'cityStop' && x.value) addStop(city.places[+x.value].at); if (city && x.dataset.s === 'cityRing') { city.ring = (e.target as HTMLInputElement).checked; retrace(); } if (city && x.dataset.s === 'cityTrips') { city.trips = Math.max(1, Math.min(180, Math.round(+x.value) || 1)); panel(); }
@@ -253,9 +258,10 @@ function doAct(b: HTMLElement) {
   if (a[0] === 'city') { cityDo(a[1], a[2]); return; }
   if (a[0] === 'pick') { if (!picked.delete(a[1])) picked.add(a[1]); panel(); return; }
   if (['standing', 'busRemove', 'cancelWork'].includes(a[0]) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t(a[0] === 'standing' ? 'qs.sure' : 'd.sure'); return; }
-  const r = act(game, region, a), plan = !!station && $<HTMLDialogElement>('#dlg').open;
+  if (a[0] === 'rings') { ringAt = ringAt === a[1] ? '' : a[1]; if (ringAt) { const s = game.graph.stations.get(ringAt)!; map.focus(s.lon, s.lat, 11.6); } setTrains(); inspect(); return; }
+  const terms = a[0] === 'signDeal' ? dealOf(view(), game.state.projects.find((p) => p.id === a[1])!) : undefined, r = act(game, region, a, terms), plan = !!station && $<HTMLDialogElement>('#dlg').open;
   if (!r.ok) { if (plan) { station!.err = say(r.why); stationDraw(); $('#sperr').scrollIntoView({ block: 'center' }); } else toast(say(r.why)); return; }
-  if (a[0] === 'propose') picked.clear(); if (a[0] === 'bus') { openBus = r.id ?? ''; busAt = ''; busGain = []; }
+  if (a[0] === 'signDeal') deal = null; if (a[0] === 'propose') picked.clear(); if (a[0] === 'bus') { openBus = r.id ?? ''; busAt = ''; busGain = []; }
   if (a[0] === 'accept' || a[0] === 'choose') { const s = game.state.alerts.at(-1); if (s?.msg.key.startsWith('alert.quest')) toast(say(s.msg)); }
   save(); setTrains(); render(); if (plan) { station!.work = null; station!.err = ''; stationDraw(); $('#spside').focus({ preventScroll: true }); }
   // The pressed button is often gone now. Keep the keyboard in the panel it was in.
@@ -356,17 +362,17 @@ function menu() {
   const osm = `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${t('menu.osmLink')}</a>`, key = (k: string, v: TextKey) => `<tr><td>${k}</td><td>${t(v)}</td></tr>`;
   const d = dialog(`<h2>${t('top.menu')}</h2><h3>${t('menu.lang')}</h3>${langButtons()}<p>${t('menu.saves')}</p>
     <div class="row"><button data-m="export">${t('menu.export')}</button><button data-m="import">${t('menu.import')}</button><button data-m="new">${t('menu.new')}</button><button data-m="sandbox">${t('menu.sandbox')}</button></div>
-    <label class="check"><input type="checkbox" id="hard"> ${t('menu.hard')}</label><label class="check"><input type="checkbox" id="free"> ${t('menu.free')}</label><label class="check"><input type="checkbox" id="low" ${map.low ? 'checked' : ''}> ${t('menu.low')}</label><p><small>${t('menu.lowWhy')}</small></p><p class="error" id="merr" role="alert"></p>
+    <label class="check"><input type="checkbox" id="hard"> ${t('menu.hard')}</label><label class="check"><input type="checkbox" id="late"> ${t('opt.late')}: ${t('opt.lateD')}</label><label class="check"><input type="checkbox" id="free"> ${t('menu.free')}</label><label class="check"><input type="checkbox" id="low" ${map.low ? 'checked' : ''}> ${t('menu.low')}</label><p><small>${t('menu.lowWhy')}</small></p><p class="error" id="merr" role="alert"></p>
     <h3>${t('menu.keys')}</h3><table>${key('1, 2, 3', 'key.regions')}${key(t('key.spaceName'), 'key.space')}${key('D, N, F', 'key.speeds')}${key('E', 'key.next')}${key('/', 'key.find')}${key('S', 'key.story')}${key('P', 'key.panel')}${key('Esc', 'key.esc')}</table>
     <h3>${t('menu.data')}</h3><p>${t('menu.osm', { link: osm })} ${t('menu.dataText')}</p>
     <div class="row"><button class="main" data-a="x" autofocus>${t('d.close')}</button></div><input type="file" id="file" accept=".json,application/json" hidden>`);
   onLang(d, menu);
-  const start = (state: Game['state'], r: RegionId) => { game.load(state); picked.clear(); busAt = ''; seen = state.alerts.at(-1); part = Math.max(0, (state.minute - CALENDAR.dayStart) / DAY); watched = false; pause(true); save(); d.close(); setRegion(r); };
+  const start = (state: Game['state'], r: RegionId) => { game.load(state); picked.clear(); deal = null; ringAt = ''; planOnMap = ''; busAt = ''; seen = state.alerts.at(-1); part = Math.max(0, (state.minute - CALENDAR.dayStart) / DAY); watched = false; pause(true); save(); d.close(); setRegion(r); };
   d.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => {
     if (b.dataset.m === 'export') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([serialize(game.state)], { type: 'application/json' })); a.download = `malayan-rail-${new Date(Date.UTC(2027, 0, 1 + game.state.day)).toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
     if (b.dataset.m === 'import') $('#file').click();
     if (b.dataset.m === 'new' || b.dataset.m === 'sandbox') {
-      if (b.dataset.sure) { const fresh = newGame((Date.now() % 1e9) | 0, game.net, opening); fresh.player.sandbox = b.dataset.m === 'sandbox'; fresh.player.freeMoney = fresh.player.sandbox && $<HTMLInputElement>('#free').checked; fresh.player.hard = !fresh.player.sandbox && $<HTMLInputElement>('#hard').checked; tab = 'story'; start(fresh, 'peninsula'); toast(t('menu.newDone')); }
+      if (b.dataset.sure) { const fresh = newGame((Date.now() % 1e9) | 0, game.net, opening); fresh.player.sandbox = b.dataset.m === 'sandbox'; fresh.player.freeMoney = fresh.player.sandbox && $<HTMLInputElement>('#free').checked; fresh.player.hard = !fresh.player.sandbox && $<HTMLInputElement>('#hard').checked; fresh.player.late = $<HTMLInputElement>('#late').checked; tab = 'story'; start(fresh, 'peninsula'); toast(t('menu.newDone')); }
       else { b.dataset.sure = '1'; b.textContent = t('menu.sure'); }
     }
   }));
@@ -398,7 +404,7 @@ function newService() {
   const opt = list.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
   const d = dialog(`<h2>${t('n.title')}</h2><p>${t('n.intro', { cost: rm(COSTS.newServiceFee) })}</p><form class="grid" id="ns">
     <label>${t('n.from')}<select name="from">${opt}</select></label><label>${t('n.to')}<select name="to">${opt}</select></label>
-    <label>${t('n.calls')}<select name="calls"><option value="all">${t('n.all')}</option><option value="ends">${t('n.ends')}</option></select></label><label>${t('e.stock')}<select name="stock">${V.stockOptions(region === 'sabah' ? 'ruralRailcar' : 'shuttleDmu', false)}</select></label>
+    <label>${t('n.calls')}<select name="calls"><option value="all">${t('n.all')}</option><option value="ends">${t('n.ends')}</option></select></label><label>${t('e.stock')}<select name="stock">${V.stockOptions(region === 'sabah' ? 'ruralRailcar' : 'shuttleDmu', false, region === 'sarawak')}</select></label>
     <label>${t('e.trips')}<input name="trips" type="number" min="1" max="${TIMETABLE.sampleTripsMax}" value="8" required></label><label>${t('e.perKm')}<input name="perkm" type="number" step="0.005" min="0" max="${FARE_LIMITS.perKmMax}" value="0.11" required></label>
     <p class="wide error" role="alert" id="nserr"></p><div class="wide row"><button class="main">${t('n.go')}</button><button type="button" data-a="x">${t('n.cancel')}</button></div></form>`);
   $('#ns').onsubmit = (e) => {

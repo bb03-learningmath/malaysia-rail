@@ -25,7 +25,7 @@ export const SAMPLE_MINUTES_PER_SECOND = 4;
 export const STOCK: Record<StockId, {
   maxKmh: number; stopPenaltyMin: number; capacity: number; seats: number; costPerTrainKm: number;
   leasePerMonth: number; keepPerMonth: number; electric: boolean; freight: boolean; cars: number; carM: number; axleLoadT: number;
-  wearPer100k: number; builtFrom: number; builtTo: number;
+  wearPer100k: number; builtFrom: number; builtTo: number; /** Track gauge in mm; 1000 if left out. */ gauge?: 1435;
 }> = {
   // stopPenaltyMin = time lost braking, standing and accelerating at one stop. [E]
   // capacity 400 for the diesel shuttle is [S] (press report of up to 400 a train); others [E].
@@ -38,6 +38,9 @@ export const STOCK: Record<StockId, {
   ruralRailcar:{ maxKmh: 60,  stopPenaltyMin: 2.0, capacity: 140, seats: 90,  costPerTrainKm: 11, leasePerMonth: 70_000,  keepPerMonth: 22_000,  electric: false, freight: false, cars: 2, carM: 18, axleLoadT: 11, wearPer100k: 9, builtFrom: 2005, builtTo: 2016 },
   coach:       { maxKmh: 90,  stopPenaltyMin: 2.0, capacity: 44, seats: 44, costPerTrainKm: 3.4, leasePerMonth: 17_000, keepPerMonth: 9_000, electric: false, freight: false, cars: 1, carM: 12, axleLoadT: 6, wearPer100k: 9, builtFrom: 2022, builtTo: 2026 },
   freightLoco: { maxKmh: 70,  stopPenaltyMin: 6.0, capacity: 0,   seats: 0,   costPerTrainKm: 21, leasePerMonth: 230_000, keepPerMonth: 70_000,  electric: false, freight: true,  cars: 12, carM: 15, axleLoadT: 20, wearPer100k: 7, builtFrom: 2003, builtTo: 2014 },
+  // Only for a new standard-gauge line. [E]
+  stdDmu:      { maxKmh: 160, stopPenaltyMin: 2.4, capacity: 420, seats: 260, costPerTrainKm: 25, leasePerMonth: 290_000, keepPerMonth: 80_000, electric: false, freight: false, cars: 4, carM: 24, axleLoadT: 17, wearPer100k: 5, builtFrom: 2024, builtTo: 2026, gauge: 1435 },
+  stdFreight:  { maxKmh: 90,  stopPenaltyMin: 6.0, capacity: 0,   seats: 0,   costPerTrainKm: 27, leasePerMonth: 340_000, keepPerMonth: 90_000, electric: false, freight: true, cars: 16, carM: 16, axleLoadT: 25, wearPer100k: 6, builtFrom: 2024, builtTo: 2026, gauge: 1435 },
 };
 
 export const TIMETABLE = {
@@ -73,7 +76,7 @@ export const DEMAND = {
   /** Total travel between two places = gravityK * Pa^a * Pb^a / (km + kmOffset)^b */
   gravityK: 0.086,            // calibrated; see tests/calibration.test.ts
   /** travel: how much people travel compared with the Peninsula. railBias: built-in preference for road, in logit units. Calibrated. */
-  region: { peninsula: { travel: 1, railBias: 1.9 }, sabah: { travel: 1.9, railBias: -2.45 }, sarawak: { travel: 1, railBias: 1.5 } } as Record<RegionId, { travel: number; railBias: number }>,
+  region: { peninsula: { travel: 1, railBias: 1.9 }, sabah: { travel: 1.9, railBias: -2.45 }, sarawak: { travel: 1.9, railBias: -1.2 } } as Record<RegionId, { travel: number; railBias: number }>,
   gravityA: 0.5,              // [E]
   gravityB: 0.9,              // [E]
   kmOffset: 6,                // [E]

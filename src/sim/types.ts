@@ -1,5 +1,5 @@
 export type RegionId = 'peninsula' | 'sabah' | 'sarawak';
-export type StockId = 'commuterEmu' | 'expressEmu' | 'dieselLoco' | 'shuttleDmu' | 'ruralRailcar' | 'freightLoco' | 'coach';
+export type StockId = 'commuterEmu' | 'expressEmu' | 'dieselLoco' | 'shuttleDmu' | 'ruralRailcar' | 'freightLoco' | 'coach' | 'stdDmu' | 'stdFreight';
 /** `unverified`: reported somewhere, but the source itself has not been read yet. */
 export type Label = 'sourced' | 'estimated' | 'invented' | 'unverified';
 export type LineStatus = 'open' | 'disused' | 'abandoned' | 'construction' | 'proposed';
@@ -33,12 +33,13 @@ export interface Network {
   nodes: NetNode[]; edges: Edge[]; stations: Station[];
   /** Possible new lines: see scripts/data/9_build_lines.py. */ lines?: Record<LineId, LineData>;
 }
-export type LineId = 'cross' | 'mersing' | 'pontian' | 'dickson' | 'melaka' | 'sitiawan';
+export type LineId = 'cross' | 'mersing' | 'pontian' | 'dickson' | 'melaka' | 'sitiawan' | 'tuaran' | 'sipitang' | 'kidurong' | 'miri' | 'serian';
 /** `bus` is the way of a coach on ordinary roads, from the start station. */
 export type RouteId = 'old' | 'road' | 'new' | 'bus';
 /** One possible route. grade in per mille, dig in metres of cutting or bank, homes = residents in a strip 120 m wide, town in km. */
-export interface RouteData { parts: [number, number][][]; parts_km: number[]; km: number; grade: number; dig: number; radius: number; kmh: number; town: number; homes: number; rivers: number; roads: number }
-export interface LineData { join: { kind: 'station' | 'node' | 'edge'; at: string; km?: number }; start: string; coach: boolean; replaces: string[]; stops: { id: string; name: string; lon: number; lat: number; state: string; district: string; pop: [number, number, number]; around?: Partial<Record<string, number>> }[]; routes: Partial<Record<RouteId, RouteData>> }
+export interface RouteData { parts: [number, number][][]; parts_km: number[]; km: number; grade: number; dig: number; radius: number; kmh: number; town: number; homes: number; rivers: number; roads: number; /** Low, wet ground, km. */ wet?: number }
+/** `free`: the line starts at its own first stop. `needs`: another new line that has to be a railway first. */
+export interface LineData { region?: RegionId; needs?: LineId; join: { kind: 'station' | 'node' | 'edge' | 'free'; at: string; km?: number }; start: string; coach: boolean; replaces: string[]; stops: { id: string; name: string; lon: number; lat: number; state: string; district: string; pop: [number, number, number]; around?: Partial<Record<string, number>> }[]; routes: Partial<Record<RouteId, RouteData>> }
 /** Populated grid cells near the railway: lon, lat, people. */
 export type PopCells = [number, number, number][];
 /** A change the player has made to the map. `onEdge` and `atKm` refer to the section as it was in the original map data. */
@@ -46,7 +47,7 @@ export type MapChange =
   | { day: number; kind: 'edge'; id: string; set: Partial<Pick<Edge, 'status' | 'tracks' | 'electrified' | 'maxKmh' | 'use'>> }
   | { day: number; kind: 'station'; id: string; set: Partial<Pick<Station, 'status' | 'kind' | 'loop'>> }
   | { day: number; kind: 'addStation'; station: Station; onEdge: string; atKm: number }
-  | { day: number; kind: 'addLine'; id: LineId; route: RouteId; how: 'rail' | 'coach' | 'lanes'; wired: boolean; tracks: 1 | 2 };
+  | { day: number; kind: 'addLine'; id: LineId; route: RouteId; how: 'rail' | 'coach' | 'lanes'; wired: boolean; tracks: 1 | 2; gauge?: 1000 | 1435 };
 
 // ---- Services and fares ----
 
@@ -96,7 +97,7 @@ export interface TripLeg { kind: LegKind; mode: 'walk' | 'train'; minutes: numbe
 
 // ---- Money ----
 
-export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve' | 'shops' | 'capitalGrant' | 'sandbox' | 'support' | 'land';
+export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve' | 'shops' | 'capitalGrant' | 'sandbox' | 'support' | 'land' | 'share';
 /** Positive = money in. `ref` is the service, train, edge or station it belongs to. */
 export interface Entry { day: number; cat: Category; ref: string; amount: number }
 
@@ -173,7 +174,7 @@ export type DevPlan = 'compact' | 'affordable' | 'traders' | 'capture' | 'market
 export interface DevSite { plan: DevPlan; developer: string; since: number; /** Homes built, and those still empty. */ homes: number; empty: number; out: number; traders: number; runoff: number; cars: number; earned: number }
 export type CaseId = 'nothing' | 'coach' | 'lanes' | 'old' | 'road' | 'new';
 /** What a study found for one answer to a travel need. Money in RM, riders a day. */
-export interface CaseOption { id: CaseId; cost: number; agency: number; minutes: number; riders: number; perYear: number }
+export interface CaseOption { id: CaseId; cost: number; agency: number; minutes: number; riders: number; perYear: number; /** Tonnes a year for the customers along the line. */ goods?: number }
 export interface LineState { due?: number; /** A study under way: answers worked out so far. */ part?: CaseOption[]; study?: CaseOption[]; reserved?: { route: RouteId; day: number }; since?: number }
 export interface SupportDeal { service: string; perMonth: number; trips: number; until: number; misses: number }
 export type SoilId = 'firm' | 'fill' | 'soft' | 'peat';
@@ -181,26 +182,37 @@ export interface Bid { firm: string; price: number; days: number }
 export interface Detail { crossings: Crossing[]; around: Record<string, Partial<Record<'school' | 'campus' | 'hospital' | 'work' | 'shops' | 'busStops', number>>> }
 /** A place where a road crosses the track on the level. `share` is the distance along the section of the original map. road: 1 service road to 5 main road. */
 export interface Crossing { id: string; edge: string; share: number; at: [number, number]; road: number; n: string }
-export type StageId = 'study' | 'talks' | 'submission' | 'display' | 'environment' | 'land' | 'permits' | 'tender' | 'build' | 'inspection' | 'done';
+export type StageId = 'route' | 'deal' | 'study' | 'talks' | 'submission' | 'display' | 'environment' | 'land' | 'permits' | 'tender' | 'build' | 'inspection' | 'done';
 export type GroupId = 'homeowners' | 'traders' | 'commuters' | 'landowners' | 'reserve';
 export type Concern = 'noise' | 'compensation' | 'flooding' | 'parking' | 'jobs' | 'access';
 export type MeasureId = 'townHall' | Concern | 'layout' | 'move';
 export interface Group { id: GroupId; size: number; support: number; concern: Concern; known: boolean }
 export interface Project {
-  id: string; kind: 'halt' | 'loop' | 'upgrade' | 'double' | 'crossing' | 'line' | 'coach' | 'wire' | 'feeder' | 'urban'; region: RegionId; started: number;
+  id: string; kind: 'halt' | 'loop' | 'upgrade' | 'double' | 'crossing' | 'line' | 'coach' | 'wire' | 'feeder' | 'urban' | 'renew' | 'siding'; region: RegionId; started: number;
   /** Halt: site id. Loop and upgrade: station id. Double track: section id. Crossing: crossing id. */
   at: string; upgrade?: UpgradeId;
   stage: StageId; left: number; days: number; stages: StageId[];
   /** Set when the player has to decide something before it can go on. */
-  blocked: Msg | null; ask: 'objections' | 'court' | 'money' | 'reinspect' | 'tender' | 'ground' | null;
+  blocked: Msg | null; ask: 'objections' | 'court' | 'money' | 'reinspect' | 'tender' | 'ground' | 'deal' | 'claims' | null;
   groups: Group[]; measures: MeasureId[]; skippedTalks: boolean; moved: boolean; joint: boolean;
   estimate: number; final: number; paid: number; staged: boolean;
   /** Where in the station plan it goes. */ slot?: number;
   /** What the ground is like, and whether anybody has looked. */ soil?: SoilId; surveyed?: boolean;
   bids?: Bid[]; firm?: string; method?: 'night' | 'close'; step?: string; guard?: 'barriers' | 'bridge';
+  /** Only in Sabah and Sarawak: what was done before the route was agreed, land that people hold or claim, and the agreement between the governments. */
+  care?: CareId[]; claims?: Claim[]; deal?: Deal; gauge?: 1000 | 1435;
   route?: RouteId; wired?: boolean; tracks?: 1 | 2; lanes?: boolean; /** Part of every bill that the governments pay. */ share?: number; /** City route to open when the work is done. */ bus?: BusRoute;
   log: { day: number; msg: Msg }[];
 }
+
+// ---- Sabah and Sarawak ----
+export type CareId = 'meet' | 'map' | 'observer' | 'raise';
+/** Land on the route that people use or claim. evidence: how well maps, papers and witnesses support it, 0 to 1. */
+export interface Claim { id: string; at: [number, number]; near: string; kind: 'customary' | 'longhouse' | 'titled' | 'burial'; evidence: number; known: boolean; want: 'pay' | 'route' | 'share'; status: 'open' | 'agreed' | 'moved' | 'forced' | 'court'; refused: number; until?: number }
+export interface Deal { fed: number; state: number; owner: 'federal' | 'state' | 'joint'; operator: 'agency' | 'joint'; local: 0 | 1 | 2; revenue: 0 | 10 | 20; over: 'agency' | 'shared' }
+export type Want = 'cost' | 'rural' | 'industry' | 'climate' | 'cities' | 'jobs';
+export interface Gov { leader: number; wants: [Want, Want]; next: number; met: number; since: number }
+export interface FreightDeal { id: string; price: number; service: string; until: number; tonnes: number; moved: number; last: number; misses: number }
 
 // ---- Quests, levels ----
 
@@ -210,7 +222,7 @@ export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 5; seed: number;
+  version: 6; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -241,7 +253,7 @@ export interface GameState {
   act: { done: string[]; streak: number; target: number; won: number | null; reviewed: boolean };
   player: { xp: number; skills: string[]; sandbox: boolean; best: Record<string, number>; lastChoice: number; punctual: number;
     /** Hard mode: a takeover ends the game. */ hard: boolean; over: number | null;
-    /** Sandbox: money never runs out. */ freeMoney: boolean };
+    /** Sandbox: money never runs out. */ freeMoney: boolean; /** Delay mode: an ageing, crowded network. */ late?: boolean };
   tools: { fuelFixed: number; schoolAt: string; schoolUntil: number; pool: string; watch: string; cheapLoan: string[]; crewsDue: number; types: Record<string, number>; council: boolean; /** Day the supply contract ends, and the price level it fixed. */ supplyUntil: number; supplyPrice: number };
   /** Counted at the end of each month: people boarding, and the share of them who change trains. */
   flow: Record<string, { on: number; chg: number }>;
@@ -253,5 +265,11 @@ export interface GameState {
   concession: boolean; dev: Record<string, DevSite>; support: SupportDeal[];
   /** Extra megawatts by feeding point. */ feeders: Record<string, number>;
   buses2: { care: 0 | 1 | 2; budget: number; drivers: number; training: { day: number; n: number }[] };
-  acts: { done: string[]; streak: number; won2: number | null; won3: number | null };
+  acts: { done: string[]; streak: number; won2: number | null; won3: number | null; won4: number | null };
+  /** Governments by name: 'federal' or the state. */ gov: Record<string, Gov>;
+  /** Agreements in force, by line. */ deals: Partial<Record<LineId, Deal>>;
+  freight: { deals: FreightDeal[]; terminals: Record<string, true> };
+  /** Ways to a station besides walking and buses. */ last: Record<string, { bike?: true; hail?: true; vans?: number }>;
+  /** 0 separate tickets, 1 one ticket for every train and bus, 2 with a promise to get people home. */ ticket: 0 | 1 | 2;
+  /** Live times on phones and at stations. */ live: boolean;
 }
