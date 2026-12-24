@@ -5,7 +5,7 @@ import { momentTexts } from '../data/moments';
 import { questTexts } from '../data/quests';
 export type Lang = 'en' | 'ms' | 'zh' | 'ta';
 /** English and Malay stand in the code, side by side. Chinese and Tamil are files of their own, loaded when somebody chooses them. */
-export const LANGS: [Lang, string][] = [['en', 'English'], ['ms', 'Bahasa Melayu']];
+export const LANGS: [Lang, string][] = [['en', 'English'], ['ms', 'Bahasa Melayu'], ['zh', '中文'], ['ta', 'தமிழ்']];
 export const isLang = (x: unknown): x is Lang => LANGS.some(([l]) => l === x);
 /** Quest texts live with the quests and are added here under keys that start with q. */
 const TEXT: Record<'en' | 'ms', Record<string, string>> & Partial<Record<Lang, Record<string, string>>> = { en: { ...questTexts('en'), ...momentTexts('en'), ...en }, ms: { ...questTexts('ms'), ...momentTexts('ms'), ...ms } }, LOCALE: Record<Lang, string> = { en: 'en-MY', ms: 'ms-MY', zh: 'zh-CN', ta: 'ta-MY' };
@@ -13,7 +13,7 @@ let lang: Lang = 'en';
 export const getLang = () => lang;
 export const setLang = (l: Lang) => { lang = l; };
 /** Fetches the texts of a language before it is used. */
-export async function loadLang(_l: Lang) { /* both languages are always there */ }
+export async function loadLang(l: Lang) { if (l === 'zh') TEXT.zh ??= (await import('./zh.json')).default; if (l === 'ta') TEXT.ta ??= (await import('./ta.json')).default; }
 export const isKey = (k: string): k is TextKey => k in TEXT.en;
 /** `{n|day|days}` picks the word for one or for several. `month` counts months since January 2027. A value starting with @ is itself a text key. */
 export function t(key: TextKey, args: Record<string, string | number> = {}): string {
