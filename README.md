@@ -55,7 +55,7 @@ service is due to pause on the same date. Win by reaching 500
 riders a day for three months in a row, with at least one feeder bus running and the Peninsula's cash above zero. The Story tab lists the steps.
 Each step below starts with the tab in the left panel where you do it.
 
-1. **Services:** choose **South: Kempas Baru – Pasir Gudang**, set about 8 trips each way, save, and press **Restart service**.
+1. **Services:** choose **South: Kempas Baru – Pasir Gudang**, set about 8 trips each way, save, and press **Restart service**. Few people ride until the first halt opens.
 2. **Projects:** propose halts (small stations) at Taman Daya, Bandar Baru Seri Alam and Pasir Putih. Each needs a study, talks with
    residents, approvals, offers from builders and building work, about 15 to 18 months in all. Most stages run by themselves; the project's card shows a choice when it needs one from you. Several can run at once.
 3. **Buses:** add feeder buses and time them to the trains.
@@ -66,7 +66,7 @@ A win takes about two game years. It opens Act 2.
 ### Acts 2 and 3: new lines
 
 Act 2 is about Batu Pahat, Pontian and Mersing in Johor, and Act 3 about Port Dickson, Melaka and Sitiawan. The Story tab lists
-the steps of each act. You need four of Act 2's steps, or three of Act 3's, and then 5,000 riders a day (Act 2) or 3,000 (Act 3) for three months in a row. The federal and state governments pay most of the cost of large projects.
+the steps of each act. You need four of Act 2's six steps, or three of Act 3's five, and then 5,000 riders a day (Act 2) or 3,000 (Act 3) for three months in a row. The federal and state governments pay most of the cost of large projects.
 
 1. **Lines:** start a study of a line. After 120 days it compares doing nothing, a coach that meets the trains, a coach on its own lanes, and a railway on up to three routes. Each answer shows its cost, your part of the cost, the time, the riders and the result a year.
 2. **Lines:** reserve a strip of land early if you may want a railway later. Otherwise homes are built on it and the land gets dearer.

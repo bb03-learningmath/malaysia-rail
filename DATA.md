@@ -2,7 +2,7 @@
 
 Checked on 24 December 2026.
 
-Every value in the game carries one of four labels, shown beside it in the details panel on the right:
+Money is in ringgit (RM); 100 sen make RM1. Every value in the game carries one of four labels, shown beside it in the details panel on the right:
 
 - **Sourced**: taken from a named source below.
 - **Estimated**: worked out or judged from sourced facts. It could be wrong.
@@ -106,16 +106,21 @@ stops where many people live.
 
 Everyone in the model belongs to one of three groups: people with a car (46%), people with a motorcycle (32%) and people with neither (22%).
 These shares, the value each group puts on an hour, and their speeds and costs on the road are **estimated**. Jams and parking prices grow with the number of
-people near a station. The game counts the 242,000 travellers at Woodlands above, but the share of them who would go on by train is a guess.
+people near a station. The game counts the 242,000 travellers a day at Woodlands, Singapore's side of the main crossing from Johor Bahru, but the share of them who would go on by train is a guess.
 
 ## New lines
 
 `scripts/data/9_build_lines.py` works out the routes. All six lines and all their stops are **invented**; none is an official plan. They run from Kluang to Batu Pahat, Kluang to Mersing (coach only), Kempas Baru to Pontian, Seremban to Port Dickson, Tampin to Melaka, and Taiping to Sitiawan.
 
-- **Stops** were placed by hand in or near existing towns. The people around them come from the same population map as the rest of the game.
-The Lines tab offers these routes:
+The Lines tab offers up to three routes for a railway:
 
-- **Beside the road** follows the main roads. **New route** looks for the way with the lowest cost over open ground, from slopes, homes, rivers and roads. **Old bed** uses closed track from OpenStreetMap, and exists only for Port Dickson and Melaka.
+- **Beside the road** follows the main roads.
+- **New route** looks for the way with the lowest cost over open ground, from slopes, homes, rivers and roads.
+- **Old bed** uses closed track from OpenStreetMap, and exists only for Port Dickson and Melaka.
+
+How the other figures were made:
+
+- **Stops** were placed by hand in or near existing towns. The people around them come from the same population map as the rest of the game.
 - **Slopes, cuttings and curves** come from elevation tiles with points tens of metres apart, so they are rough. A real survey would differ.
 - **Residents in the way** counts the people in a strip 120 m wide.
 - **Building costs** are estimated from public figures for other projects in Malaysia, which vary widely. The share paid by the governments is invented.
