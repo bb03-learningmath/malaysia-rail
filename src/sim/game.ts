@@ -227,6 +227,8 @@ export class Game {
     const keep = this.state, all = [...keep.changes, ...changes], h = Object.assign(Object.create(Game.prototype) as object, this, { graph: new RailGraph(applyChanges(this.net, all)), memo: new Map(), catchMemo: new Map(), ownMemo: new Map(), today: new Map(), cutMemo: null, over: null, reach, state: { ...keep, changes: all, services: [...keep.services, service], fares: [...keep.fares, fare] } });
     return (h as unknown as Game).forecast(service.region);
   }
+  /** A copy with its own state on the same map, to try something out. The slow work about people near stations is shared. */
+  copy(): Game { return Object.assign(Object.create(Game.prototype) as object, this, { state: structuredClone(this.state), memo: new Map(), today: new Map(), cutMemo: null, over: null }) as Game; }
   /** The same game with other tracks, to try something out. */
   withChanges(changes: GameState['changes']): Game { const all = [...this.state.changes, ...changes]; return Object.assign(Object.create(Game.prototype) as object, this, { graph: new RailGraph(applyChanges(this.net, all)) }) as Game; }
   own(id: string, served = this.served(this.graph.stations.get(id)!.region, this.forecast(this.graph.stations.get(id)!.region).timetable)): OwnCell[] {

@@ -41,7 +41,7 @@ export class StationView {
   /** The people in the station: legs, clothes, head and something on it. All parts of one person share a place, and each has its own colours. */
   crowd() {
     this.noCrowd(); const n = Math.min(900, Math.round(this.data.people / this.perDot)); this.walkers = [];
-    if (!n || this.o.low) return; const k = this.perDot === 1 ? 0.62 : 1.05, pick = (list: number[], i: number, step: number) => list[Math.floor((((i + 1) * step) % 1) * list.length)];
+    if (!n || this.o.low) return; const k = this.perDot === 1 ? 1.1 : 2.1, pick = (list: number[], i: number, step: number) => list[Math.floor((((i + 1) * step) % 1) * list.length)];
     const add = (g: THREE.BufferGeometry, colours: number[], step: number, shown: (i: number) => boolean = () => true) => { const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0xffffff }), n), c = new THREE.Color(); for (let i = 0; i < n; i++) m.setColorAt(i, c.setHex(pick(colours, i, step))); m.frustumCulled = false; m.userData.shown = shown; this.scene.add(m); this.dots.push(m); };
     add(new THREE.CylinderGeometry(0.34 * k, 0.26 * k, 0.95 * k, 6).translate(0, 0.48 * k, 0), [0x2b3036, 0x3a4a63, 0x5a4636, 0x6d6a5c], 0.414);
     add(new THREE.CapsuleGeometry(0.48 * k, 0.62 * k, 2, 8).translate(0, 1.38 * k, 0), [0x1d6b66, 0xc2553a, 0xe0b04a, 0x5a7fb0, 0xb85c79, 0xe9e4d4, 0x6b8f5a, 0x7d5ba6], 0.618);

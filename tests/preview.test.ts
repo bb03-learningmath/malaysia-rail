@@ -4,7 +4,7 @@ import { serialize } from '../src/sim/save';
 import { fresh } from './world';
 describe('preview of a timetable', () => {
   it('changes nothing in the game and matches the forecast after saving', () => {
-    const g = fresh(5), was = serialize(g.state), t0 = performance.now(), p = tryOut(g, 'sh2', { tripsPerDay: 8 })!; console.log('ms', performance.now() - t0);
+    const g = fresh(5), was = serialize(g.state), p = tryOut(g, 'sh2', { tripsPerDay: 8 })!;
     expect(serialize(g.state)).toBe(was); expect(p.riders).toBeGreaterThan(0); expect(g.editService('sh2', { tripsPerDay: 8, status: 'running' }).ok).toBe(true);
     const o = outlook(g, 'sh2')!; expect(o.riders).toBeCloseTo(p.riders, 3); expect(o.cost).toBeCloseTo(p.cost, 0);
   });

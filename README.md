@@ -38,12 +38,14 @@ only at a certain level. Each town also has a level of trust in your agency. It 
 The left panel starts with six tabs: Story, Services, Projects, Buses, Trains and Money. **More** shows the other seven: Lines, Goods, Repairs, Skills, Factory, Reports and Alerts.
 The game brings Lines, Goods and Factory into view when the story needs them. In a panel, a heading with a small triangle opens when you
 click it, and the game remembers which ones you left open until you close the page. The round **?** button shows
-or hides the explanations in both side panels.
+or hides the explanations in both side panels. It also spells out the small signs beside numbers: ✓ from a source, ≈ estimated, ✎ invented, ? not verified.
+
+At the top of the Story tab your deputy, Puan Zaleha, names the one thing that helps most now, often with a button that leads there. Residents, officials, builders, customers and staff are drawn, and their faces show how they feel. All of them are invented.
 
 The first game opens with eight short steps that point at the right buttons. You can close them, and the Menu shows them again.
 
 The calendar starts paused on 1 January 2027. A service is a train route with its own timetable and fares.
-Choose one in the left panel to change it, or start a new one between two stations on working track. Then pick a speed:
+Choose one in the left panel to change it, or start a new one between two stations on working track. Under the timetable the game shows how many riders to expect, what they pay and what the trains cost, before you save. Then pick a speed:
 
 | Speed | One day takes | What you see |
 |---|---|---|
@@ -52,7 +54,7 @@ Choose one in the left panel to change it, or start a new one between two statio
 | Fast | 2 seconds | The same, quicker |
 
 The **Next event** button in the bottom bar runs to the next alert or the end of the month. The Alerts tab sets which alerts pause the
-game. The Peninsula, Sabah and Sarawak each have their own money, with a report every month. Sarawak has no railway at the start. You can build the first one in Act 6.
+game. It shows the five latest important ones, and keeps older and small news behind two buttons. The Peninsula, Sabah and Sarawak each have their own money, with a report every month. Sarawak has no railway at the start. You can build the first one in Act 6.
 
 The game has 750 levels. Each third opens a region for large projects:
 
@@ -203,6 +205,8 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 
 ## Known limitations
 
+- The estimate under a timetable leaves out breakdowns, festivals, weekday swings and upkeep of stations. Real months differ.
+
 **The game and its rules**
 
 - New halts can be built at only six places in southern Johor. Three are real proposals. The halts at Taman Abad, Kampung Melayu Majidee and Larkin are invented.
@@ -275,15 +279,15 @@ Each file in `src/config/` from `m3.ts` on is named after the milestone that add
 | `src/config/m9.ts` | The same for the extra lines, tunnels, the state border and the cableway |
 | `src/config/m10.ts` | The same for train types, joint orders, fit checks and museum designs |
 | `src/config/m11.ts` | The same for good and bad years, goods trains near homes, building workers and winter closures |
-| `src/data/` | Halt sites, skills, story steps, requests and museum exhibits |
+| `src/data/` | Halt sites, skills, story steps, requests, museum exhibits and what each person looks like (`cast.ts`) |
 | `src/sim/` | The simulation. No browser code, no UI imports |
 | `src/i18n/` | All English and Malay text |
-| `src/ui/` | Map, trains, panels |
+| `src/ui/` | Map, trains, panels. `faces.ts` draws the people |
 | `public/data/`, `public/terrain/` | Processed map data, committed so the game runs offline |
 | `scripts/data/` | Scripts that rebuild that data. `run_all.sh` runs them in order |
 | `tests/` | Tests, including checks against real figures |
 | `playtest/` | Bots that play the game without a browser, and the tools they use. Not part of the game |
-| `docs/` | Sketches and source notes from the planning of the game |
+| `docs/` | Sketches and source notes from the planning of the game, and the reports of two [playtests](docs/playtest-2.md) by bots |
 | `DESIGN.md` | Full plan and requirements |
 | `DATA.md` | Sources, licences, labels and gaps |
 | `APPROVALS.md` | How railway approval works in life, and how the game simplifies it |

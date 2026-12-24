@@ -201,16 +201,16 @@ function redraw(el: HTMLElement, html: string, id = '') {
 }
 /** `daily` is the redraw after each day: it leaves alone anything the player is in the middle of. */
 function render(daily = false) {
-  redraw($('#top'), V.top(view(), tab === 'alerts' ? ((seen = game.state.alerts.at(-1)), 0) : game.state.alerts.slice(seen ? game.state.alerts.indexOf(seen) + 1 : 0).filter((a) => a.level !== 'info').length));
+  if (!(daily && pressed)) redraw($('#top'), V.top(view(), tab === 'alerts' ? ((seen = game.state.alerts.at(-1)), 0) : game.state.alerts.slice(seen ? game.state.alerts.indexOf(seen) + 1 : 0).filter((a) => a.level !== 'info').length));
   const using = (q: string) => daily && (pressed || !!$(q).contains(document.activeElement) && document.activeElement!.matches('input,select'));
   if (!using('#panel')) panel();
   if (!using('#inspect') && !(daily && edited)) inspect();
 }
 /** Explanations are hidden until the player asks for them, and the rarer tabs stand behind one button. */
 let more = false; document.body.classList.toggle('explain', localStorage.getItem('restoring-malayan-rail-explain') === '1');
-for (const q of ['#panel', '#inspect']) $(q).addEventListener('click', (e) => {
+for (const q of ['#panel', '#inspect', '#dlg']) $(q).addEventListener('click', (e) => {
   const k = (e.target as HTMLElement).closest('button')?.dataset.k; if (k === 'explain') { const on = document.body.classList.toggle('explain'); localStorage.setItem('restoring-malayan-rail-explain', on ? '1' : '0'); document.querySelectorAll('.help').forEach((b) => b.setAttribute('aria-pressed', String(on))); }
-  if (k === 'more') { more = !more; panel(); }
+  if (k === 'more' && q === '#panel') { more = !more; panel(); }
 });
 let pressed = false, edited = false;
 addEventListener('pointerdown', () => (pressed = true), true); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => (pressed = false)), true);
@@ -222,9 +222,9 @@ new ResizeObserver(() => { const g = $('#guide'); $('main').style.setProperty('-
 let ahead = { key: '', html: '' }, aheadAt = 0;
 function foresee(wait: number) {
   clearTimeout(aheadAt); const f = $<HTMLFormElement>('#edit'), box = $('#preview'); if (!f || !box || sel?.kind !== 'service') return; const id = sel.id, s = game.service(id)!, fare = !!s.fare; if (!fare) { box.hidden = true; return; }
-  const key = [id, getLang(), Math.floor(game.state.day / 7), new URLSearchParams(new FormData(f) as unknown as Record<string, string>)].join('|'); if (key === ahead.key) { box.innerHTML = ahead.html; return; }
+  const key = [id, getLang(), paused ? game.state.day : '', new URLSearchParams(new FormData(f) as unknown as Record<string, string>)].join('|'); if (key === ahead.key) { box.innerHTML = ahead.html; return; }
   box.innerHTML = '…'; aheadAt = window.setTimeout(() => { if (!f.isConnected || !f.checkValidity()) return; const c = changesOf(f, id), o = tryOut(game, id, c.patch, c.fare), net = o ? o.fares - o.cost : 0;
-    ahead = { key, html: o ? t('pv.text', { r: riders(o.riders), f: rm(o.fares), c: rm(o.cost), net: `<span class="${net < 0 ? 'neg' : 'pos'}">${t(net < 0 ? 'pv.loss' : 'pv.gain', { n: rm(Math.abs(net)) })}</span>` }) + tag('estimated') : t('pv.no') }; const now = $('#preview'); if (now) now.innerHTML = ahead.html; }, wait || 60);
+    ahead = { key, html: o ? t('pv.text', { r: riders(o.riders), net: `<span class="${net < 0 ? 'neg' : 'pos'}">${t(net < 0 ? 'pv.loss' : 'pv.gain', { n: rm(Math.abs(net)) })}</span>` }) + tag('estimated') + `<span class="why"><br>${t('pv.more', { f: rm(o.fares), c: rm(o.cost) })}</span>` : t('pv.no') }; const now = $('#preview'); if (now) now.innerHTML = ahead.html; }, wait || 60);
 }
 function changesOf(form: HTMLFormElement, id: string) {
   const d = new FormData(form), stock = d.get('stock') as StockId, cars = Number(d.get('cars')), was = game.service(id)!, normal = cars === STOCK[stock].cars || (stock !== was.stock && cars === (was.cars ?? STOCK[was.stock].cars));
