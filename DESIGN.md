@@ -1,7 +1,11 @@
 # Restoring Malayan Rail: design
 
+The player runs a fictional public rail agency in Peninsular Malaysia, Sabah and Sarawak: setting timetables, winning approval for
+projects, building them, and keeping trains and track in order. Part D has the requirements and is the best place to start.
+
 This file merges the original prompt and the additions of 24 December 2026. It is the single source of truth.
-Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements.
+Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements. Part E records later
+changes from `docs/chat-essentials.md` and is waiting for approval. The additions are kept in `docs/design-additions.md`.
 
 **What is built:** Milestones 1 and 2 of seven (D1). README.md describes the game as it plays today.
 
@@ -69,8 +73,7 @@ These come from search summaries, because the news sites are blocked from the bu
 
 The previews approved before this milestone are in `docs/milestone-2-preview.html`. One rule was added while building: a skill can be bought up to five levels early, so there is always a choice of skills.
 
-
-**Before Milestone 3:** show a sketch of a national hub.
+**Before Milestone 3:** show a sketch of a national hub (`docs/milestone-3-preview.html`, waiting for approval).
 **Milestones 3 to 7:** as in the table in D1.
 
 # Part C. Milestone 1 data model changes
@@ -103,7 +106,7 @@ Done in Milestone 1. "Now" means the code before it.
 
 ## Working style and rules
 
-- TypeScript, Vite and MapLibre GL JS. No backend. Save locally, with export and import to a file.
+- The game is 3D. TypeScript, Vite and MapLibre GL JS. No backend. Save locally, with export and import to a file.
 - Simulation separate from the UI, deterministic from a seed, and unit tested. All balance numbers in commented config files.
 - Label every value sourced, estimated or invented. Never present an estimate as fact.
 - Fictional politicians, officials, companies and residents. No real people, and no accusations against real firms.
@@ -187,7 +190,7 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 ### Show me before building
 
 - **Milestone 2:** the ridership formula with one worked example; the unlock list for levels 1 to 50; five complete sample side quests; a sketch of the station view for a small halt.
-- **Milestone 3:** a sketch of the station view for a national hub.
+- **Milestone 3:** a sketch of the station view for a national hub, in 3D. See `docs/milestone-3-preview.html`.
 
 ## D2. Time
 
@@ -341,8 +344,8 @@ Milestone 2 needs walking, feeder buses, timed transfers and the ridership formu
 
 ### Station view
 
-- Clicking a station opens a 2D top-down plan with tracks, platforms, bridges or subways, entrances, ticketing, waiting areas, bus bays and nearby land.
-- Generate layouts from track data plus templates, then allow hand editing. Label invented layouts as such.
+- Clicking a station opens a 3D view in simple blocks, with a top-down plan for building. Both show tracks, platforms, bridges or subways, entrances, ticketing, waiting areas, bus bays and nearby land.
+- Generate layouts from track data plus templates, then allow hand editing in the top-down plan. Label invented layouts as such.
 - Show passenger flows, crowding, transfer walking times and problem spots.
 - Use flow simulation at normal speeds, and individual people only when zoomed in at Dispatcher speed.
 - Station classes: halt, local, regional, interchange, national hub. Class follows from function and is not a purchased level.
@@ -421,3 +424,134 @@ The first nine exist, in `tests/`. The rest come with the systems they test.
 - A timed hub shortens total trip time without faster trains.
 - Peak crowding falls when the actual bottleneck is fixed, not when another part is upgraded.
 - Contract payments, fleet availability and factory profitability are calculated correctly.
+
+# Part E. Design changes from the essentials file
+
+Recorded on 24 December 2026 from [docs/chat-essentials.md](docs/chat-essentials.md), Part A. **Status: waiting for the owner's approval.**
+Only the 3D wording has been changed in Part D so far. The game itself has not been changed. Item numbers such as A3 are those of the essentials file.
+
+## E1. Contradictions and how they are resolved
+
+| # | Conflict | Resolution |
+|---|---|---|
+| 1 | D9 asked for a 2D station plan. The game is now 3D | 3D blocks to look at, a top-down plan to build in. D9 is changed |
+| 2 | The file speaks of the Milestone 1 data model and of what to keep in Milestone 2 | Both milestones are already finished, so new work starts in Milestone 3 and changes are measured against the current model (E4) |
+| 3 | Taman Abad and Kampung Melayu Majidee are "proposed" stations; the game labels them invented | Both are true. Show "proposed by the agency", with the label invented, because no public proposal was found |
+| 4 | The three Pasir Gudang halts are "unverified"; the game labels their plan sourced | Three newspapers report them, but only search summaries were read. Label them unverified until the research session confirms them. This needs a fourth label in the game |
+| 5 | Insolvency in four stages; the game gives a rescue payment and cuts the grant a little more each time | The four stages replace the rescue. The optional hard mode that ends at takeover does not break "no instant game over", because it is chosen at the start |
+| 6 | Sabah near level 170 and Sarawak near level 330; Act 4 covers both at levels 221 to 330, and Sabah already runs from the first day | Not changed. The effect and a recommendation are in E5 |
+| 7 | "Every trip starts by car, motorcycle or existing bus"; D8 starts trips on foot too | People choose between the trip they make now and rail. Walking stays the way to reach a nearby station |
+| 8 | Real power companies appear in the facts; no real companies as characters | The game says "the grid company" |
+| 9 | The player can build MRT; metro lines on the map are run by others | Existing metros stay with their operators. The player can build new ones |
+| 10 | The research session writes `docs/research/approvals.md`; the game has `APPROVALS.md` | `APPROVALS.md` stays the game's version and is corrected from the research after its pull request is reviewed |
+| 11 | Full bus operations; the simple modes in D13 | The same idea. A10's three steps of delegation become the simple mode for buses |
+
+Checked and consistent: the 500 levels, stopping after each milestone, fictional people, trams in Milestone 4, Kuching's ART as a separate system, and scoring by access as well as money.
+
+## E2. What is 3D already
+
+| Built | Still to do in Milestone 3 |
+|---|---|
+| Tilted map with terrain, 3D trains and simple station buildings | Extruded buildings near stations. This needs building outlines from OpenStreetMap |
+| Smooth flight from country to region, line and station, off when the device asks for less motion | Continue the flight into the station, and let any key skip it |
+| Station plan as a flat drawing | Replace it with 3D blocks: platforms, tracks, entrances and crowding, plus the top-down view |
+| One level of detail | A low-detail mode without terrain, buildings or shadows |
+
+MapLibre can do all of this, together with the 3D library already in use, so neither needs replacing. Detailed station models wait until after Milestone 5. Map and terrain licences are in `DATA.md`; any model added later will be listed there too.
+
+Lines changed for 3D: the first two points of "Station view" in D9, the first point of "Working style and rules", and the Milestone 3 line under "Show me before building".
+
+## E3. Which milestone each item belongs in
+
+| Item | Milestone 3 | Milestone 4 | Milestones 5 to 7 |
+|---|---|---|---|
+| A1 3D | Everything in E2 | | Detailed models after 5 |
+| A2 Stations | Motorcycle parking, first in the upgrade list | | |
+| A3 Finance | Operating and capital budgets, forecast, four stages, shop income | Public service support for loss-making lines | 5: balance the thresholds |
+| A4 Roads and new lines | | Trips by car, motorcycle and bus; congestion, fuel, tolls, parking; the case for a new line; early corridor reservation | |
+| A4 Construction | Survey to testing, materials and crews at the worksite | Used for whole new lines | |
+| A4 Inland freight | | Customers, contracts, sidings, lorry legs | 6: wagons and locomotives |
+| A5 Proposed lines | | Tools for new lines; the first stages of the six | 7: the full lines in Act 6 |
+| A6 Sabah and Sarawak corridors | | All | |
+| A7 Urban rail | | BRT and trams; demand against capacity | 7: S-Bahn and MRT |
+| A8 Station development | Space at the station for shops | Land value, developers, displacement, flood runoff | 5: balance the long-term effects |
+| A9 Track | Double track | Quadruple and other-gauge lines | |
+| A9 Government | Construction and supply contracts | Federal, state and local relations; elections | |
+| A10 Buses | | Route editor, streets, stops, operators, drivers, delegation | 6: buying buses, depots and spares in full |
+| A11 Traction power | | Which trains can run where; load shown as green, amber or red | 6: substations, faults, energy bills |
+
+**Fitting the six lines to the acts** (all six are invented and none is guaranteed):
+
+| Act | Line stages |
+|---|---|
+| 2. Southern Network | Cross-Johor from Batu Pahat to Kluang, with a timed bus to Mersing; JB to Pontian; the Kempas Baru interchange of Johor X |
+| 3. Lost Lines | Port Dickson branch; Tampin to Melaka; Taiping to Sitiawan |
+| 6. Former Glory | The remaining stages, the Northern Line and the True East Coast Line. A timed bus counts where it is the better answer |
+
+Acts 4 and 5 have none, because they are about Sabah, Sarawak and train building. High-speed rail proposals by others stay separate, shown as neutral map labels.
+
+**Cut:** nothing. **Postponed:** real bus routes until their data can be downloaded, because this network blocks data.gov.my; detailed models; the parts of A7, A10 and A11 marked 6 and 7.
+
+**Risk:** Milestone 4 becomes much larger than the others. Recommendation: build it in two parts with a stop after each. 4a covers the Peninsula: roads, buses, new lines, trams and station development. 4b covers Sabah and Sarawak: corridors, government and freight.
+
+## E4. Data model changes
+
+The map can already hold a section with the status "proposed", but the player's changes can only alter sections or add a station. **New lines are therefore not supported yet.**
+
+| Now | Change | Needed for | Milestone |
+|---|---|---|---|
+| One list of money entries | Mark each as operating or capital, and mark grants that may be spent on only one thing | A3 | 3 |
+| Count of rescues | Stage of insolvency, control kept by the player, support agreements | A3 | 3 |
+| Station works as four fixed options | A layout: platforms, stairs, bridges, gates, entrances and land, each with size, capacity and condition | Stations | 3 |
+| A fixed 12-minute penalty for every change of train | A walking time for each station, taken from its layout. Today the walk is shown but does not affect ridership | Hubs | 3 |
+| Projects as a halt, loop or small upgrade | Work packages with a contractor, materials, progress and closures | A4 | 3 |
+| Track count of 1 or 2 | Any number of tracks, and lines of another gauge beside them | A9 | 3 for double, 4 for more |
+| Labels sourced, estimated, invented | Add unverified | Facts | 3 |
+| Changes: alter a section, add a station | Add a new section with its route, slopes, curves and type: beside a road, new route or in the street | A5, A6 | 4 |
+| Overhead wire yes or no | Power type: none, 25 kV overhead or 750 V third rail. Later the substation that feeds it | A11 | 4, then 6 |
+| One road alternative for all trips | Groups of travellers with car, motorcycle or bus | A4 | 4 |
+| Federal and state relations | Add local councils | A9 | 4 |
+| Bus route as a line of stops | Streets, stops, vehicles, drivers, depot, operator and degree of automation | A10 | 4 |
+| Nothing | Land value and use around stations; freight customers and contracts | A4, A8 | 4 |
+
+Every step will read older saves, as Milestone 2 does with those of Milestone 1. The random number streams, the calendar, the fault system and the approval stages need no change.
+
+## E5. Sabah at level 170 and Sarawak at level 330
+
+Hours come from the planned levelling curve.
+
+| | Today | With the suggested levels |
+|---|---|---|
+| Sabah | Its existing trains run from the first day. Act 4 renews the line from level 221, about 30 hours in | About 21 hours in, during Act 3. If Sabah were closed until then, trains that run today would disappear for 21 hours |
+| Sarawak's first mission | During Act 4, levels 221 to 330, about 30 to 53 hours in | About 53 hours in, as Act 4 ends |
+| Act 3, Lost Lines | Peninsula only | Shares its second half with Sabah |
+| Act 4, Across the Sea | Sabah and Sarawak together | Sarawak can only start after the act that is meant to contain it |
+
+**Recommendation:** open large Sabah projects at 170, but keep its daily trains in the player's hands from the start. Open Sarawak near level 250, about 35 hours in, so that Act 4 can hold its first mission. Goals still decide when each act ends.
+
+## E6. Two station ideas checked against real track
+
+| Place | Nearest existing track | Finding |
+|---|---|---|
+| Taman Abad | JB Sentral to Kempas Baru, double track with overhead wire, about 1.3 km away | No branch is needed for a halt on that line, but 1.3 km is a long walk, so it depends on a bus or motorcycle parking |
+| Kampung Melayu Majidee | The same line, about 0.9 km away | The same, with a shorter walk |
+
+A station inside either neighbourhood would need a new branch about as long as those distances, through built-up land. That is not recommended. No existing line has been moved.
+The positions of the neighbourhoods are estimates, because the map data has no point for either, so the distances could be wrong by a few hundred metres.
+
+## E7. Planner's review
+
+The view of a sceptical transport planner, as asked for in A12.
+
+| Question | Covered | Missing | Smallest useful addition | Milestone |
+|---|---|---|---|---|
+| Who travels from where to where | Every pair of stations, from population, distance and door-to-door time | Jobs, schools, hospitals and visitors. Pasir Gudang's factories attract riders only through one side quest | A weight for places that attract trips, from OpenStreetMap land use | 4 |
+| Travel to Singapore | The RTS Link is on the map as being built, but does nothing. The README says the cross-border shuttle is left out | A large part of travel around Johor Bahru, so ridership there is likely to be wrong | A border point with a daily number of travellers, and the RTS Link as an outside service | 4 |
+| Cars and motorcycles | One road alternative with fixed speed and cost | Motorcycles, congestion, parking, tolls and who owns a vehicle | Three groups: car, motorcycle, neither | 4 |
+| Wider land use | Population near stations, fixed for good | Growth, decline, and what a station does to its surroundings | Slow yearly change by area, before the full system in A8 | 4 |
+| Alternatives to rail | Feeder buses to stations | Any answer other than rail to a travel need | Every study of a new line also shows express bus, BRT and doing nothing | 4 |
+| Governance | Trust near stations, relations with the ministry and the state, objections and court | Local councils, contracts, and who carries overruns | A funding agreement for each large project | 3 |
+| Fares people can afford | Fares set by distance, passes, off-peak discounts | Who is priced out. The model has no incomes | A concession fare, and a count of people for whom the bus or train is too dear | 4 |
+| Level crossings | One request about an unsafe crossing | Crossings elsewhere, and the risk from adding trains | Crossings from OpenStreetMap, with a risk that grows with trains and traffic | 3 |
+
+The most serious gap is Singapore, because Act 2 takes place in Johor.

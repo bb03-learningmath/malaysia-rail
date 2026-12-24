@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Milestone 3 preview: a national hub</title>
+<style>
+:root{--ink:#17262b;--soft:#526267;--paper:#f6f6f0;--card:#fff;--rule:#cfd3cc;--green:#123b3a;--mid:#35877f;--signal:#b93c0b}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 Barlow,system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+header{background:var(--green);color:#f3efe4;padding:26px 20px}header div,main{max-width:1180px;margin:0 auto}main{padding:18px 20px 60px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}h2{font-size:23px;margin:40px 0 8px;line-height:1.2}h3{font-size:17px;margin:0 0 6px}p{margin:8px 0;max-width:72ch}
+.hub{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media(min-height:640px){.stage{position:sticky;top:10px}}.stage{background:#dfe5dc;border:1px solid var(--rule);border-radius:4px;overflow:hidden}.stage svg{display:block;width:100%;height:auto}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:var(--card);border-bottom:1px solid var(--rule)}
+button{font:inherit;min-height:36px;padding:5px 12px;border:1px solid #6d7f7b;border-radius:4px;background:#fff;color:var(--ink);cursor:pointer}button:hover{background:#e8ece5}
+button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}:focus-visible{outline:3px solid #0b63ce;outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:12px 14px;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:8px 10px}.opt b{font-weight:600}.opt small{display:block;color:var(--soft);line-height:1.35}.opt[aria-pressed=true] small{color:#d5e2df}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:6px 4px;border-top:1px solid var(--rule);text-align:left;vertical-align:top}.n{text-align:right;white-space:nowrap}.wide{overflow-x:auto}.wide table{background:var(--card);border:1px solid var(--rule)}.wide td,.wide th{padding:8px 10px;min-width:110px}.wide th{background:#e8ece5}
+.weak{border-left:5px solid var(--signal);padding-left:10px}.tag{font-size:13px;padding:0 6px;border:1px solid;border-radius:3px;white-space:nowrap}.inv{color:#5a3a8c;background:#f1ecf8}.est{color:#6b4c00;background:#fbf3da}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 12px;background:var(--card);border-top:1px solid var(--rule);font-size:14px}.key i{display:inline-block;width:13px;height:13px;margin-right:6px;vertical-align:-2px;border:1px solid #0004}
+.ask{background:var(--card);border:2px solid var(--green);padding:8px 20px 12px}svg text{font-family:Barlow,system-ui,sans-serif;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:#f6f6f0;stroke-width:4px;stroke-linejoin:round}
+@media(max-width:900px){.hub{grid-template-columns:minmax(0,1fr)}.stage{position:static!important}}
+</style></head><body>
+<header><div><h1>A national hub, KL Sentral, in the station view</h1><p>A sketch to approve before Milestone 3 is built. Restoring Malayan Rail is a 3D game about running railways in Malaysia. Nothing on this page is in the game yet.</p></div></header>
+<main>
+<p>Clicking a station on the map opens this view, in simple 3D blocks. Turn it, look at it from above, and add building works with the buttons. The panel shows what each one changes. The red mark is the weakest point: the place where people queue longest. Improving anything else does not shorten the queue.</p>
+<div class="hub">
+<div class="stage">
+  <div class="tools"><button id="v3" aria-pressed="true">3D view</button><button id="v2" aria-pressed="false">Top-down plan</button><button id="left" aria-label="Turn left">⟲ Turn</button><button id="right" aria-label="Turn right">Turn ⟳</button></div>
+  <svg id="view" viewBox="0 0 900 540" role="img" aria-labelledby="say"></svg>
+  <div class="key"><span><i style="background:#c9cdc4"></i>platform</span><span><i style="background:#e0a63a"></i>stairs</span><span><i style="background:#8fa9b5"></i>footbridge and hall</span><span><i style="background:#2f7f78"></i>new work</span><span><i style="background:#17262b;border-radius:50%"></i>10 passengers</span><span><b style="color:var(--signal)">!</b> weakest point</span></div>
+</div>
+<div>
+  <div class="card" aria-live="polite"><h3>Busiest moment</h3><p class="weak" id="say"></p><table id="nums"></table></div>
+  <div class="card"><h3>Works to try</h3><div id="opts"></div><p id="sum" style="margin-bottom:0"></p></div>
+</div>
+</div>
+
+<h2>Where the numbers come from</h2>
+<ul>
+<li>The game's own model has about 10,500 people a day starting trips here, on 84 trains a day each way. <span class="tag est">≈ estimated</span> It covers only the services the player runs. Metro and airport trains are run by others and are left out.</li>
+<li>The busiest moment is two full commuter trains arriving together at one platform, with 300 people leaving each. Four in ten change trains. <span class="tag inv">✎ invented</span></li>
+<li>People move at about 50 a minute for each metre of stair width and 22 a minute through each exit gate. These are rules of thumb that still need a source. <span class="tag est">≈ estimated</span></li>
+<li>The layout, the number of tracks and all costs are <span class="tag inv">✎ invented</span>. This is not a plan of the real station.</li>
+</ul>
+
+<h2>What Milestone 3 adds to every station</h2>
+<div class="wide"><table><thead><tr><th>Part</th><th>What the player can change</th><th>What it changes in the game</th></tr></thead>
+<tr><td>Track and platforms</td><td>Length, height, extra platforms, crossovers</td><td>Which trains fit, how many can call, delays</td></tr>
+<tr><td>Movement</td><td>Stairs, lifts, ramps, footbridges, subways, gates, entrances</td><td>Queues, walking time, step-free access</td></tr>
+<tr><td>Comfort</td><td>Shelter, seats, toilets, lights, cooling, signs, prayer room, baby care</td><td>How long a wait feels</td></tr>
+<tr><td>Access</td><td>Motorcycle and bicycle parking, bus bays, drop-off, park-and-ride, safe paths</td><td>Time to reach the station</td></tr>
+<tr><td>Commercial</td><td>Shops, offices, parcels</td><td>Rent, and space taken from passengers</td></tr>
+<tr><td>Resilience</td><td>Drainage, backup power, fire safety</td><td>How often the station has to close</td></tr></table></div>
+<p>Motorcycle parking can be built from the start, at halts as well as hubs. A station's class (halt, local, regional, interchange or national hub) follows from the trains and people it handles. It can't be bought.</p>
+
+<p>Dots stand for ten people at normal speeds. Single people appear only when the player zooms in at the slowest speed. This is in Milestone 3, after the flows work.</p>
+
+<h2>Building works while trains run</h2>
+<p>Works are tendered to fictional contractors. The player also chooses how much to close. For the second footbridge: <span class="tag inv">✎ invented</span></p>
+<div class="wide"><table><thead><tr><th>Method</th><th>Time</th><th>Cost</th><th>While it lasts</th></tr></thead>
+<tr><td>In stages, at night</td><td>14 to 18 months</td><td>RM26m to RM34m</td><td>All platforms open. Narrower stairs at one platform at a time</td></tr>
+<tr><td>Close one platform at a time</td><td>7 to 9 months</td><td>RM21m to RM27m</td><td>A third fewer trains can call, so some services start elsewhere</td></tr></table></div>
+
+<h2>What waits for later</h2>
+<ul><li><b>Milestone 4:</b> timetables where trains meet at the hub at a set time, and through tickets. Meeting trains shortens the wait but brings everyone onto the stairs together, so a hub without a queue may get one, and need works first.</li><li><b>After Milestone 5:</b> detailed models can replace the blocks.</li></ul>
+
+<h2>What I need you to decide</h2>
+<div class="ask"><ol>
+<li><b>The look.</b> Are plain blocks with a top-down plan for building right for all stations?</li>
+<li><b>One weakest point.</b> The game marks one place at a time and says when a work leaves the queue as long as before. Is that clear enough?</li>
+<li><b>The name.</b> Should the hub keep the real name KL Sentral, with an invented layout? I suggest yes, because the rest of the map uses real place names.</li>
+</ol></div>
+</main>
+<script>
+// ---- A small flow model: people pass stairs, then the footbridge, then (if leaving) the gates. The slowest one sets the time.
+const PEOPLE = 600, CHANGE = 0.4;
+const OPTIONS = {
+  bridge: { name: 'Second footbridge', cost: [24, 32], keep: 45, note: 'At the far end, with its own stairs and a covered way to the hall' },
+  gates: { name: 'Eight more exit gates', cost: [2, 3], keep: 12, note: 'In the main hall' },
+  cross: { name: 'Same-platform changes', cost: [6, 9], keep: 5, note: 'Extra crossovers let connecting trains share a platform' },
+  lifts: { name: 'Lifts and tactile paving', cost: [9, 13], keep: 28, note: 'One lift to each platform' },
+  moto: { name: 'Motorcycle parking and drop-off', cost: [3, 4], keep: 9, note: '400 covered bays beside the entrance' },
+};
+const on = new Set();
+function model() {
+  const b = on.has('bridge') ? 2 : 1, up = PEOPLE * (on.has('cross') ? 1 - CHANGE / 2 : 1), out = PEOPLE * (1 - CHANGE);
+  const t = { stairs: up / (100 * b), bridge: up / (180 * b), gates: out / (22 * (on.has('gates') ? 13 : 5)) };
+  const weak = Object.keys(t).reduce((a, k) => (t[k] > t[a] ? k : a));
+  // Walk between trains, metres: along the platform, up, over, down and along again.
+  const over = (b === 2 ? 85 : 165) / 75 + 1.2; const walk = on.has('cross') ? (over + 0.3) / 2 : over;
+  return { t, weak, clear: t[weak], walk };
+}
+// ---- Drawing: boxes in metres, turned and projected here, so the page needs no libraries.
+const view = document.getElementById('view'), Y = [-20, 0, 20];
+let yaw = -0.6, pitch = 0.62, goal = { yaw, pitch }, raf = 0;
+const P = (x, y, z) => { const c = Math.cos(yaw), s = Math.sin(yaw), q = y - 12, u = x * c - q * s, v = x * s + q * c, k = 4; return [450 + u * k, 262 + (v * Math.sin(pitch) - z * Math.cos(pitch) * 1.25) * k, v]; };
+const pts = (a) => a.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+const shade = (hex, f) => '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * f)).toString(16).padStart(2, '0')).join('');
+function box(x, y, z, w, d, h, col, op = 1) {
+  const q = [[x, y], [x + w, y], [x + w, y + d], [x, y + d]], top = q.map(([a, b]) => P(a, b, z + h)), low = q.map(([a, b]) => P(a, b, z)); let o = '';
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, mid = (top[i][2] + top[j][2]) / 2, c = (top[0][2] + top[2][2]) / 2; if (mid > c && h > 0.05 && pitch < 1.5) o += `<polygon points="${pts([top[i], top[j], low[j], low[i]])}" fill="${shade(col, i % 2 ? 0.72 : 0.84)}"/>`; }
+  return `<g opacity="${op}">${o}<polygon points="${pts(top)}" fill="${col}" stroke="${shade(col, 0.6)}" stroke-width=".7"/></g>`;
+}
+function ramp(x0, z0, x1, z1, y, d, col) { // stairs, as a sloping slab
+  const a = [P(x0, y, z0), P(x1, y, z1), P(x1, y + d, z1), P(x0, y + d, z0)]; let o = `<polygon points="${pts(a)}" fill="${col}" stroke="${shade(col, 0.55)}"/>`;
+  for (let i = 1; i < 7; i++) { const k = i / 7, p = P(x0 + (x1 - x0) * k, y, z0 + (z1 - z0) * k), q = P(x0 + (x1 - x0) * k, y + d, z0 + (z1 - z0) * k); o += `<path d="M${p[0]} ${p[1]}L${q[0]} ${q[1]}" stroke="${shade(col, 0.6)}"/>`; } return o;
+}
+const flat = (x, y, w, d, col) => `<polygon points="${pts([P(x, y, 0), P(x + w, y, 0), P(x + w, y + d, 0), P(x, y + d, 0)])}" fill="${col}"/>`;
+const label = (x, y, z, s, dy = 0, anchor = 'middle') => { const p = P(x, y, z); return `<text x="${p[0]}" y="${p[1] + dy}" font-size="15" text-anchor="${anchor}">${s}</text>`; };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function dots(n, x, y, w, d, z) { let o = ''; for (let i = 0; i < n; i++) { const p = P(x + rnd() * w, y + rnd() * d, z); o += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="#17262b" stroke="#fff" stroke-width=".7"/>`; } return o; }
+function draw() {
+  seed = 7; const m = model(), G = '#c9cdc4', NEW = '#2f7f78', HALL = '#8fa9b5'; let o = `<rect width="900" height="540" fill="#dfe5dc"/>`;
+  o += flat(-105, -46, 210, 100, '#eef0e8') + flat(-105, 58, 210, 13, '#fff') + flat(-105, 54, 210, 4, '#d8dad0');
+  for (const y of Y) for (const side of [-1, 1]) { const c = y + side * 6.6; o += flat(-105, c - 1.9, 210, 3.8, '#cfc6b8'); for (const r of [-0.8, 0.8]) { const a = P(-105, c + r, 0.1), b = P(105, c + r, 0.1); o += `<path d="M${a[0]} ${a[1]}L${b[0]} ${b[1]}" stroke="#17262b" stroke-width="1.6"/>`; } }
+  // Things at ground level, drawn from the back to the front.
+  const items = []; const put = (y, x, f) => items.push([P(x, y, 0)[2], f]);
+  Y.forEach((y, i) => {
+    put(y, 0, () => box(-80, y - 4, 0, 160, 8, 1.1, G) + dots(i === 1 ? Math.max(4, Math.round(m.clear * 10)) : 5, i === 1 && !on.has('bridge') ? -52 : -70, y - 3, i === 1 && !on.has('bridge') ? 62 : 140, 6, 1.1));
+    if (i === 1) for (const s of [-1, 1]) put(y + s * 6.6, 0, () => [0, 1, 2, 3, 4, 5].map((c) => (yaw ? c : c)).map((c) => box(-69 + c * 23, y + s * 6.6 - 1.4, 0.4, 22, 2.8, 3.4, '#d58a2a')).join(''));
+  });
+  put(-20 - 6.6, 20, () => box(-10, -28, 0.4, 100, 2.8, 3.4, '#5a7fa3'));
+  put(43, -58, () => box(-84, 35, 0, 58, 17, 7, HALL, 0.95));
+  put(46, 20, () => [0, 1, 2, 3].map((i) => box(-12 + i * 12, 47, 0, 9, 3, 3, '#1d5a57')).join(''));
+  if (on.has('moto')) put(44, 66, () => box(46, 36, 0, 46, 15, 0.4, NEW) + Array.from({ length: 24 }, (_, i) => box(49 + (i % 12) * 3.5, 38 + Math.floor(i / 12) * 6, 0.4, 1.1, 3.6, 1.6, '#e8ece5')).join(''));
+  items.sort((a, b) => a[0] - b[0]).forEach((x) => (o += x[1]()));
+  const link = (x, col, far) => { let s = ''; const lift = on.has('lifts'); const back = [...Y].sort((a, b) => P(x, a, 0)[2] - P(x, b, 0)[2]);
+    for (const y of back) { s += ramp(far ? x - 14 : x + 20, 1.1, far ? x : x + 6, 7, y - 1.6, 3.2, '#e0a63a'); if (lift && !far) s += box(x - 5, y - 2, 1.1, 4, 4, 8.5, NEW); }
+    return s + box(x, -24, 7, 6, far ? 62 : 64, 1.2, col) + (far ? box(-26, 35, 7, 74, 3.5, 1.2, col) : ''); };
+  const parts = [[-52, HALL, false]]; if (on.has('bridge')) parts.push([48, NEW, true]);
+  parts.sort((a, b) => P(a[0], 0, 0)[2] - P(b[0], 0, 0)[2]).forEach((a) => (o += link(...a)));
+  o += box(-82, 38, 7, 3 + (on.has('gates') ? 0 : 0), 1, 0.2, HALL);
+  const gates = on.has('gates') ? 13 : 5; for (let i = 0; i < gates; i++) o += box(-80 + i * 3.2, 47.5, 7, 1.2, 2.4, 1.8, i < 5 ? '#17262b' : NEW);
+  o += label(-55, 52, 0, `Main hall, ${gates} exit gates`, 34) + label(6, 52, 0, 'Buses', 24) + label(30, 66, 0, 'Main road', 5) + label(93, -20, 1, 'Platform 1–2', 5) + label(93, 0, 1, 'Platform 3–4', 5) + label(93, 20, 1, 'Platform 5–6', 5) + label(-49, -24, 8, 'Footbridge', -12);
+  if (on.has('bridge')) o += label(51, -24, 8, 'New footbridge', -12); if (on.has('moto')) o += label(72, 52, 0, 'Motorcycle parking', 14); if (on.has('cross')) o += label(0, 6, 5, 'Change on the same platform', 4);
+  const at = { stairs: [-38, 0, 5], bridge: [-49, 12, 9], gates: [-55, 49, 9] }[m.weak], p = P(...at);
+  o += `<circle cx="${p[0]}" cy="${p[1]}" r="17" fill="#fff" stroke="#b93c0b" stroke-width="5"/><text x="${p[0]}" y="${p[1] + 8}" font-size="24" text-anchor="middle" style="fill:#b93c0b;stroke:none">!</text>`;
+  view.innerHTML = o;
+}
+const NAME = { stairs: 'the stairs from platform 3–4', bridge: 'the footbridge', gates: 'the exit gates' }, one = (n) => n.toFixed(1), span = (n) => `${one(n * 0.85)} to ${one(n * 1.15)} min`;
+let before = null;
+function panel(last) {
+  const m = model(); document.getElementById('say').innerHTML = `<b>Weakest point: ${NAME[m.weak]}.</b>`;
+  const saved = 3.4 - m.walk;
+  document.getElementById('nums').innerHTML = [['Time for everyone to get through', span(m.clear)], ['Walk between two trains', span(m.walk)], ['More riders among people who change here', saved > 0.05 ? `${Math.max(1, Math.round(saved * 2))}% to ${Math.round(saved * 3.2)}%` : 'none yet'], ['Step-free route', on.has('lifts') ? '✓ to every platform' : '✗ none'], ['Motorcycle bays', on.has('moto') ? '400' : 'none']].map(([a, b]) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('');
+  const c = [...on].reduce((a, k) => [a[0] + OPTIONS[k].cost[0], a[1] + OPTIONS[k].cost[1], a[2] + OPTIONS[k].keep], [0, 0, 0]);
+  let msg = on.size ? `Cost so far: RM${c[0]}m to RM${c[1]}m, then RM${c[2]},000 a month.` : 'Nothing chosen yet.';
+  if (last && on.has(last) && before && Math.abs(before.clear - m.clear) < 0.01) msg = `<b>The queue is no shorter.</b> ${last === 'lifts' ? 'Lifts open the station to people who cannot use stairs.' : last === 'moto' ? 'Parking makes the station quicker to reach, but does not change the queue inside.' : `The limit is still ${NAME[m.weak]}.`} ` + msg;
+  document.getElementById('sum').innerHTML = msg; before = m;
+}
+document.getElementById('opts').innerHTML = Object.entries(OPTIONS).map(([k, v]) => `<button class="opt" data-k="${k}" aria-pressed="false"><b>${v.name}</b><small>${v.note}. RM${v.cost[0]}m to RM${v.cost[1]}m</small></button>`).join('');
+document.getElementById('opts').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; on.has(k) ? on.delete(k) : on.add(k); b.setAttribute('aria-pressed', on.has(k)); panel(k); draw(); };
+function go(to) { goal = { ...goal, ...to }; cancelAnimationFrame(raf); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ({ yaw, pitch } = goal); return draw(); } const step = () => { yaw += (goal.yaw - yaw) * 0.18; pitch += (goal.pitch - pitch) * 0.18; if (Math.abs(goal.yaw - yaw) + Math.abs(goal.pitch - pitch) < 0.004) ({ yaw, pitch } = goal); else raf = requestAnimationFrame(step); draw(); }; step(); }
+const $ = (i) => document.getElementById(i), mode = (three) => { $('v3').setAttribute('aria-pressed', three); $('v2').setAttribute('aria-pressed', !three); $('left').disabled = $('right').disabled = !three; go(three ? { yaw: -0.6, pitch: 0.62 } : { yaw: 0, pitch: Math.PI / 2 }); };
+$('v3').onclick = () => mode(true); $('v2').onclick = () => mode(false); $('left').onclick = () => go({ yaw: goal.yaw + 0.5 }); $('right').onclick = () => go({ yaw: goal.yaw - 0.5 });
+panel(); draw();
+</script></body></html>
