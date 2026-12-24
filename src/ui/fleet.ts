@@ -1,0 +1,114 @@
+/** The parts of the Trains tab about owning trains: orders, used and hired trains, depots, crews, road vehicles and the power supply. */
+import { STOCK } from '../config/balance';
+import { BUSYARD, CARS6, CREW, DEAL6, DEPOT, FLEETHELP, LEASE, ORDER, PEOPLE, PRICE, ROAD, SPECS, TERMS, USED, VOLT, type RoadKind } from '../config/m6';
+import { dateName, t } from '../i18n';
+import type { TextKey } from '../i18n/en';
+import { ageOf, bestBid, buyCars, buyUsed, crewNeed, depotTrains, dropOrder, fleetPerMonth, fx, growDepot, hireCrew, hireTrains, lateFee, makerOf, pickBid, refitCost, refitTrain, roomOf, sellTrain, setCheck, setFleet, sign, startOrder, techsNeeded, termsNeed, termsPrice, tooHeavy, trainGrant, training, usedOffers, useOption, valueOf, wholeLife, appoint, holds } from '../sim/fleet';
+import type { Game, Result } from '../sim/game';
+import { levelOf } from '../sim/progress';
+import { loads } from '../sim/power';
+import type { Order, RegionId, StockId } from '../sim/types';
+import { billOf, buyRoad, fixTariff, growYard, roadNeed, roadOwned, solarSaves, tariff, voltWork } from '../sim/volt';
+import { esc, fixed, int, pct, rm, tag } from './dom';
+import { bar, btn } from './panels';
+import { stationName, stockName, type View } from './views';
+
+const K = (k: string) => k as TextKey;
+export interface FleetPlan { type: StockId; n: number; options: string[]; terms: string[] }
+export const firstPlan = (): FleetPlan => ({ type: 'shuttleDmu', n: 4, options: [], terms: ['penalty', 'warranty'] });
+const stages = ['spec', 'tender', 'bids', 'talks', 'build', 'ship', 'test'];
+const types = (g: Game, r: RegionId) => (Object.keys(PRICE) as StockId[]).filter((x) => !tooHeavy(g, r, x) && (r === 'peninsula' || !STOCK[x].electric));
+const row = (a: string, b: string) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`;
+const check = (what: string, id: string, on: boolean, text: string, more = '') => `<label class="check"><input type="checkbox" data-s="${what}" data-id="${id}" data-k="${what}-${id}" ${on ? 'checked' : ''}> <span>${text}${more ? `<br><small>${more}</small>` : ''}</span></label>`;
+const part = (id: string, title: string, body: string, open = false) => `<details class="card" data-k="fl-${id}" ${open ? 'open' : ''}><summary><b>${title}</b></summary>${body}</details>`;
+
+/** One command from a button in these panels. */
+export function fleetAct(g: Game, r: RegionId, [what, a = '', b = '']: string[], plan: FleetPlan): Result {
+  switch (what) {
+    case 'order': return startOrder(g, r, plan.type, plan.n, plan.options.filter((x) => x !== 'regen' || STOCK[plan.type].electric));
+    case 'bid': return pickBid(g, a, b);
+    case 'sign': return sign(g, a, plan.terms);
+    case 'drop': return dropOrder(g, a);
+    case 'more': return useOption(g, +a);
+    case 'used': return buyUsed(g, r, a);
+    case 'hire': return hireTrains(g, r, plan.type, +a);
+    case 'refit': return refitTrain(g, a);
+    case 'sell': return sellTrain(g, a);
+    case 'depot': return growDepot(g, a);
+    case 'check': return setCheck(g, r, +a as 0);
+    case 'crew': return hireCrew(g, r, a as 'driver', +b);
+    case 'post': return appoint(g, a as 'fleet', b);
+    case 'cars': return buyCars(g, r, a as 'wagon', +b);
+    case 'road': return buyRoad(g, a as RoadKind, +b);
+    case 'yard': return growYard(g);
+    case 'volt': return voltWork(g, a as 'solar', b);
+    case 'tariff': return fixTariff(g);
+    default: return g.no('gone');
+  }
+}
+export const fleetSwitch = (g: Game, id: string, on: boolean): Result => { if (id === 'spares') { g.state.fleet.road.spares = on; g.choice(); return { ok: true }; } return setFleet(g, id as 'hire', on); };
+
+function bids(g: Game, o: Order, v: View) {
+  const best = bestBid(o), of = (b: Order['bids'][number]) => wholeLife(o.type, o.options, b);
+  const table = `<table class="offers"><thead><tr>${o.bids.map((b) => `<th scope="col">${esc(makerOf(b.maker)!.name)}</th>`).join('')}</tr></thead>
+    ${([['fl.price', (b) => rm(b.price)], ['fl.time', (b) => t('fl.months', { n: Math.round(b.days / 30.4) })], ['fl.life', (b) => t('fl.years', { n: makerOf(b.maker)!.life })], ['fl.wPrice', (b) => rm(of(b).price)], ['fl.wEnergy', (b) => rm(of(b).energy)], ['fl.wKeep', (b) => rm(of(b).keep)], ['fl.wFaults', (b) => rm(of(b).faults)], ['fl.whole', (b) => `<b>${rm(of(b).total)}</b>${b === best ? ` ✓ ${t('fl.lowest')}` : ''}`]] as [string, (b: Order['bids'][number]) => string][]).map(([k, f]) => `<tr class="what"><th colspan="${o.bids.length}" scope="colgroup">${t(K(k))}</th></tr><tr>${o.bids.map((b) => `<td>${f(b)}</td>`).join('')}</tr>`).join('')}</table><p><small>${t('fl.wholeWhy')}</small> ${tag('invented')}</p>`;
+  const choose = `<div class="row">${o.bids.map((b) => btn(`fl|bid|${o.id}|${b.maker}`, t('fl.pick', { name: esc(makerOf(b.maker)!.name) }), { pressed: o.maker === b.maker })).join('')}</div>`;
+  if (o.stage !== 'talks') return table + choose;
+  const b = o.bids.find((x) => x.maker === o.maker)!, need = termsNeed(v.fleetPlan.terms), price = termsPrice(b.price, v.fleetPlan.terms), share = trainGrant(g, o.type), m = makerOf(o.maker)!, known = m.bend + holds(g, 'talks');
+  return `${table}${choose}<h4>${t('fl.terms', { name: esc(m.name) })}</h4><p><small>${t('fl.termsWhy', { lo: known, hi: known + 2 })}</small></p>${Object.entries(TERMS).map(([k, x]) => check('fterm', k, v.fleetPlan.terms.includes(k), t(K('ft.' + k), { cur: m.cur }), `${t(K('ftd.' + k), { n: DEAL6.longWarranty, y: DEAL6.careYears, cur: m.cur })} ${t('fl.termCost', { p: (x.price > 0 ? '+' : '−') + (Math.abs(x.price) * 100).toFixed(1) + '%', n: x.need })}`)).join('')}
+    <table>${row(t('fl.asked'), `<b>${need}</b>`)}${row(t('fl.each'), rm(price))}${row(t('fl.all', { n: o.n }), rm(price * o.n))}${row(t('fl.grant'), pct(share))}${row(t('fl.deposit'), rm(price * o.n * ORDER.pay[0] * (1 - share)))}${row(t('fl.rate', { cur: m.cur }), fixed(fx(g, m.cur) * 100, 1))}</table>
+    ${btn(`fl|sign|${o.id}`, t('fl.sign'), { main: true })}${o.refused ? `<p class="note">${t('fl.refused', { n: DEAL6.rounds - o.refused })}</p>` : ''}`;
+}
+function orderCard(v: View, o: Order) {
+  const g = v.game, i = stages.indexOf(o.stage), m = makerOf(o.maker);
+  return `<article class="card" data-k="order-${o.id}"><h4>${t('fl.orderOf', { n: o.n, type: stockName(o.type) })}</h4><p>${t('fl.stage', { i: i + 1, all: stages.length, stage: t(K('fs.' + o.stage)) })}${['bids', 'talks'].includes(o.stage) ? '' : ` <small>${t('fl.left', { n: o.left })}</small>`}</p>${bar(i + 1, stages.length, t(K('fs.' + o.stage)))}
+    ${o.stage === 'bids' || o.stage === 'talks' ? bids(g, o, v) : ''}${m && !['bids', 'talks', 'tender'].includes(o.stage) ? `<table>${row(t('fl.builder'), esc(m.name))}${row(t('fl.paid'), `${rm(o.paid)} / ${rm(o.price * o.n)}`)}${row(t('fl.granted'), rm(o.granted))}${row(t('fl.due'), dateName(o.due))}${lateFee(o, g.state.day) ? row(t('fl.fee'), rm(lateFee(o, g.state.day))) : ''}</table>` : ''}
+    <details data-k="drop-${o.id}"><summary>${t('fl.dropAsk')}</summary><p>${t(o.paid ? 'fl.dropPaid' : 'fl.dropFree', { n: rm(o.paid - o.granted) })}</p>${btn(`fl|drop|${o.id}`, t('fl.drop'))}</details></article>`;
+}
+function buyPart(v: View) {
+  const g = v.game, r = v.region, p = v.fleetPlan, list = types(g, r), type = list.includes(p.type) ? p.type : list[0], k = STOCK[type], open = levelOf(g.state.player.xp).level >= ORDER.minLevel || g.state.player.sandbox, price = PRICE[type]!;
+  return `<label>${t('fl.type')} <select data-s="fplan" data-f="type" data-k="fplan-type">${list.map((x) => `<option value="${x}" ${x === type ? 'selected' : ''}>${stockName(x)}</option>`).join('')}</select></label>
+    <p>${t('fl.about', { cars: k.cars, m: int(k.cars * k.carM), axle: k.axleLoadT, gauge: int(k.gauge ?? 1000), kmh: k.maxKmh })} ${t(k.electric ? 'fl.needsWire' : 'fl.diesel')}</p>
+    <h4>${t('fl.new')}</h4><p>${t('fl.newWhy', { price: rm(price), lease: rm(k.leasePerMonth), keep: rm(k.keepPerMonth) })} ${tag('estimated')}</p>
+    <label class="inline">${t('fl.sets')} <input type="number" min="1" max="${ORDER.max}" value="${p.n}" data-s="fplan" data-f="n" data-k="fplan-n"></label>
+    ${Object.entries(SPECS).filter(([x]) => x !== 'regen' || k.electric).map(([x, s]) => check('fspec', x, p.options.includes(x), t(K('fo.' + x)), `${t(K('fod.' + x))} +${(s.price * 100).toFixed(1)}%`)).join('')}
+    ${btn('fl|order', t('fl.start', { n: p.n }), { main: true, off: !open })}${open ? '' : `<p><small>${t('why.level', { n: ORDER.minLevel })}</small></p>`}
+    <h4>${t('fl.term')}</h4><p>${t('fl.termWhy', { n: rm(k.leasePerMonth * LEASE.factor), full: rm(k.leasePerMonth), y: LEASE.years })}</p><div class="row">${[1, 2, 4].map((n) => btn(`fl|hire|${n}`, t('fl.hireN', { n }))).join('')}</div>
+    <h4>${t('fl.used')}</h4><p>${t('fl.usedWhy', { n: USED.days })} ${tag('invented')}</p>${usedOffers(g, r).map((o) => `<article class="card"><p><b>${t('fl.orderOf', { n: o.n, type: stockName(o.type) })}</b><br><small>${t('fl.usedOf', { y: o.built, c: o.condition })}${o.regauge ? ' ' + t('fl.regauge') : ''}</small></p>${btn(`fl|used|${o.key}`, t('fl.buyFor', { n: rm(o.price * o.n) }))}</article>`).join('') || `<p>${t('fl.usedNone')}</p>`}
+    <h4>${t('fl.cars')}</h4><p><small>${t('fl.carsWhy')}</small></p><table>${(['wagon', 'coach'] as const).filter((c) => c === 'wagon' || r === 'peninsula').map((c) => `<tr><td><b>${t(K('fl.' + c))}</b><br><small>${t('fl.carsOwn', { n: g.state.fleet.cars[r][c], price: rm(CARS6[c].price), hire: rm(CARS6[c].hire) })}</small></td><td class="n">${btn(`fl|cars|${c}|6`, t('fl.plus', { n: 6 }))}</td></tr>`).join('')}</table>`;
+}
+function depotPart(v: View) {
+  const g = v.game, f = g.state.fleet, r = v.region, ds = g.state.depots.filter((d) => d.region === r);
+  return `<table>${ds.map((d) => { const n = depotTrains(g, d.id), room = roomOf(g, d.id), work = f.works.find((w) => w.what === 'depot' && w.at === d.id), sun = f.volt.solar[d.id] ? `✓ ${t('fl.sunOn')}` : f.works.some((w) => w.what === 'solar' && w.at === d.id) ? t('fl.building') : ''; return `<tr><td><b>${esc(stationName(g, d.station))}</b><br><small>${n > room ? '! ' : ''}${t('fl.room', { n, room })}${sun ? '. ' + sun : ''}</small></td><td class="n">${work ? `<small>${t('fl.until', { date: dateName(work.day) })}</small>` : btn(`fl|depot|${d.id}`, t('fl.plus', { n: DEPOT.step }))}${sun ? '' : btn(`fl|volt|solar|${d.id}`, t('fl.sun'))}</td></tr>`; }).join('')}</table>
+    <p><small>${t('fl.depotCost', { n: DEPOT.step, cost: rm(DEPOT.cost), days: DEPOT.days, sun: rm(VOLT.solar.cost), save: rm(VOLT.solar.saves) })}</small> ${tag('invented')}</p>${check('fswitch', 'outside', f.outside, t('fl.outside'), t('fl.outsideD', { n: rm(DEPOT.outside) }))}
+    <h4>${t('fl.checks')}</h4><div class="row" role="group" aria-label="${t('fl.checks')}">${([0, 1, 2] as const).map((i) => btn(`fl|check|${i}`, t(K('fl.check' + i)), { pressed: f.check[r] === i })).join('')}</div><p><small>${t(K('fl.checkD' + f.check[r]))}</small></p>`;
+}
+function crewPart(v: View) {
+  const g = v.game, r = v.region, f = g.state.fleet, c = f.crew[r], line = (k: 'driver' | 'tech', have: number, need: number) => `<tr><td><b>${t(K('fl.' + k))}</b><br><small>${have < need ? '! ' : ''}${t('fl.crewOf', { n: int(Math.floor(have)), need: int(need) })}${training(g, r, k) ? ` ${t('fl.inTraining', { n: training(g, r, k) })}` : ''}</small></td><td class="n">${btn(`fl|crew|${k}|5`, t('fl.plus', { n: 5 }))}</td></tr>`;
+  return `<table>${line('driver', c.drivers, crewNeed(g, r))}${line('tech', c.techs, techsNeeded(g, r))}</table><p><small>${t('fl.crewWhy', { d: rm(CREW.driver.cost), dd: CREW.driver.days, te: rm(CREW.tech.cost), td: CREW.tech.days })}</small> ${tag('invented')}</p>
+    ${check('fswitch', 'hire', f.hire, t('fl.autoHire'), t('fl.autoHireD'))}${check('fswitch', 'agency', f.agency, t('fl.agency'), t('fl.agencyD', { n: rm(CREW.agency) }))}
+    <h4>${t('fl.posts')}</h4><p><small>${t('fl.postsWhy')}</small></p>${(['fleet', 'buyer', 'people', 'power'] as const).map((post) => `<label>${t(K('fl.post.' + post))} <select data-s="fpost" data-id="${post}" data-k="fpost-${post}"><option value="">${t('fl.nobody')}</option>${PEOPLE.filter((p) => p.post === post).map((p) => `<option value="${p.id}" ${f.staff[post] === p.id ? 'selected' : ''}>${esc(p.name)}: ${t(K('fl.does.' + p.does), { n: p.does === 'talks' ? p.by : pct(p.by) })}, ${t('cost.month', { n: rm(p.wage) })}</option>`).join('')}</select></label>`).join('')}`;
+}
+function roadPart(v: View) {
+  const g = v.game, f = g.state.fleet, r = f.road, owned = (k: RoadKind) => roadOwned(g, k), soon = (k: RoadKind) => r.coming.filter((x) => x.kind === k).reduce((a, x) => a + x.n, 0);
+  return `<p>${t('fl.roadNeed', { bus: roadNeed(g, false), tram: roadNeed(g, true) })} ${t('fl.roadRoom', { n: owned('diesel') + owned('electric'), room: r.room })}</p><table>${(Object.keys(ROAD) as RoadKind[]).filter((k) => k !== 'tram' || g.has('trams')).map((k) => `<tr><td><b>${t(K('rd.' + k))}</b><br><small>${t('fl.roadOwn', { n: owned(k), price: rm(ROAD[k].price), y: ROAD[k].life })}${soon(k) ? ` ${t('fl.coming', { n: soon(k) })}` : ''}</small></td><td class="n">${btn(`fl|road|${k}|${k === 'tram' ? 1 : 5}`, t('fl.plus', { n: k === 'tram' ? 1 : 5 }))}</td></tr>`).join('')}</table>
+    <p><small>${t('fl.roadWhy')}</small> ${tag('estimated')}</p>${check('fswitch', 'spares', r.spares, t('fl.busSpares'), t('fl.busSparesD', { n: rm(BUSYARD.spares) }))}${f.works.some((w) => w.what === 'yard') ? `<p>${t('fl.building')}</p>` : btn('fl|yard', t('fl.yard', { n: BUSYARD.step, cost: rm(BUSYARD.cost) }))}`;
+}
+function voltPart(v: View) {
+  const g = v.game, x = g.state.fleet.volt, busy = (w: string, at = '') => g.state.fleet.works.some((y) => y.what === w && y.at === at), list = loads(g).filter((f) => f.mw > 0.05).sort((a, b) => b.mw / b.cap - a.mw / a.cap);
+  return `<p>${t('fl.volt')}</p><table>${row(t('fl.bill'), rm(billOf(g)))}${row(t('fl.sunSaves'), rm(solarSaves(g)))}${row(t('fl.tariff'), pct(tariff(g)))}</table>
+    ${x.fixed > g.state.day ? `<p>✓ ${t('fl.fixedTill', { date: dateName(x.fixed) })}</p>` : btn('fl|tariff', t('fl.fix', { n: pct(VOLT.fixAt), y: VOLT.fixYears }))}${x.regen ? `<p>✓ ${t('fl.regenOn')}</p>` : busy('regen') ? `<p>${t('fl.building')}</p>` : btn('fl|volt|regen', t('fl.regen', { cost: rm(VOLT.regen.cost), n: pct(VOLT.regen.saves) }))}
+    <h4>${t('fl.points')}</h4><p><small>${t('fl.pointsWhy', { cost: rm(VOLT.backup.cost) })}</small> ${tag('invented')}</p><table>${list.map((f) => `<tr><td><b>${esc(f.name)}</b><br><small>${x.out[f.id] !== undefined ? `<b class="neg">${t('fl.pointOut', { date: dateName(x.out[f.id]) })}</b> ` : ''}${{ green: '✓', amber: '!', red: '!!' }[f.level]} ${t('fl.pointLoad', { n: pct(f.mw / f.cap) })}</small></td><td class="n">${x.backup[f.id] ? `✓ ${t('fl.backupOn')}` : busy('backup', f.id) ? t('fl.building') : btn(`fl|volt|backup|${f.id}`, t('fl.backup'))}</td></tr>`).join('')}</table>`;
+}
+export function fleetParts(v: View) {
+  const g = v.game, r = v.region, f = g.state.fleet, orders = f.orders.filter((o) => o.region === r), month = fleetPerMonth(g, r), opts = f.options.map((o, i) => ({ o, i })).filter((x) => x.o.region === r), coming = f.coming.filter((c) => c.region === r);
+  return `<h3>${t('fl.title')}</h3><p><small>${t('fl.monthly', { n: rm(month) })}</small></p>${r === 'peninsula' ? check('fswitch', 'help', g.state.help.fleet, `<b>${t('fl.office')}</b>`, t('fl.officeD', { n: rm(FLEETHELP.perMonth) })) : ''}
+    ${orders.map((o) => orderCard(v, o)).join('')}${coming.map((c) => `<p>${t('fl.usedOn', { n: c.n, type: stockName(c.type), date: dateName(c.day) })}</p>`).join('')}
+    ${opts.map(({ o, i }) => `<article class="card"><p>${t('fl.option', { n: o.n, type: stockName(o.type), price: rm(o.price), date: dateName(o.until) })}</p>${btn(`fl|more|${i}`, t('fl.useOption'))}</article>`).join('')}
+    ${part('buy', t('fl.buy'), buyPart(v))}${part('depot', t('fl.depots'), depotPart(v))}${part('crew', t('fl.crews'), crewPart(v))}${r === 'peninsula' ? part('road', t('fl.road'), roadPart(v)) + part('volt', t('fl.power'), voltPart(v)) : ''}`;
+}
+/** Buttons for one train in the list. */
+export function trainButtons(g: Game, id: string) {
+  const x = g.state.trains.find((y) => y.id === id)!; if (x.tenure !== 'owned' || x.status === 'workshop' || !PRICE[x.type]) return ''; const old = ageOf(g, x) > 18 || (x.condition.known ?? 99) < 65;
+  return `${old && x.refit === undefined ? btn(`fl|refit|${id}`, t('fl.refit', { n: rm(refitCost(g, x)) })) : ''}${x.status === 'spare' && !x.service ? btn(`fl|sell|${id}`, t('fl.sell', { n: rm(valueOf(g, x)) })) : ''}`;
+}

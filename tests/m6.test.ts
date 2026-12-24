@@ -1,0 +1,75 @@
+/** Milestone 6: contracts and their payments, fleet availability, depots, crews, the bus fleet and electricity. */
+import { describe, expect, it } from 'vitest';
+import { STOCK } from '../src/config/balance';
+import { CHECK, CREW, DEAL6, LEASE, MAKERS, ORDER, PEOPLE, PRICE, ROAD, SPECS, TERMS, VOLT } from '../src/config/m6';
+import { isKey } from '../src/i18n';
+import * as F from '../src/sim/fleet';
+import { hazard } from '../src/sim/care';
+import type { Game } from '../src/sim/game';
+import { loads } from '../src/sim/power';
+import { deserialize, serialize } from '../src/sim/save';
+import type { Order, StockId } from '../src/sim/types';
+import * as V from '../src/sim/volt';
+import { fresh, net, run } from './world';
+
+const rich = (seed = 1) => { const g = fresh(seed); g.state.player.sandbox = true; g.state.regions.peninsula.cash = 2e9; return g; };
+/** Only the fleet's own days, so a three-year order takes a moment. */
+const pass = (g: Game, days: number, stop: () => boolean = () => false) => { let i = 0; for (; i < days && !stop(); i++) { F.fleetDay(g); g.state.day++; } return i; };
+const ordered = (g: Game, type: StockId, n: number, terms: string[] = [], specs: string[] = []) => { expect(F.startOrder(g, 'peninsula', type, n, specs).ok).toBe(true); const o = g.state.fleet.orders.at(-1)!; pass(g, 200, () => o.stage === 'bids'); expect(o.bids).toHaveLength(3); expect(F.pickBid(g, o.id, [...o.bids].sort((a, b) => b.bend - a.bend)[0].maker).ok).toBe(true); expect(F.sign(g, o.id, terms).ok).toBe(true); return o; };
+const paid = (g: Game, o: Order) => g.state.regions.peninsula.entries.filter((e) => e.ref === o.id);
+
+describe('orders', () => {
+  it('go through every stage, take years, and are paid in four parts that add up to the price', () => {
+    const g = rich(), o = ordered(g, 'shuttleDmu', 6, ['ringgit']), before = g.state.trains.length, seen = new Set<string>(), day = g.state.day;
+    pass(g, 2000, () => { seen.add(o.stage); return !g.state.fleet.orders.length; }); expect([...seen]).toEqual(['build', 'ship', 'test']); expect(g.state.day - day).toBeGreaterThan(450); expect(g.state.day - day).toBeLessThan(1300);
+    expect(paid(g, o).filter((e) => e.cat === 'projects')).toHaveLength(4); expect(o.paid).toBeCloseTo(o.price * 6, -2); expect(o.granted).toBeCloseTo(o.paid * o.share, -2); expect(-paid(g, o).reduce((a, e) => a + e.amount, 0)).toBeCloseTo(o.paid - o.granted, -2);
+    const mine = g.state.trains.filter((t) => t.maker === o.maker); expect(mine).toHaveLength(6); expect(mine.every((t) => t.tenure === 'owned' && t.condition.now > 90 && t.cover! > g.state.day)).toBe(true); expect(g.state.trains.length).toBeGreaterThanOrEqual(before);
+  });
+  it('follow the exchange rate unless the contract is in ringgit', () => { for (const [terms, moves] of [[[], true], [['ringgit'], false]] as [string[], boolean][]) { const g = rich(3), o = ordered(g, 'expressEmu', 4, terms); pass(g, 2000, () => !g.state.fleet.orders.length); const off = Math.abs(o.paid / (o.price * 4) - 1); if (moves) expect(off).toBeGreaterThan(0.0005); else expect(off).toBeLessThan(1e-6); expect(off).toBeLessThan(0.25); } });
+  it('late trains cost the builder money only with a penalty clause', () => {
+    const o = { price: 1e7, n: 5, due: 100, terms: ['penalty'] } as Order; expect(F.lateFee(o, 100)).toBe(0); expect(F.lateFee(o, 150)).toBeCloseTo(5e7 * 50 * ORDER.penaltyDay); expect(F.lateFee(o, 5000)).toBeCloseTo(5e7 * ORDER.penaltyMax); expect(F.lateFee({ ...o, terms: [] }, 5000)).toBe(0);
+    let late = 0; for (let s = 1; s < 25; s++) { const g = rich(s), x = ordered(g, 'shuttleDmu', 2, ['penalty'], ['custom']); if (x.slip) { late++; if (late === 1) { pass(g, 3000, () => !g.state.fleet.orders.length); expect(x.paid).toBeLessThan(x.price * 2 * 1.2); expect(g.state.day).toBeGreaterThan(x.due); } } } expect(late).toBeGreaterThan(3); expect(late).toBeLessThan(20);
+  });
+  it('a builder refuses too many demands and leaves after three', () => {
+    const g = rich(), all = Object.keys(TERMS); expect(F.startOrder(g, 'peninsula', 'commuterEmu', 4, []).ok).toBe(true); const o = g.state.fleet.orders[0]; pass(g, 200, () => o.stage === 'bids'); F.pickBid(g, o.id, o.bids[0].maker); const cash = g.state.regions.peninsula.cash;
+    for (let i = 0; i < DEAL6.rounds - 1; i++) expect(F.sign(g, o.id, all)).toMatchObject({ ok: false, why: { key: 'why.tooMuch' } }); expect(F.sign(g, o.id, all)).toMatchObject({ ok: false, why: { key: 'why.walked' } }); expect(o.stage).toBe('bids'); expect(o.bids).toHaveLength(2); expect(g.state.regions.peninsula.cash).toBe(cash);
+  });
+  it('whole-life cost can favour a dearer train, and no builder is best at everything', () => {
+    const cost = (m: string, type: StockId) => F.wholeLife(type, [], { maker: m, price: PRICE[type]! * MAKERS.find((x) => x.id === m)!.price }); const cheap = [...MAKERS].sort((a, b) => a.price - b.price)[0], list = MAKERS.map((m) => cost(m.id, 'commuterEmu').total); expect(cost(cheap.id, 'commuterEmu').total).toBeGreaterThan(Math.min(...list) * 0.95); expect(Math.max(...list) / Math.min(...list)).toBeLessThan(1.25);
+    for (const k of ['price', 'faults', 'days', 'late'] as const) expect(MAKERS.every((m) => m[k] >= cheap[k]) && k !== 'price' && k !== 'days').toBe(false);
+  });
+  it('options bring more trains on the old terms, and local work pleases the ministry', () => { const g = rich(2), rel = g.state.relations.federal, o = ordered(g, 'shuttleDmu', 4, ['options', 'local']); expect(g.state.relations.federal).toBeGreaterThan(rel); expect(g.state.fleet.options[0]).toMatchObject({ n: 2, price: o.price }); expect(F.useOption(g, 0).ok).toBe(true); expect(g.state.fleet.orders).toHaveLength(2); expect(g.state.fleet.options).toHaveLength(0); });
+  it('cancelling loses what was paid and returns the grant', () => { const g = rich(), o = ordered(g, 'shuttleDmu', 4), cash = g.state.regions.peninsula.cash; expect(o.granted).toBeGreaterThan(0); F.dropOrder(g, o.id); expect(g.state.regions.peninsula.cash).toBeCloseTo(cash - o.granted, 0); expect(g.state.fleet.orders).toHaveLength(0); });
+  it('limits hold: level, axle load, wire', () => { const g = fresh(1); g.state.regions.peninsula.cash = 1e9; expect(F.startOrder(g, 'peninsula', 'shuttleDmu', 2, [])).toMatchObject({ ok: false, why: { key: 'why.level' } }); g.state.player.sandbox = true; expect(F.startOrder(g, 'sabah', 'dieselLoco', 2, [])).toMatchObject({ ok: false, why: { key: 'why.axle' } }); expect(F.startOrder(g, 'peninsula', 'shuttleDmu', 2, ['regen'])).toMatchObject({ ok: false, why: { key: 'why.regen' } }); expect(g.editService('sb1', { stock: 'dieselLoco' })).toMatchObject({ ok: false, why: { key: 'why.axle' } }); });
+});
+describe('the fleet', () => {
+  it('bought trains replace those leased by the month', () => {
+    const g = rich(), s = g.service('sh2')!; g.editService(s.id, { status: 'running', tripsPerDay: 16 }); const leased = () => g.state.trains.filter((t) => t.region === 'peninsula' && t.type === 'shuttleDmu' && t.tenure === 'leased').length, was = leased(); expect(was).toBeGreaterThan(0); ordered(g, 'shuttleDmu', 4); pass(g, 2500, () => !g.state.fleet.orders.length); expect(leased()).toBe(Math.max(0, was - 4)); expect(g.trainsOf(s.id).length).toBe(g.setsFor(s.id));
+  });
+  it('a train in the workshop leaves its service with a spare or a hired one, and comes back better', () => { const g = rich(), t = g.state.trains.find((x) => x.service && x.type === 'commuterEmu')!, s = t.service!, need = g.setsFor(s); t.condition.now = 45; expect(F.refitTrain(g, t.id).ok).toBe(true); expect(t.status).toBe('workshop'); expect(g.trainsOf(s).filter((x) => x.status === 'active').length).toBe(need); pass(g, 130); expect(t.status).not.toBe('workshop'); expect(t.condition.now).toBeGreaterThan(90); expect(F.faultsOf(t)).toBeLessThan(1); expect(F.refitTrain(g, t.id).ok).toBe(false); });
+  it('used trains come sooner, break down more and cost more to keep', () => { const g = rich(), o = F.usedOffers(g, 'peninsula')[0]; expect(o.price).toBeLessThan(PRICE[o.type]! * 0.4); expect(F.buyUsed(g, 'peninsula', o.key).ok).toBe(true); expect(F.usedOffers(g, 'peninsula')).toHaveLength(2); pass(g, 200); const t = g.state.trains.find((x) => x.maker === 'used')!; expect(F.faultsOf(t)).toBeGreaterThan(1); expect(F.keepOf(g, t)).toBeGreaterThan(1.2); });
+  it('a fixed hire is cheaper, stays until its end, and then leaves', () => { const g = rich(); expect(F.hireTrains(g, 'peninsula', 'shuttleDmu', 2).ok).toBe(true); const mine = () => g.state.trains.filter((t) => t.until); expect(mine()).toHaveLength(2); expect(F.keepOf(g, mine()[0])).toBe(LEASE.factor); pass(g, 400); expect(mine()).toHaveLength(2); pass(g, LEASE.years * 365); expect(mine()).toHaveLength(0); });
+  it('skipped checks and a crowded depot wear trains down', () => {
+    const g = rich(), t = g.state.trains.find((x) => x.tenure === 'owned')!; expect(F.careOf(g, t)).toBe(0); F.setCheck(g, 'peninsula', 0); expect(F.careOf(g, t)).toBe(CHECK.settle[0]); expect(F.keepOf(g, t)).toBeLessThan(1); F.setCheck(g, 'peninsula', 1); g.state.fleet.depots[t.depot] = 6; expect(F.careOf(g, t)).toBe(0); const with_ = F.fleetPerMonth(g, 'peninsula'); F.setFleet(g, 'outside', false); expect(F.careOf(g, t)).toBeLessThan(-3); expect(F.fleetPerMonth(g, 'peninsula')).toBeLessThan(with_); expect(hazard(50)).toBeGreaterThan(hazard(70));
+    t.service ??= 'x'; t.status = 'active'; t.condition.now = CHECK.floor - 1; pass(g, 1); expect(t.status).toBe('workshop');
+  });
+  it('without drivers trains are cancelled; hired ones need time to train', () => { const g = rich(); expect(g.shortOf('kl1') || 0).toBe(0); F.setFleet(g, 'agency', false); F.setFleet(g, 'hire', false); g.state.fleet.crew.peninsula.drivers = F.crewNeed(g, 'peninsula') / 2; const s = g.services('peninsula').find((x) => x.status === 'running')!; expect(g.shortOf(s.id)).toBeCloseTo(0.5, 1); F.hireCrew(g, 'peninsula', 'driver', 200); expect(g.shortOf(s.id)).toBeCloseTo(0.5, 1); pass(g, CREW.driver.days + 1); expect(g.shortOf(s.id)).toBeLessThan(0.45); });
+  it('many builders cost more than one', () => { const g = rich(), t = g.state.trains[0]; t.maker = 'norrvik'; const one = F.keepOf(g, t); g.state.trains[1].maker = 'taegang'; g.state.trains[2].maker = 'used'; expect(F.keepOf(g, t)).toBeGreaterThan(one); });
+  it('own wagons replace hired ones', () => { const g = rich(), n = F.fleetPerMonth(g, 'peninsula'); g.addFreight('peninsula', 'freightLoco', g.service('fr1')?.stops as [string, string] ?? g.services('peninsula').find((s) => s.stock === 'freightLoco')!.stops as [string, string], 6); const need = F.carsNeeded(g, 'peninsula', 'wagon'); expect(need).toBeGreaterThan(0); const was = F.fleetPerMonth(g, 'peninsula'); expect(F.buyCars(g, 'peninsula', 'wagon', 12).ok).toBe(true); expect(F.fleetPerMonth(g, 'peninsula')).toBeLessThan(was); expect(n).toBeDefined(); });
+  it('the fleet office buys trains by itself when there is plenty of cash', () => { const g = rich(); g.editService('sh2', { status: 'running', tripsPerDay: 20 }); F.setFleet(g, 'help', true); pass(g, 200); expect(g.state.fleet.orders.some((o) => o.stage === 'build')).toBe(true); pass(g, 1500); expect(g.state.trains.some((t) => t.maker)).toBe(true); });
+});
+describe('buses and electricity', () => {
+  it('own buses save the hire, need a place, and wear out in the end', () => {
+    const g = rich(), s = g.service('sh1')!.stops[0], idea = g.ideas(s)[0]; expect(g.addBus(s, idea, 30, false).ok).toBe(true); const need = V.roadNeed(g, false); expect(need).toBeGreaterThan(0); expect(V.buyRoad(g, 'electric', 200).ok).toBe(false); expect(V.buyRoad(g, 'electric', 40)).toMatchObject({ ok: false, why: { key: 'why.busRoom' } }); expect(V.buyRoad(g, 'electric', need).ok).toBe(true); expect(V.roadPerMonth(g)).toBe(0);
+    for (let i = 0; i < 300; i++) { V.roadDay(g); g.state.day++; } expect(V.roadOwned(g, 'electric')).toBe(need); const bare = V.roadPerMonth(g); expect(bare).toBeLessThan(0); g.state.fleet.road.spares = true; expect(V.roadPerMonth(g)).toBeLessThan(bare); for (let i = 0; i < ROAD.electric.life * 365 + 31; i++) { V.roadDay(g); g.state.day++; } expect(V.roadOwned(g, 'electric')).toBe(0);
+  });
+  it('a failed feeding point slows the trains around it, and a second supply prevents that', () => { const g = rich(), f = loads(g).find((x) => x.mw > 1)!; g.state.fleet.volt.out[f.id] = 3; const slow = Object.keys(V.voltSlow(g)); expect(slow.length).toBeGreaterThan(0); expect(g.disrupted('peninsula').slow.size).toBeGreaterThanOrEqual(slow.length); g.state.day = 3; V.voltDay(g); expect(g.state.fleet.volt.out[f.id]).toBeUndefined();
+    const count = (backup: boolean) => { const h = rich(5); if (backup) for (const x of loads(h)) h.state.fleet.volt.backup[x.id] = true; let n = 0; for (let i = 0; i < 1500; i++) { V.voltDay(h); if (Object.keys(h.state.fleet.volt.out).length) n++; h.state.day++; } return n; }; expect(count(false)).toBeGreaterThan(0); expect(count(true)).toBe(0); }, 60_000);
+  it('a fixed price does not move, and braking power lowers the cost', () => { const g = rich(); const all = Array.from({ length: 40 }, (_, i) => { g.state.day = i * 60; return V.tariff(g); }); expect(Math.max(...all)).toBeGreaterThan(1.04); expect(Math.min(...all)).toBeLessThan(0.96); expect(V.fixTariff(g).ok).toBe(true); expect(V.tariff(g)).toBe(VOLT.fixAt); const was = V.voltCost(g); expect(V.voltWork(g, 'regen').ok).toBe(true); for (let i = 0; i <= VOLT.regen.days; i++) { V.voltDay(g); g.state.day++; } expect(V.voltCost(g)).toBeLessThan(was); });
+});
+it('a year passes with everything on, and money adds up', () => { const g = fresh(4); run(g, 62); for (const r of g.state.regions.peninsula.reports) expect(Object.values(r.totals).every((x) => Number.isFinite(x))).toBe(true); expect(g.state.fleet.crew.peninsula.drivers).toBeGreaterThan(50); });
+it('takes saves from Milestone 5 and keeps an order through a save', () => {
+  const g = rich(); run(g, 2); const o = JSON.parse(serialize(g.state)); delete o.fleet; delete o.help.fleet; o.version = 7; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(8); expect(up.help.fleet).toBe(false); g.load(up); expect(F.noDriver(g, 'peninsula')).toBe(0); run(g, 2);
+  F.startOrder(g, 'peninsula', 'shuttleDmu', 2, []); expect(deserialize(serialize(g.state), net).fleet).toEqual(g.state.fleet);
+});
+it('every name in the rules has a text', () => { for (const k of Object.keys(SPECS)) for (const p of ['fo.', 'fod.']) expect(isKey(p + k), p + k).toBe(true); for (const k of Object.keys(TERMS)) for (const p of ['ft.', 'ftd.']) expect(isKey(p + k), p + k).toBe(true); for (const k of Object.keys(ROAD)) expect(isKey('rd.' + k)).toBe(true); for (const p of PEOPLE) { expect(isKey('fl.does.' + p.does)).toBe(true); expect(isKey('fl.post.' + p.post)).toBe(true); } for (const s of ['spec', 'tender', 'bids', 'talks', 'build', 'ship', 'test']) expect(isKey('fs.' + s)).toBe(true); for (const s of Object.keys(PRICE)) expect(STOCK[s as StockId]).toBeDefined(); });

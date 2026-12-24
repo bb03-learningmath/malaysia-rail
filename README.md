@@ -1,9 +1,9 @@
 # Restoring Malayan Rail
 
 A browser game about running a fictional rail agency in Peninsular Malaysia, Sabah and Sarawak.
-**Status:** the game is being built in seven stages, called milestones. Milestones 1 to 5 are playable. You run the
-existing network, rebuild stations, add new lines and city routes, and play the first four chapters of the story, called
-acts. Still to come: train orders and local factories.
+**Status:** the game is being built in seven stages, called milestones. Milestones 1 to 6 are playable. You run the
+existing network, rebuild stations, add new lines and city routes, buy trains, and play the first four chapters of the story, called
+acts. Still to come: building trains in local factories.
 [DESIGN.md](DESIGN.md) has the full plan.
 
 The agency, its budget and its decisions are fictional. The game has no link to any real operator or
@@ -105,6 +105,18 @@ A railway usually loses more money each year than a coach. The Money and Service
 - **Track:** choose a piece of track on the map to add a second track (from level 45), four tracks (from level 100) or overhead wire. The same place shows the load on the power supply and the level crossings, which can be replaced with bridges.
 - **Money:** the Money tab shows how many months the cash lasts, separates running costs from building costs, and takes one application a year for a building grant. If the money runs out, the ministry puts in just enough to pay the bills and cuts your monthly grant. If the accounts are not back in order after a year, it takes over for another year: it writes off half the loan, sets the fares and allows no large works. In hard mode a takeover ends the game.
 
+### Trains and the people who run them
+
+When a timetable needs more trains, the game leases them by the month. You can win every act that way. Buying is slower but costs less in the long run. All of this is in the Trains tab.
+
+- **New trains (from level 20):** choose the kind, the number and any extras, and ask for offers. After three months, three invented builders answer. The table compares what each train costs over 30 years. Then choose the terms, such as penalties for delay, a longer warranty or paying in ringgit. Each demand uses up the builder's goodwill, and after three refusals it leaves. You pay in four parts, the ministry pays a share of passenger trains, and the trains arrive after two to three years.
+- **Faster ways:** used trains (from level 5) take about five months but break down more. A five-year hire costs less than a monthly lease. An older train of your own can be rebuilt.
+- **Depots and checks:** a depot has a fixed number of places. If you skip checks, trains wear down, and an inspector can stop them.
+- **Drivers, technicians and managers:** staff hire and train people in time unless you turn that off. You can also give four posts to invented managers, each with a different strength.
+- **Your own buses and trams:** they replace hired ones. Buses need places in the bus depot.
+- **Electricity:** the bill, solar roofs, a fixed price, braking power that goes back to the wires, and second supplies for the points that feed the wires.
+- **Let the fleet office do it:** for a monthly wage, it orders new trains in place of leased ones, signs safe terms and rebuilds tired trains.
+
 ### Repairs, requests and skills
 
 - **Repairs:** track, signals, wires, bridges and trains wear out and break down. The game plans the repairs for you unless you
@@ -128,7 +140,10 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - For the first 18 months or so of Act 1 the line stays below about 80 riders a day, because no halt is open yet.
 - Act 1 may be too easy if trains to Pasir Gudang start at JB Sentral, the main station of Johor Bahru, instead of Kempas Baru.
 - The skill for building a passing loop, where trains on single track can pass each other, comes at level 40, and second tracks come at level 45. A scripted test player won Act 1 at about level 30, so you will probably win before you can build one.
-- A service that needs more trains leases them at once. Ordering trains comes in Milestone 6, and so do depots and named staff.
+- A service that needs more trains leases them at once, whatever their number. In life such trains would be hard to find.
+- The price of a new train starts from one press report about ten electric sets for Johor. All other prices are estimated from it. The builders, their quality, the managers, depot sizes and the effect of each contract term are invented.
+- When part of the power supply fails, diesel trains in the same area slow down too.
+- Accidents are not simulated. Skipped checks lead to breakdowns and trains being stopped, never to injuries.
 - The routes the game suggests for feeder buses are drawn as straight lines. Only routes you draw yourself follow streets. Mersing and Kahang, the two stops of the coach line to the east coast, have no street map.
 - The eleven new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
 - Trams and rapid buses are simplified: jams slow them, but single junctions, tram depots and accidents are not simulated.
@@ -163,6 +178,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 | `src/config/balance.ts` | Balance numbers for trains, riders and money, commented and tagged sourced, estimated or invented |
 | `src/config/works.ts` | The same for repairs, buses, projects, levels and Act 1 |
 | `src/config/m4.ts` | The same for roads, new lines, city routes, land, support, power and Acts 2 and 3 |
+| `src/config/m6.ts` | The same for buying trains, contracts, depots, crews, own buses and electricity |
 | `src/config/m5.ts` | The same for holidays, events, staff help and levels beyond 50 |
 | `src/config/m4b.ts` | The same for Sabah and Sarawak, governments, goods, tickets and Act 4 |
 | `src/config/m3.ts` | The same for station works, builders, grants, second tracks and level crossings |

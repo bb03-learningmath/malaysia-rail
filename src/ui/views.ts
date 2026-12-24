@@ -14,6 +14,7 @@ import { powerOf } from '../sim/power';
 import { actNow } from '../sim/acts';
 import { helpPart } from './season';
 import { goodsTab, govPart, lastPart, patternPart, reachPart, ticketPart } from './borneo';
+import { fleetParts, trainButtons, type FleetPlan } from './fleet';
 import { fairPart, goalOf, linesTab, placePart, powerPart, quadPart, supportPart, type CityPlan, type LinePlan } from './south';
 import { dur, esc, fixed, hhmm, int, pct, riders, rm, signedRm, tag } from './dom';
 import { C } from './theme';
@@ -25,6 +26,7 @@ export interface View { game: Game; region: RegionId; sel: Sel; fleetType: strin
   /** Sites chosen for a joint application. */ picked: Set<string>;
   /** Station picked for a new bus route, and the region's riders after each idea. */ busAt: string; busGain: number[]; openBus: string;
   /** Lines tab: the open card, the line drawn on the map and the choices for it. City: a route being drawn. */ openLine: LineId | ''; planOnMap: LineId | ''; linePlan: LinePlan; city: CityPlan | null; /** Terms being tried out, and the station whose reach is on the map. */ deal: Deal | null; ringAt: string;
+  /** The train order being put together. */ fleetPlan: FleetPlan;
   work: { type: WorkType; part: Part; method: WorkMethod };
   live: { service: string; up: boolean; late: number }[] | null }
 
@@ -65,13 +67,13 @@ function servicesTab(v: View) {
 const conditionText = (c: Condition) => (c.known === null ? t('cond.never') : c.seen < 0 ? t('cond.before', { n: Math.round(c.known) }) : t('cond.value', { n: Math.round(c.known), date: dateName(c.seen) }));
 function trainsTab(v: View) {
   const g = v.game, all = g.state.trains.filter((x) => x.region === v.region && x.status !== 'retired'), title = `<h2>${t('t.title', { region: regionName(v.region) })}</h2>`;
-  if (!all.length) return `${title}<p>${t('t.none')}</p>`;
+  if (!all.length) return `${title}<p>${t('t.none')}</p>${g.state.depots.some((d) => d.region === v.region) ? fleetParts(v) : ''}`;
   const types = [...new Set(all.map((x) => x.type))], list = all.filter((x) => !v.fleetType || x.type === v.fleetType);
-  return `${title}<p>${t('t.intro', { n: all.length, active: all.filter((x) => x.service).length, spare: all.filter((x) => !x.service).length, leased: all.filter((x) => x.tenure === 'leased').length })}</p>
+  return `${title}<p>${t('t.intro', { n: all.length, active: all.filter((x) => x.service).length, spare: all.filter((x) => !x.service).length, leased: all.filter((x) => x.tenure === 'leased').length })}</p>${fleetParts(v)}<h3>${t('fl.list')}</h3>
     <label class="inline">${t('t.filter')} <select data-k="fleet" data-s="fleet"><option value="">${t('t.all')}</option>${types.map((x) => `<option value="${x}" ${x === v.fleetType ? 'selected' : ''}>${stockName(x)}</option>`).join('')}</select></label>
     <table><thead><tr><th>${t('t.id')}</th><th>${t('t.work')}</th><th class="n">${t('t.cond')}</th></tr></thead>${list.map((x) => {
       const s = x.service ? g.service(x.service) : null;
-      return `<tr><td><b>${x.id.toUpperCase()}</b><br><small>${x.builtYear}${x.tenure === 'leased' ? `, ${t('t.leased')}` : ''}</small></td><td>${s ? `<button class="link" data-svc="${s.id}" data-k="t-${x.id}">${esc(serviceName(g, s))}</button>` : t('t.spare', { depot: esc(stationName(g, g.state.depots.find((d) => d.id === x.depot)!.station)) })}${x.status === 'workshop' ? ` <b class="neg">${t('t.shop')}</b>` : ''}${g.has('strip') && x.status === 'spare' && x.tenure === 'owned' ? ` <button data-do="tool|strip|${x.id}" data-k="strip-${x.id}">${t('t.strip')}</button>` : ''}<br><small>${v.fleetType ? '' : stockName(x.type) + ', '}${t('t.km', { n: int(x.km) })}</small></td><td class="n">${x.condition.known === null ? `<small>${t('cond.never')}</small>` : Math.round(x.condition.known)}</td></tr>`;
+      return `<tr><td><b>${x.id.toUpperCase()}</b><br><small>${x.builtYear}${x.until ? `, ${t('fl.fixedTerm', { date: dateName(x.until) })}` : x.tenure === 'leased' ? `, ${t('t.leased')}` : ''}</small></td><td>${s ? `<button class="link" data-svc="${s.id}" data-k="t-${x.id}">${esc(serviceName(g, s))}</button>` : t('t.spare', { depot: esc(stationName(g, g.state.depots.find((d) => d.id === x.depot)!.station)) })}${x.status === 'workshop' ? ` <b class="neg">${t('t.shop')}</b>` : ''}${g.has('strip') && x.status === 'spare' && x.tenure === 'owned' ? ` <button data-do="tool|strip|${x.id}" data-k="strip-${x.id}">${t('t.strip')}</button>` : ''}${x.back ? ` ${t('fl.back', { date: dateName(x.back) })}` : ''}${trainButtons(g, x.id)}<br><small>${v.fleetType ? '' : stockName(x.type) + ', '}${t('t.km', { n: int(x.km) })}</small></td><td class="n">${x.condition.known === null ? `<small>${t('cond.never')}</small>` : Math.round(x.condition.known)}</td></tr>`;
     }).join('')}</table><p>${t('t.src')} ${tag('invented')}</p>`;
 }
 

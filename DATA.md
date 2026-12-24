@@ -98,6 +98,20 @@ The dates of Hari Raya Aidilfitri and Chinese New Year are worked out from the l
 (estimated). The harvest festivals at the end of May and the start of June and the holidays at the end of the year have fixed dates. How many people travel, how often
 events such as haze or a closed highway happen, and what the answers cost are invented.
 
+## Trains and their prices
+
+| What the game uses | Source | Label |
+|---|---|---|
+| Ten new electric sets for the southern shuttle, more than RM200 million | [RTM, June 2026](https://berita.rtm.gov.my/nasional/senarai-berita-nasional/senarai-artikel/peruntukan-rm200-juta-untuk-10-set-tren-baharu-shuttle-selatan/), read through a search summary | sourced |
+| Two to three years from order to delivery | [Malay Mail, 20 June 2026](https://www.malaymail.com/news/malaysia/2026/06/20/why-diesel-anthony-loke-defends-shuttle-selatan-choice-to-avoid-years-of-waiting/224511), read through a search summary | sourced |
+| Prices of all other kinds of train, wagons, buses and trams | Worked out from the first row by length and kind, or judged | estimated |
+| Four payments, penalties by the day, lifetimes, training times | Common in such contracts, not taken from one of them | estimated |
+| Builders, bids, managers, depot sizes, grants, chances of delay and failure, electricity faults | None | invented |
+
+One June 2026 report gave about RM2 billion for the same ten sets, ten times the figure in the others. The game does not use it.
+A plan from 2024 to lease 62 sets for RM10.7 billion over 30 years includes maintenance, so it says little about the price of one train
+([paultan.org, August 2024](https://paultan.org/2024/08/16/malaysia-to-lease-62-train-sets-from-china-for-rm10-7b-30-year-instalment-plan-maintenance-covered-loke/)).
+
 ## New halts in southern Johor
 
 | Halt | Label | Basis |

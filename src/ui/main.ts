@@ -7,6 +7,8 @@ import { setHelp } from '../sim/staff';
 import { PAINT } from '../config/m5';
 import { rings } from '../sim/last';
 import { dealOf } from './borneo';
+import { firstPlan, fleetSwitch } from './fleet';
+import { appoint } from '../sim/fleet';
 import { dateName, getLang, say, setLang, t, type Lang } from '../i18n';
 import type { TextKey } from '../i18n/en';
 import { Game, newGame, REGIONS, stationsBetween, type OpeningData, type Result } from '../sim/game';
@@ -47,7 +49,8 @@ let part = 0, sampleMinute = 7 * 60;
 /** True once a day has been watched at Dispatcher speed: it is then closed with the delays the player saw. */
 let watched = false, yesterday: DayRun | null = null;
 
-const view = (): V.View => ({ game, region, sel, fleetType, tripTo, picked, busAt, busGain, openBus, openLine, planOnMap, linePlan, city, deal, ringAt, work, live: speed === 'dispatcher' ? map.trains.live.map((x) => ({ service: x.train.service, up: x.train.up, late: x.late })) : null });
+const fleetPlan = firstPlan();
+const view = (): V.View => ({ game, region, sel, fleetType, tripTo, picked, busAt, busGain, openBus, openLine, planOnMap, linePlan, fleetPlan, city, deal, ringAt, work, live: speed === 'dispatcher' ? map.trains.live.map((x) => ({ service: x.train.service, up: x.train.up, late: x.late })) : null });
 const errorText = (e: unknown) => (e instanceof SaveError ? say(e.msg) : (e as Error).message);
 
 async function boot() {
@@ -181,7 +184,9 @@ $('#clock').addEventListener('input', (e) => { sampleMinute = +(e.target as HTML
 /** Replaces a panel without losing the keyboard focus or the scroll position. */
 function redraw(el: HTMLElement, html: string) {
   const k = el.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.k : undefined, y = el.scrollTop;
-  el.innerHTML = html; el.scrollTop = y; if (k) el.querySelector<HTMLElement>(`[data-k="${k}"]`)?.focus({ preventScroll: true });
+  // Sections that were open or closed by hand stay that way.
+  const folds = new Map([...el.querySelectorAll<HTMLDetailsElement>('details[data-k]')].map((d) => [d.dataset.k, d.open]));
+  el.innerHTML = html; el.querySelectorAll<HTMLDetailsElement>('details[data-k]').forEach((d) => { const was = folds.get(d.dataset.k); if (was !== undefined) d.open = was; }); el.scrollTop = y; if (k) el.querySelector<HTMLElement>(`[data-k="${k}"]`)?.focus({ preventScroll: true });
 }
 /** `daily` is the redraw after each day: it leaves alone anything the player is in the middle of. */
 function render(daily = false) {
@@ -225,13 +230,19 @@ $('#panel').addEventListener('click', (e) => {
   if (b.dataset.loan) { const n = +b.dataset.loan, r = n > 0 ? game.borrow(region, n) : game.repay(region, -n); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (b.dataset.alert) {
     const [r, kind, id] = b.dataset.alert.split('|'); if (r !== region) setRegion(r as RegionId);
-    if (kind === 'money') setTab('money'); else if (kind === 'report') setTab('report'); else if (kind === 'project') setTab('projects'); else if (kind === 'quest') setTab('story'); else if (kind === 'care') setTab('care'); else if (kind === 'skills') setTab('skills'); else if (kind === 'line') { openLine = id as LineId; setTab('lines'); } else if (kind === 'bus') { openBus = id; setTab('buses'); } else select({ kind: kind as 'edge', id }, true);
+    if (kind === 'money') setTab('money'); else if (kind === 'report') setTab('report'); else if (kind === 'project') setTab('projects'); else if (kind === 'quest') setTab('story'); else if (kind === 'care') setTab('care'); else if (kind === 'skills') setTab('skills'); else if (kind === 'fleet') setTab('trains'); else if (kind === 'line') { openLine = id as LineId; setTab('lines'); } else if (kind === 'bus') { openBus = id; setTab('buses'); } else select({ kind: kind as 'edge', id }, true);
   }
 });
+// The number of trains counts while it is typed, so that the next click on a button is not lost.
+$('#panel').addEventListener('input', (e) => { const x = e.target as HTMLInputElement; if (x.dataset.s === 'fplan' && x.dataset.f === 'n' && +x.value >= 1) { fleetPlan.n = Math.min(30, Math.round(+x.value)); panel(); } });
 $('#panel').addEventListener('change', (e) => {
   const x = e.target as HTMLSelectElement;
   if (x.dataset.s === 'fleet') { fleetType = x.value; panel(); } if (x.dataset.s === 'busAt') { busAt = x.value; busGain = busAt ? busEffects() : []; panel(); } if (x.dataset.s === 'autoCare') { game.state.regions[region].autoCare = (e.target as HTMLInputElement).checked; save(); } if (x.dataset.s === 'pool') { const r = game.useTool('pool', x.value); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (x.dataset.s === 'lineRoute') { linePlan.route = x.value as 'new'; setTrains(); panel(); } if (x.dataset.s === 'lineWired') { linePlan.wired = (e.target as HTMLInputElement).checked; panel(); } if (x.dataset.s === 'lineDouble') { linePlan.tracks = (e.target as HTMLInputElement).checked ? 2 : 1; panel(); }
+  if (x.dataset.s === 'fplan') { if (x.dataset.f === 'type') { fleetPlan.type = x.value as StockId; panel(); } }
+  if (x.dataset.s === 'fspec' || x.dataset.s === 'fterm') { const list = x.dataset.s === 'fspec' ? 'options' : 'terms', id = x.dataset.id!; fleetPlan[list] = (e.target as HTMLInputElement).checked ? [...fleetPlan[list], id] : fleetPlan[list].filter((y) => y !== id); panel(); }
+  if (x.dataset.s === 'fswitch') { fleetSwitch(game, x.dataset.id!, (e.target as HTMLInputElement).checked); save(); render(); }
+  if (x.dataset.s === 'fpost') { appoint(game, x.dataset.id as 'fleet', x.value); save(); render(); }
   if (x.dataset.s === 'help') { setHelp(game, x.dataset.id as 'buses', (e.target as HTMLInputElement).checked); save(); setTrains(); render(); }
   if (x.dataset.s === 'lineGauge') { linePlan.gauge = x.value === '1435' ? 1435 : 1000; panel(); }
   if (x.dataset.s === 'deal') { const p = game.state.projects.find((q) => q.stage === 'deal' || q.ask === 'deal'); if (p) { deal = { ...dealOf(view(), p), [x.dataset.f!]: ['owner', 'operator', 'over'].includes(x.dataset.f!) ? x.value : Number(x.value) }; panel(); } }
@@ -263,7 +274,7 @@ function doAct(b: HTMLElement) {
   if (a[0] === 'pick') { if (!picked.delete(a[1])) picked.add(a[1]); panel(); return; }
   if (['standing', 'busRemove', 'cancelWork'].includes(a[0]) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t(a[0] === 'standing' ? 'qs.sure' : 'd.sure'); return; }
   if (a[0] === 'rings') { ringAt = ringAt === a[1] ? '' : a[1]; if (ringAt) { const s = game.graph.stations.get(ringAt)!; map.focus(s.lon, s.lat, 11.6); } setTrains(); inspect(); return; }
-  const terms = a[0] === 'signDeal' ? dealOf(view(), game.state.projects.find((p) => p.id === a[1])!) : undefined, r = act(game, region, a, terms), plan = !!station && $<HTMLDialogElement>('#dlg').open;
+  const terms = a[0] === 'signDeal' ? dealOf(view(), game.state.projects.find((p) => p.id === a[1])!) : undefined, r = act(game, region, a, terms, fleetPlan), plan = !!station && $<HTMLDialogElement>('#dlg').open;
   if (!r.ok) { if (plan) { station!.err = say(r.why); stationDraw(); $('#sperr').scrollIntoView({ block: 'center' }); } else toast(say(r.why)); return; }
   if (a[0] === 'signDeal') deal = null; if (a[0] === 'propose') picked.clear(); if (a[0] === 'bus') { openBus = r.id ?? ''; busAt = ''; busGain = []; }
   if (a[0] === 'accept' || a[0] === 'choose') { const s = game.state.alerts.at(-1); if (s?.msg.key.startsWith('alert.quest')) toast(say(s.msg)); }

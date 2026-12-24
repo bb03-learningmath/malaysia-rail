@@ -116,7 +116,18 @@ Choices made while building: both governments pay a monthly sum towards trains o
 
 Pace: the scripted players need about 15 game years for Acts 1 to 4 and end them near level 270. Steady play after that reaches level 500 after about 67 hours of running time, without the time a person needs to think at the speeds in Part A.
 
-**Milestones 6 and 7:** as in the table in D1.
+
+**Milestone 6, rolling stock and contracts: done on 24 December 2026**
+1. Orders in seven steps with offers from invented builders, a comparison over the whole life, nine contract terms, exchange rates and four payments (`src/sim/fleet.ts`).
+2. Used trains, five-year hire, rebuilding, selling, and wagons and coaches of the agency's own.
+3. Depot places, skipped or extra checks, an inspector, drivers and technicians who need training, and four posts for named managers.
+4. Buses and trams the agency owns, with places, spare parts and an age limit (`src/sim/volt.ts`).
+5. Electricity: bills, a price that moves, faults at feeding points, second supplies, solar roofs and braking power (`src/sim/volt.ts`).
+6. A fleet office that does all the buying, as the simple mode of E4.
+
+Choices made while building: leasing by the month stays, so nobody has to order trains to win an act. Borrowed drivers fill gaps by default at a price, and a player who turns that off loses trains instead. The ministry pays about half of a passenger train, and a little more in the year before an election. General inflation is left out because all money in the game is in 2027 ringgit. Train prices rise by 1.5% a year on top of that.
+
+**Milestone 7:** as in the table in D1.
 
 # Part C. Milestone 1 data model changes
 

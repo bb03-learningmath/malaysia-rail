@@ -85,6 +85,9 @@ export interface TrainUnit {
   builtYear: number; km: number; condition: Condition; depot: string; service: string | null;
   tenure: 'owned' | 'leased'; status: 'active' | 'spare' | 'workshop' | 'retired';
   src: Label;
+  /** Builder, and how it compares with a usual train: breakdowns, energy, upkeep. */ maker?: string; faults?: number; energy?: number; keep?: number;
+  /** Days until which repairs are covered, and until which the builder looks after it. */ cover?: number; careUntil?: number;
+  /** End of a hire for a fixed term. */ until?: number; /** Day it leaves the workshop. */ back?: number; refit?: number; rebuild?: true; /** Counts as built in this year since its refit. */ renewed?: number;
 }
 export interface Depot { id: string; region: RegionId; station: string; src: Label }
 /** Track sections have separate conditions for each part. wire is null where there is none. `bridges` covers bridges and culverts. */
@@ -134,7 +137,7 @@ export interface RegionState {
 }
 export type FundId = 'stations' | 'track' | 'access';
 export type AlertLevel = 'info' | 'warning' | 'critical';
-export interface Alert { day: number; level: AlertLevel; region: RegionId; msg: Msg; target?: { kind: 'service' | 'station' | 'edge' | 'money' | 'report' | 'project' | 'quest' | 'care' | 'bus' | 'skills' | 'line'; id: string } }
+export interface Alert { day: number; level: AlertLevel; region: RegionId; msg: Msg; target?: { kind: 'service' | 'station' | 'edge' | 'money' | 'report' | 'project' | 'quest' | 'care' | 'bus' | 'skills' | 'line' | 'fleet'; id: string } }
 
 // ---- Failures and maintenance ----
 
@@ -224,7 +227,7 @@ export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 7; seed: number;
+  version: 8; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -277,5 +280,26 @@ export interface GameState {
   /** Live times on phones and at stations. */ live: boolean;
   /** Extra trains at long holidays: none, some, or all that can be found. */ rush: 0 | 1 | 2;
   events: { active: { id: string; region: RegionId; until: number; fixed?: boolean }[]; last: Record<string, number>; count: Partial<Record<RegionId, { carried: number; away: number }>> };
-  /** Simple modes: what staff look after. */ help: { buses: boolean; timetable: boolean };
+  /** Simple modes: what staff look after. */ help: { buses: boolean; timetable: boolean; fleet: boolean };
+  /** Everything about owning trains, buses and the power supply. */ fleet: FleetState;
+}
+// ---- Rolling stock ----
+export interface TrainBid { maker: string; /** For one set, RM. */ price: number; days: number; /** How much the builder will give in talks. */ bend: number }
+export type OrderStage = 'spec' | 'tender' | 'bids' | 'talks' | 'build' | 'ship' | 'test';
+export interface Order {
+  id: string; region: RegionId; type: StockId; n: number; options: string[]; stage: OrderStage; left: number; bids: TrainBid[]; maker: string; price: number; terms: string[]; refused: number;
+  /** Paid by the ministry, 0 to 1. */ share: number; /** Exchange rate on the day of signing. */ fx0: number; paid: number; granted: number; /** Days of delay still hidden until the work is half done. */ slip: number; due: number; half: boolean; failed?: boolean;
+}
+export interface CrewState { drivers: number; techs: number; training: { day: number; n: number; kind: 'driver' | 'tech' }[] }
+export interface FleetState {
+  orders: Order[]; /** Rights to buy more on old terms. */ options: { type: StockId; region: RegionId; maker: string; specs: string[]; terms: string[]; price: number; bend: number; days: number; n: number; until: number }[];
+  coming: { day: number; region: RegionId; type: StockId; n: number; built: number; condition: number }[]; sold: string[];
+  works: { what: 'depot' | 'yard' | 'regen' | 'solar' | 'backup'; at: string; region: RegionId; day: number }[];
+  /** Places for trains by depot, now and at the start. */ depots: Record<string, number>; first: Record<string, number>;
+  check: Record<RegionId, 0 | 1 | 2>; crew: Record<RegionId, CrewState>; staff: Partial<Record<'fleet' | 'buyer' | 'people' | 'power', string>>;
+  cars: Record<RegionId, { wagon: number; coach: number }>;
+  /** Staff hire and train people by themselves. */ hire: boolean; /** Borrowed people fill gaps. */ agency: boolean; /** Trains without a place go to workshops of others. */ outside: boolean;
+  /** Contracts that taught the workshops something. */ know: number;
+  road: { list: { kind: 'diesel' | 'electric' | 'tram'; n: number; day: number }[]; coming: { kind: 'diesel' | 'electric' | 'tram'; n: number; day: number }[]; room: number; spares: boolean };
+  volt: { regen: boolean; solar: Record<string, true>; backup: Record<string, true>; /** Feeding points out of order, and the day they come back. */ out: Record<string, number>; fixed: number };
 }
