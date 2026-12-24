@@ -1,148 +1,195 @@
-# Closed and heritage railways: Peninsular Malaysia, Sabah, Sarawak
+# Rail plans, current claims, closed lines and rolling stock: Peninsular Malaysia, Sabah, Sarawak
 
-Researched 2026-12-24.
+Second round, 24 December 2026.
 
-**Status:** **C** = confirmed: I read the linked page. **D** = disputed. **U** = unknown or unverified; "snippet" means I saw only a search summary.
+**Labels.** **S** = sourced; **E** = estimated; **I** = invented (none here). "unverified" = I saw only a search summary, or could not check it. "R1" = opened in round one and not reopened now. Bracket codes link to the source list at the end, which gives dates. Wikipedia pages are undated and were accessed 24 December 2026.
 
-**Weak evidence:** direct access to official, museum and newspaper sites was mostly refused, so most C items rest on **Wikipedia** ([W…], a last resort). Verify them before presenting them as history. Wikipedia pages show no publication date here; all sources were accessed 2026-12-24.
+## Claims checked
 
-## Peninsular Malaysia
+| Claim | Verdict | What the evidence says | Source | Opened? |
+|---|---|---|---|---|
+| RFN5 and DPN3 approved 12 October 2026 | **confirmed** | KPKT statement: 51st National Physical Planning Council (MPFN), chaired by the Prime Minister | [B1] 12 Oct | yes |
+| Both launched 4 November 2026 | **confirmed** | Launched by the Prime Minister in Petaling Jaya | [B2] 4 Nov | yes |
+| Kempas Baru–Pasir Gudang passenger trains pause from 1 January 2027 | **confirmed** | KTMB statement; "temporarily suspended" | [N1] 22 Dec | yes |
+| About six riders a day | **confirmed**, wording | "averaging **no more than** six passengers a day" | [N1] | yes |
+| Three new halts expected in 2028 | **confirmed** as KTMB's expectation | Taman Daya, Bandar Baru Sri Alam, Pasir Putih | [N1] | yes |
+| The halts are being built now | **unconfirmed** | In February 2026, funding applications were still to be made under Rolling Plan 2 of the 13th Malaysia Plan. KTMB speaks of completion in 2028 but reports no works | [N2], [N1] | yes |
+| ECRL phase 1 opened 12 December 2026 | **confirmed** | ECRL operations began 12 December; launch at Gombak | [B3] 12 Dec, [B4] 16 Dec | yes |
+| ECRL is standard gauge | **confirmed** (Wikipedia only) | Standard gauge, 1,435 mm | [W-ECRL] | yes |
+| Kuala Terengganu ECRL station is 22–30 km from the city | **wrong as a range**; real figures sit inside it | 23 km [M1]; about 27 km [B5]. I opened nothing giving 30 km. 22 km: search summary only | [M1] 21 Nov, [B5] 13 Dec | yes |
+| Free trial shuttle until 31 December | **confirmed** | Free service from 14 to 31 December; trial; two buses, 11am, 2.30pm, 6pm; station to four city attractions | [B6] 14 Dec | yes |
+| ECRL extension Kota Bharu–Rantau Panjang is proposed | **confirmed**; not approved for construction as far as I found | Loke: "proposed extension" (12 Dec). Government spokesman: government "planning" it, several points agreed in principle with Thailand (16 Dec) | [B3], [B4] | yes |
+| ECRL's Kota Bharu station is at Tunjong, not Wakaf Bharu | **confirmed** | "The station in Bandar Baru Tunjong" | [N3] Dec | yes |
+| Pasir Mas–Rantau Panjang: RM264 million upgrade announced | **confirmed** | Announced in Parliament, reported 30 October 2025; three years from start of works | [M2], [RAC] | yes |
+| Work has started | **unconfirmed** (no sign it has) | January 2026: still preparing tender documents, "about two years" to build. 11 September 2026: residents still hoping for services. I saw no award on RAC's first tender-result page | [B7], [B8] | yes |
 
-| Line / route | Facts | Status |
+## Priority 1: DPN3 and RFN5
+
+**I could not open either final document. I therefore attribute no rail item to them.**
+
+- `myplan.planmalaysia.gov.my`, where PLANMalaysia publishes plans, failed certificate checks. Its certificate **expired on 29 October 2026**. I did not switch checks off. A second fetch tool could not resolve the host.
+- The home, publicity and speech pages I opened on `www.planmalaysia.gov.my` and `www.kpkt.gov.my` gave no copy. A KPKT media release host (`dmedia.penerangan.gov.my`) is blocked.
+- **To finish this:** the owner can download both from MyPLAN in a browser (it will warn about the certificate) and attach the PDFs.
+
+| Item | Document | Page | Status |
+|---|---|---|---|
+| none read | RFN5 final | — | not opened |
+| none read | DPN3 final | — | not opened |
+
+What is known about them without the text (S):
+- RFN5 covers the Peninsula, Sabah and Labuan to 2040. DPN3 runs to 2035 for 203 towns in the Peninsula and Labuan [B1].
+- RFN5 has 13 National Planning Initiatives. Targets named include 85% urbanisation by 2040 and 50% forest cover. The launch reports I opened name no rail line [B2].
+- A search summary says RFN5 includes transit-oriented development (unverified).
+- A January–March 2026 PLANMalaysia speech describes a **draft** RFN5 with 25 strategies and 90 actions, and a DPN3 with 22 policy statements, 44 strategies and 90 actions [P1]. The final RFN5 is structured differently.
+- Separately, PLANMalaysia's 2026 work programme lists a concept paper on high-speed rail and rail transport in spatial planning [P2]. This is **not** an RFN5 or DPN3 proposal.
+
+### Earlier plan, NOT DPN3: DPN2 (Second National Urbanisation Policy, Peninsula and Labuan)
+
+[DPN2], official PDF on KPKT, file dated 30 July 2020 in its name. I searched the extracted text; map images were not read.
+
+| Item | Page (printed / PDF) | Status in document |
 |---|---|---|
-| **Taiping–Port Weld**, about 13 km, tin to port | Opened 1 June 1885 [W1]; 1 February 1885 [W19] | D |
-| | Closure: 1972 [W2]; service ended 1941 [W19] | D |
-| | Track lifted 1980s [W3]; a snippet says Japanese forces closed it and removed track in 1943 [S13] | D |
-| | Ticket booth (now a coffee shop) and signboard remain [W3] | C |
-| | Closure reason | U |
-| **Tapah Road–Teluk Anson** (Teluk Intan), 27 km, built largely for tin | Tapah Road station launched 18 May 1893 [W4] | C |
-| | Branch closed: "1990s" [W4]; 1989 or 1991 [S2] | D |
-| | Lifted 1943, later relaid; track survives near Chikus (snippet) [S2] | U |
-| **Tampin–Malacca** | Dismantled by Japanese forces in the Second World War [W5] | C |
-| | Opened 1905; never rebuilt (snippet) [S3] | U |
-| **Seremban–Port Dickson** | Freight-only from 1972, some seasonal passengers briefly after [W2] | C |
-| | Opened 1891 (snippet) [S4] | U |
-| | Closed 2008 (weak: cites a hobby site) [W6] | C |
-| | Dismantled 2022: one uncited sentence [W6] | U |
-| | Freight derailment triggered closure (snippet) [S4] | U |
-| **Kuala Lumpur–Ampang** (via Sultan Street) | Sultan Street station 1892–1972. Alignments to Salak Selatan and Ampang reused for LRT [W7]; LRT opened 16 December 1996 [W1] | C |
-| | Branch opening and freight closure dates | U |
-| **Sentul–Batu Caves** | Electrified and double-tracked 2006–2010 [W2] | C |
-| | Earlier closure history | U |
-| **Kuang–Batu Arang** (coal) | Built 1915; line and station demolished 1971, after the mine closed (1960). Bridge remnants marked by a plaque [W8] | C |
-| **Muar State Railway** (not linked to the main network) | 1890–1929. Road competition, ageing stock and soft ground; little remains [W9] | C |
-| | Other end dates: 1918, 1921, 1925 [S5] | D |
-| **Johor Wooden Railway**, Johor Bahru towards Gunung Pulai | Begun 1869, partly working 1875, disused by 1889; report of a locomotive accident and termite damage [W10] | C |
-| **Ipoh–Tronoh**, 24 km | Mining land use opposed postwar rebuilding (snippet) [S6] | U |
-| **Kerteh–Kuantan Port** (Petronas freight) | Opened 1 April 2004, closed 17 November 2010 after recurring technical problems, including drainage [W1] | C |
+| Better KTM Komuter and LRT, more KL Monorail capacity, LRT extensions | PM's foreword, unnumbered / 7 | described as government initiatives |
+| Affordable homes and community facilities within 1 km of a transit station (action 2.2.1.1) | 6-39 / 125 | policy action, 2017–2020 |
+| Public transport integration plan for each town, allowing for BRT (action 2.3.1.1) | 6-44 / 130 | policy action, 2017–2020 |
+| Walking and cycling links near transit stations (action 2.3.1.2) | 6-45 / 131 | policy action, 2017–2020 |
+| Service standards by town rank for 2025: high-speed rail, Komuter/rail, LRT/MRT, monorail/tram, rail stations | L15 / 235 | guideline table, not a project list |
 
-### East Coast and the Thai link
+**RFN4** (fourth National Physical Plan): also only on MyPLAN, so **not opened**. No item is attributed to it. A search summary says it was approved on 21 October 2021 (unverified).
 
-- **C:** East Coast sections opened between 1910 and 1931 [W11].
-- **C:** The occupation devastated the railways; rebuilding concentrated on the two main lines and many branches were abandoned [W2].
-- **U:** Which East Coast sections were lifted for the Thailand–Burma "Death Railway", and when each was relaid.
-- **C:** Pasir Mas–Rantau Panjang opened 1 September 1920; cross-border service from 1 November 1921, ended 1978 over smuggling and trafficking concerns [W12].
-- **D:** End of all trains: not in use since 1978 [W2], station closed 1982 [W12], or halted by 2006 floods [S7].
-- **C:** An RM264 million rebuild, to start in 2026, was announced 29 October 2025 [W12]. **U:** whether work has started.
+## Kempas Baru–Pasir Gudang line
 
-### Street transport
+| Fact | Label and source |
+|---|---|
+| Branch built to serve Johor Port; Pasir Gudang opened for freight in 1983 | S [W-PG], Wikipedia only. A blog date of 31 January 1983 is unverified |
+| About 40 km, single track, not electrified | S [W-SS], [S1] |
+| Freight only for most of its life; container traffic from the port | S [B9] 5 Jan 2026 |
+| Upgrade costing RM55 million: line closed six months, reopened 9 May 2025 | S [S1]. Wikipedia instead dates works October 2023–May 2024 and speed rising from 30 to 80 km/h: **sources conflict** [W-SS] |
+| Past passenger services | I found no record of a regular one before 2026. Wikipedia calls June 2026 the first [W-SS]. Specials or older workings are unknown |
+| Passenger service from 16 June 2026 (Shuttle Selatan), changing at Kempas Baru | S [N1], [W-SS] |
+| Planned frequency: four return trips a day | S [N2]. Wikipedia says two daily trips ran: **sources conflict** [W-PG] |
+| Train was to be a locomotive-and-coach hybrid with a generator | S [N2] |
+| Suspended from 1 January 2027; train moves to Paloh–JB Sentral, raising it from 10 to 16 trips a day | S [N1] |
+| Resumption planned after new stations and better facilities, "subject to" readiness and demand | S [N1] |
 
-- **C:** George Town trolleybuses: 19 March 1924 to 31 July 1961, replacing trams; replaced by motor buses [W13].
-- **U:** Penang steam trams from the 1880s, electric trams about 1905–1936 (snippet) [S8].
-- **U:** Kuala Lumpur tramways; estate light railways. No usable source found.
-- **U:** Any failed Johor Bahru–Danga Bay project. No source found.
+## ECRL phase 1
 
-## Sabah: North Borneo Railway, now Sabah State Railway
+**Stations in order** (S [S2] 20 Oct; [N3] agrees): Gombak, Bentong, Temerloh, Maran, Paya Besar, KotaSAS, Kuantan Port City, Cherating, Chukai, Kemasik, Dungun, Kuala Terengganu, Bandar Permaisuri, Jertih, Pasir Puteh, Kota Bharu.
 
-| Item | Facts | Status |
+- 523 km in phase 1, 16 stations [B3]. Standard gauge [W-ECRL].
+- Express trains stop at Gombak, KotaSAS, Kuala Terengganu and Kota Bharu only [B10] 3 Dec.
+- The Kuala Terengganu station is at Durian Guling [S3] 26 Nov.
+- The Kota Bharu station was officially opened on 23 December [M3].
+- Phase 2 (Serendah, Puncak Alam, Kapar, Jalan Kastam) expected to open January 2028 [B3], [S2].
+- The extension would leave from Tunjong and cross part of a planned police headquarters site [M4] 17 Dec.
+- **Train count, sources conflict:** Loke said 10 six-car sets by CRRC Dalian "have been allocated" on 12 December [B3]. On 11 February 2026 the project "allocated 11 six-car EMU train sets" [S9]; Wikipedia also says 11 CR200J sets [W-ECRL].
+
+## Closed and heritage lines
+
+| Line | Facts | Label |
 |---|---|---|
-| Origin | Construction from 1896, mainly for tobacco; first section Bukau River–Beaufort–Weston, 32 km [W14] | C |
-| Jesselton and Melalap | Jesselton line completed 1903 [W14] or 1906 [W15] | D |
-| | Melalap extension 1906 [W14]; Melalap station dated 1914 [W16] | D |
-| War | Network almost entirely destroyed; rehabilitation from 1949 [W14] | C |
-| Weston branch | Closed 1963. Cost and road competition made lesser lines untenable [W14]. Jetty remains [W15] | C |
-| Tenom–Melalap | Closed to traffic 1970 [W14]; 1966 or 1970–71 also reported [S9] | D |
-| | Gazetted Melalap station collapsed 22 April 2018 [W16] | C |
-| | Revival announced 2019 [W17]; outcome | U |
-| Jesselton–Tanjung Aru | Cut back 1974 [W14] | C |
-| Tanjung Aru–Beaufort | Closed 2007 for works; reopened 21 February 2011 [W14] | C |
-| Surviving line | Tanjung Aru–Tenom, 134 km, 15 stations [G1, official, undated]; metre gauge [W17] | C |
-| Heritage tourist train | Kota Kinabalu–Papar [W14] | C |
-| | 2026: diesel temporarily replacing steam (snippet) [S10] | U |
+| **Taiping–Port Weld** | Opened 1885 for tin [N4], [S4]; 1 June [W1] R1, 1 February [W19] R1 (**conflict**). Length 12 km [N4] or 13 km [S4]. Original station dismantled; a station sign remains; a Perak State Railway wooden carriage is in Perak Museum [S4] | S |
+| | Closure: 1941 (search summary of a 2014 Star article) or 1972 [W2] R1. Reason unknown | **conflict**, unverified |
+| **Tapah Road–Teluk Anson**, 27 km | Tin and port line; station launched 18 May 1893; branch discontinued "in the 1990s" [W4] | S |
+| | 1989 or 1991 closure | unverified |
+| **Tampin–Melaka** | Built by the Malacca Government Railway, absorbed into the FMSR in 1905 [W-FMSR] | S |
+| | Dismantled by Japanese forces [W5] R1. Wikipedia's FMSR page says minor branches were lifted to build the Thailand–Burma Railway, without naming this one [W-FMSR] | S |
+| **Seremban–Port Dickson**, 39–40 km | Opened 1891 [N4]. Freight only from 1972 [W2] R1. **Closed July 2008 after a diesel freight train derailed**; revival plans "yet to materialise" [S5] 27 Jul 2026. KTM floated a 39 km revival with a cargo hub in 2016 [S6] | S |
+| | Dismantled from 2022 [W6] R1 | unverified (uncited there) |
+| **Muar State Railway** (isolated) | Town–Parit Jawa, built 1889, opened 1890, ceased 1929 after a road opened in 1925; metre gauge; Black Hawthorn steam engines; little remains [W-MSR] | S |
+| | NST gives completion in 1880, extension 1914 and closure 1918 [N5] 2017. Wooden sleepers found at Bukit Mor [N5] | **conflict** |
+| **Kuala Lumpur–Ampang** | Sultan Street station 1892–1972; alignment reused for LRT [W7] R1 | S |
+| **Kuang–Batu Arang** | Coal line built 1915, demolished 1971 [W8] R1 | S |
+| **Johor Wooden Railway** | Begun 1869, disused by 1889 [W10] R1 | S |
+| **Kerteh–Kuantan Port** | Petronas freight, 2004–2010; drainage and other faults [W1] R1 | S |
+| **Pasir Mas–Rantau Panjang** | Opened 1 September 1920; cross-border from 1921; ended 1978; station closed 1982 [W12] | S |
+| **George Town trolleybuses** | 1924–1961 [W13] R1 | S |
+| **Sarawak Government Railway** | Kuching–10th Mile; opened 1915 (or 1916), closed to traffic 1931, finally 1947; track scrapped 1959 [W20] R1 | S, dates conflict |
+| **Brooketon colliery line** (in Brunei) | Run by Sarawak's Rajah, 1889–1924 [W18] R1 | S |
 
-## Sarawak
+## Sabah State Railway
 
-| Item | Facts | Status |
-|---|---|---|
-| **Sarawak Government Railway**, Kuching–10th Mile | About 10 miles serving Kuching; tracks sold for scrap in Singapore 1959 [W20] | C |
-| | Opened August 1915 [W20]; 9 April 1916 also reported [S11] | D |
-| | Ordered closed 1931 for losses, then occasional stone haulage; Japanese took it over; finally closed 1947 [W20]. 1933 also reported [S12] | D |
-| | What survives today | U |
-| **Brooketon colliery line** (in **Brunei**, run by Sarawak's Rajah) | Mine run 1889–1924; wooden rail line to Muara; closed on coal-price losses. Track gone from service; overgrown remains and protected site reported [W18] | C |
-| **Bau mining tramways** | No source found for any | U |
+- One metre-gauge, non-electrified line, Tanjung Aru–Tenom, 134 km, 15 stations [MOT], [B11] 2026. Passengers change at Halogilat, where lighter stock is needed beyond [W-SSR]. S.
+- Built from 1896 for tobacco; first section Bukau River–Beaufort–Weston; war damage; rebuilt from 1949; Weston branch closed 1963, Melalap extension 1970 [W-SSR]. S.
+- Tanjung Aru–Beaufort reopened 21 February 2011 after upgrading [W-SSR]. S.
+- May 2026: still the main transport for interior residents on Beaufort–Tenom; landslips and embankment collapses need repair; a train had mechanical trouble at Pangi; new assets mentioned without detail [S7]. S.
+- 2026: cashless ticketing being developed; a 12-month feasibility study for Putatan–KKIP–Sepanggar is a long-term expansion item [S8]. Status: **study**. S.
+- A plan to buy two unpowered DMU cars and one locomotive, and a Kota Kinabalu urban rail study under the 13th Plan (search summary of Borneo Post, 17 December 2025; page sat behind a bot check). unverified.
+- Tenom–Melalap revival announced in 2019 [W-WSR]; outcome unknown.
+- North Borneo heritage steam train running on diesel "until further notice" (tour operator, search summary). unverified.
 
-## Blocked sites
+## Rolling stock history
 
-Refused by this session's network policy; not worked around:
+KTM diesel, railcar and electric rows come from one Wikipedia table [W-KTM] (S, Wikipedia; status "as of 1 October 2026" there). Years are build years. FMSR = Federated Malay States Railways.
 
-- heritage.gov.my, arkib.gov.my: designations, opening and closure records
-- corporate.ktmb.com.my: KTM history
-- railway.sabah.gov.my, kepkas.sabah.gov.my: Sabah history and heritage
-- museum.sarawak.gov.my: Sarawak railway
-- apad.gov.my: official rail records
-- thestar.com.my, nst.com.my, freemalaysiatoday.com: news accounts
-- eresources.nlb.gov.sg, museumvolunteersjmm.com: library and museum articles
-- ojs.upsi.edu.my: Port Weld study
-- searail.malayanrailways.com, borneohistory.net, internationalsteam.co.uk, malaysia-traveller.com: railway histories
+| Class | Type | Builder | Years | Status |
+|---|---|---|---|---|
+| FMSR A–K | early steam, some inherited from state railways | Hunslet, Kitson, Neilson, Dübs and others | 1884–1929 | gone; K2 lasted into the 1970s [W-FMSR] |
+| FMSR H | 4-6-2 | Kitson, Nasmyth Wilson, Robert Stephenson | 1907–14 | withdrawn by 1970s [W-FMSR] |
+| FMSR L | 4-6-2 | Kitson | 1921 | No. 214 at National Museum [W-FMSR] |
+| FMSR O | 3-cylinder 4-6-2 | North British | 1938–46 | four preserved [W-FMSR] |
+| FMSR C (new) | 4-6-4T tank | Nasmyth Wilson, North British | 1929–40 | scrapped 1960s–70s [W-FMSR] |
+| FMSR Q, S, WD | 4-6-2; WD is a 2-8-2 | Baldwin; North British/Beyer Peacock; US Army surplus | 1920; 1928–31; post-war | not stated [W-FMSR] |
+| 15 | diesel-electric | English Electric | 1948–49 | withdrawn, one preserved |
+| 16, 17 | diesel-hydraulic (16) | North British; Kisha Seizo | 1955; 1964 | withdrawn (16) |
+| 18, 19 | diesel | Brush; Hitachi | 1979; 1983 | 18 withdrawn; 19: 4 active |
+| 20 | diesel-electric, first main-line class (arrived 1957) | English Electric/Vulcan | 1957 | withdrawn, preserved |
+| 21 | diesel-hydraulic | Kisha Seizo | 1965–68 | withdrawn, preserved |
+| 22 | diesel-electric | English Electric-AEI/Metro-Cammell | 1971 | withdrawn, preserved |
+| 23, 24 | diesel-electric | Hitachi; Toshiba/Kawasaki | 1983; 1987 | few active (4; 8) |
+| 25 | diesel-electric | EMD | 1990, 2002 | active |
+| 26 "Blue Tiger" | diesel-electric | GE order, built by Bombardier | 2002–03 [W-26] | 20 active |
+| 29 | diesel-electric | CNR Dalian | 2005 | active; refurbished 2025–26 [W-29] |
+| YDM4 | leased diesel | listed as American Locomotive Co. (other accounts: India's DLW; unverified) | from 1996 | gone |
+| 27, 28 | diesel-electric railcars | Commonwealth Engineering; Hitachi | 1960; 1966 | withdrawn (27); 28 not stated |
+| Railbus | diesel | Ganz-Mavag | 1988 | not stated |
+| 61 | diesel multiple unit, 13 sets | CRRC Zhuzhou/Batu Gajah | 2018–20 [W-61] | in service |
+| 81 | 25 kV EMU, KTM's first electrics (1995) | Hunslet design, built by Ganz/Jenbacher | 1993–94 [W-81] | few in service |
+| 82 | EMU | Union Carriage & Wagon | 1996 | all scrapped |
+| 83 | EMU, 22 sets | Hyundai with Marubeni | from 1996 | 15 active |
+| 84 | EMU, 12 sets | CRRC | 2026 | first set testing |
+| 92 | 6-car EMU, 38 sets | CSR Zhuzhou | 2010–12 | about 31–33 active (**pages differ**) |
+| 91 | ETS, 5 sets | Hyundai Rotem/Mitsubishi | 2008–09 | in service |
+| 93 | ETS, 19 sets | CRRC Zhuzhou/Batu Gajah | 2013–18 | in service |
+| 94 | ETS, 10 sets | CRRC Zhuzhou/Batu Gajah | 2023–25 | in service from 30 Aug 2025 [W-94] |
+| ECRL sets | standard-gauge push-pull | CRRC | 2026 | in service |
+| Sabah "Progress" | 0-4-2T steam | Alexander Penney | arrived 1897 | unknown [W-SSR] |
+| Sabah diesels | locomotives, 320–580 hp | Hitachi, Kawasaki | early 1970s | in use [W-SSR] |
+| Sabah DMUs | diesel units, some second-hand Japanese; more from India | various | bought 2015–17 | current state unknown [W-SSR] |
 
-en.wikipedia.org rate-limited some requests, so some pages were not read. ktmb.com.my loaded, but I found no history page on its home page.
+The last working Peninsular steam engine, O class 564.36 "Temerloh", has been inactive since 1997 [W-FMSR]. Regular steam ended in the 1970s [W-FMSR]. NST's "steam 1885–1957" [N4] marks when diesel arrived, not when steam stopped.
+
+## Blocked or unopened
+
+- `myplan.planmalaysia.gov.my`: expired certificate (above).
+- Refused by the network: `dmedia.penerangan.gov.my`, `www.edgeprop.my`, `www.rac.gov.my` (I used `rac.gov.my`), `ms.wikipedia.org`, `bernama.com` without "www" (I used `www.bernama.com`), `www.therakyatpost.com`, `mot.sarawak.gov.my`.
+- `www.theborneopost.com`: bot check; not bypassed.
+- `www.mrl.com.my`: needs JavaScript; no facts taken.
+- Some Wikipedia pages returned "too many requests" or did not exist.
+- Still blocked from round one: heritage, archive and Sabah railway department sites.
 
 ## Sources
 
-**Read (official):** G1 [Ministry of Transport, current rail services](https://www.mot.gov.my/en/land/infrastructure/current-rail-services)
+Dates are 2026 unless shown.
 
-**Read (Wikipedia):**
-[W1](https://en.wikipedia.org/wiki/Rail_transport_in_Malaysia) ·
-[W2](https://en.wikipedia.org/wiki/Keretapi_Tanah_Melayu) ·
-[W3](https://en.wikipedia.org/wiki/Kuala_Sepetang) ·
-[W4](https://en.wikipedia.org/wiki/Tapah_Road_railway_station) ·
-[W5](https://en.wikipedia.org/wiki/Pulau_Sebang) ·
-[W6](https://en.wikipedia.org/wiki/Seremban_railway_station) ·
-[W7](https://en.wikipedia.org/wiki/Sultan_Street_railway_station) ·
-[W8](https://en.wikipedia.org/wiki/Batu_Arang) ·
-[W9](https://en.wikipedia.org/wiki/Muar_State_Railway) ·
-[W10](https://en.wikipedia.org/wiki/Johore_Wooden_Railway) ·
-[W11](https://en.wikipedia.org/wiki/KTM_East_Coast_railway_line) ·
-[W12](https://en.wikipedia.org/wiki/Rantau_Panjang_railway_station) ·
-[W13](https://en.wikipedia.org/wiki/Trolleybuses_in_George_Town,_Penang) ·
-[W14](https://en.wikipedia.org/wiki/Sabah_State_Railway) ·
-[W15](https://en.wikipedia.org/wiki/Weston,_Sabah) ·
-[W16](https://en.wikipedia.org/wiki/Melalap_railway_station) ·
-[W17](https://en.wikipedia.org/wiki/Western_Sabah_Railway_Line) ·
-[W18](https://en.wikipedia.org/wiki/Brooketon_Colliery) ·
-[W19](https://en.wikipedia.org/wiki/Malaysia_Federal_Route_74) ·
-[W20](https://en.wikipedia.org/wiki/Sarawak_Railway_Line)
-
-**Snippets only (pages not read; which link supports a claim is sometimes approximate):**
-S2 [Teluk Intan](https://www.malaysia-traveller.com/Great-Malaysian-Railway-Journeys-Teluk-Intan.html) ·
-S3 [Malacca](https://www.malaysia-traveller.com/Great-Malaysian-Railway-Journeys-Malacca.html) ·
-S4 [The Star, 2016](https://www.thestar.com.my/news/nation/2016/02/18/cargo-hub-planned-along-rail-line-pdseremban-track-upgrade-has-high-freight-and-passenger-potential) ·
-S5 [NST, 2017](https://www.nst.com.my/amp/news/nation/2017/09/275878/johor-construction-workers-uncover-states-first-railway-built-137-years) ·
-S6 [FMT, 2024](https://freemalaysiatoday.com/category/leisure/2024/06/20/long-forgotten-ipoh-tronoh-line-was-once-malayas-busiest) ·
-S7 [Line page](https://railtravelstation.com/ktm-berhad/station-information/rantau-panjang-line/) ·
-S8 [The Star, 2006](https://www.thestar.com.my/news/community/2006/03/29/glorious-days-of-penangs-trams/) ·
-S9 [Steam Pages](https://www.internationalsteam.co.uk/trains/borneo04.htm) ·
-S10 [Tour listing](https://www.amazingborneo.com/package/north-borneo-heritage-train) ·
-S11 [Borneo History](https://borneohistory.net/rail-roads-coal-and-infrastructure-in-kuching/) ·
-S12 [Heritage Society trail](http://sarawakheritagesociety.com/wp-content/uploads/2015/01/kchheritagetrail.pdf) (1933; 2015 upload), [Searail](https://searail.malayanrailways.com/Sarawak/Sarawak.htm) (1931) ·
-S13 [Searail, Perak](https://searail.malayanrailways.com/Penang-Perak/PSR.htm) (snippet seen by a teammate, not by me)
+- [B1](https://www.bernama.com/bm/news.php?id=2619302) 12 Oct · [B2](https://www.bernama.com/en/general/news.php?id=2630000) and [Malay](https://www.bernama.com/bm/am/news.php?id=2629945) 4 Nov · [B3](https://www.bernama.com/en/news.php?id=2647229) 12 Dec · [B4](https://www.bernama.com/en/general/news.php?id=2648778) 16 Dec · [B5](https://www.bernama.com/en/general/news.php?id=2647576) 13 Dec · [B6](https://www.bernama.com/en/general/news.php?id=2648002) 14 Dec · [B7](https://www.bernama.com/en/news.php?id=2518258) 29 Jan · [B8](https://www.bernama.com/en/news.php?id=2605851) 11 Sep · [B9](https://www.bernama.com/bm/news.php?id=2509030) 5 Jan · [B10](https://www.bernama.com/en/general/news.php?id=2642971) 3 Dec · [B11](https://www.bernama.com/en/news.php?id=2549555) April
+- [N1](https://www.nst.com.my/amp/news/regional/2026/12/1604087/kempas-baru-pasir-gudang-train-service-temporarily-suspended-jan-1) 22 Dec · [N2](https://www.nst.com.my/amp/news/nation/2026/02/1383944/kempas-baru-pasir-gudang-ktm-komuter-begin-operation-mid-year) Feb · [N3](https://www.nst.com.my/amp/news/regional/2026/12/1604987/sultan-muhammad-v-officiates-kota-bharu-ecrl-station) Dec · [N4](https://www.nst.com.my/amp/news/nation/2020/09/625876/nst175-long-journey-steam-electric) 20 Sep 2020 · [N5](https://www.nst.com.my/amp/news/nation/2017/09/275878/johor-construction-workers-uncover-states-first-railway-built-137-years) 3 Sep 2017
+- [S1](https://www.thestar.com.my/news/nation/2025/05/09/pasir-gudang---kempas-baru-cargo-rail-line-to-include-passenger-services-says-loke) 9 May 2025 · [S2](https://www.thestar.com.my/news/nation/2026/10/20/first-phase-of-ecrl-to-open-by-dec-12) 20 Oct · [S3](https://www.thestar.com.my/news/nation/2026/11/26/ecrl-construction-in-terengganu-9954-completed-ahead-of-dec-12-launch) 26 Nov · [S4](https://www.thestar.com.my/lifestyle/travel/2026/08/05/this-former-mining-town-in-malaysia-is-a-historical-treasure-trove) 5 Aug · [S5](https://www.thestar.com.my/news/nation/2026/07/27/unlock-port-dicksons-potential) 27 Jul · [S6](https://www.thestar.com.my/news/nation/2016/02/18/cargo-hub-planned-along-rail-line-pdseremban-track-upgrade-has-high-freight-and-passenger-potential) 18 Feb 2016 · [S7](https://www.thestar.com.my/news/nation/2026/05/02/ewon-inspects-beaufort-tenom-railway-still-lifeline-for-tenom-folk) 2 May · [S8](https://www.thestar.com.my/news/nation/2026/04/26/sabah-railway-to-roll-out-cashless-payment-system-by-june) 26 Apr
+- [S9](https://www.thestar.com.my/news/nation/2026/02/11/ecrl-achieves-917-progress-enters-operational-preparation-phase) 11 Feb
+- [M1](https://www.malaymail.com/news/malaysia/2026/11/21/first-ecrl-ride-its-your-chance-to-explore-some-east-coast-attractions-and-sample-some-great-local-eats/243914) 21 Nov · [M2](https://www.malaymail.com/news/malaysia/2025/10/30/pasir-mas-rantau-panjang-rail-upgrade-to-start-next-year-at-rm264m-says-transport-minister/196556) 30 Oct 2025 · [M3](https://www.malaymail.com/news/malaysia/2026/12/24/all-aboard-for-kota-bharu-kelantan-sultan-opens-ecrl-station-as-tourism-hopes-rise/248269) 24 Dec · [M4](https://www.malaymail.com/news/malaysia/2026/12/17/home-minister-slight-change-of-plans-for-kelantans-rm400m-police-hq-as-ecrl-extension-cuts-through-site/247581) 17 Dec
+- [RAC](https://rac.gov.my/en/media/news/projek-naik-taraf-laluan-kereta-api-pasir-mas-rantau-panjang-mula-tahun-depan) 2025; [tender results](https://rac.gov.my/en/information/procurement/tender-result) accessed 24 Dec
+- [DPN2](https://www.kpkt.gov.my/kpkt/resources/user_1/MENGENAI%20KPKT/DASAR/BUKU_DPN2_30072020.pdf) · [P1](https://www.planmalaysia.gov.my/uploads/content-downloads/file_20260305084213.pdf) file dated 5 Mar · [P2](https://www.planmalaysia.gov.my/uploads/content-downloads/file_20260227143714.pdf) file dated 27 Feb
+- [MOT](https://www.mot.gov.my/en/land/infrastructure/current-rail-services) undated
+- Wikipedia: [W-ECRL](https://en.wikipedia.org/wiki/MRL_East_Coast_Rail_Link) · [W-PG](https://en.wikipedia.org/wiki/Pasir_Gudang_railway_station) · [W-SS](https://en.wikipedia.org/wiki/KTM_Komuter_Southern_Sector) · [W-KTM](https://en.wikipedia.org/wiki/Keretapi_Tanah_Melayu) · [W-FMSR](https://en.wikipedia.org/wiki/Federated_Malay_States_Railways) · [W-MSR](https://en.wikipedia.org/wiki/Muar_State_Railway) · [W-SSR](https://en.wikipedia.org/wiki/Sabah_State_Railway) · [W-WSR](https://en.wikipedia.org/wiki/Western_Sabah_Railway_Line) · [W-26](https://en.wikipedia.org/wiki/KTM_Class_26) · [W-29](https://en.wikipedia.org/wiki/KTM_Class_29) · [W-61](https://en.wikipedia.org/wiki/KTM_Class_61) · [W-81](https://en.wikipedia.org/wiki/KTM_Class_81) · [W-94](https://en.wikipedia.org/wiki/KTM_Class_94) · [W4](https://en.wikipedia.org/wiki/Tapah_Road_railway_station) · [W12](https://en.wikipedia.org/wiki/Rantau_Panjang_railway_station)
+- R1 Wikipedia: [W1](https://en.wikipedia.org/wiki/Rail_transport_in_Malaysia) · [W2](https://en.wikipedia.org/wiki/Keretapi_Tanah_Melayu) · [W5](https://en.wikipedia.org/wiki/Pulau_Sebang) · [W6](https://en.wikipedia.org/wiki/Seremban_railway_station) · [W7](https://en.wikipedia.org/wiki/Sultan_Street_railway_station) · [W8](https://en.wikipedia.org/wiki/Batu_Arang) · [W10](https://en.wikipedia.org/wiki/Johore_Wooden_Railway) · [W13](https://en.wikipedia.org/wiki/Trolleybuses_in_George_Town,_Penang) · [W18](https://en.wikipedia.org/wiki/Brooketon_Colliery) · [W19](https://en.wikipedia.org/wiki/Malaysia_Federal_Route_74) · [W20](https://en.wikipedia.org/wiki/Sarawak_Railway_Line)
 
 ## What this means for the game
 
-Everything here is a **design suggestion**, not fact.
+All suggestions, not facts.
 
-- **Restoration candidates with varied problems:** Port Dickson (recently closed, freight case), Rantau Panjang (cross-border approval, announced rebuild), Tenom–Melalap (mountain-interior tourism), Teluk Intan and Malacca (long-lifted, so land must be reassembled).
-- **Model states separately:** passenger-closed, freight-only, fully closed, track lifted and alignment reused. Ampang's reuse by LRT could block heavy-rail restoration.
-- **Closure causes as mechanics:** road competition, war damage, exhausted minerals, port silting (unverified for Port Weld), drainage and construction failures (Kerteh).
-- **Sarawak:** a Kuching revival would likely play as new construction; no surviving alignment was confirmed. Keep Brooketon outside Malaysia on the map, or treat it as historical flavour.
-- **Dates shown to players:** say "about" or show both where status is D, and check U items against the National Archives first.
+- **Kempas Baru–Pasir Gudang is a ready-made scenario:** a freight line that gained passengers with only end stations, lost them after six months, and can win them back by building three halts.
+- **Station access matters:** the Kuala Terengganu ECRL station, over 20 km out, makes feeder buses a natural mechanic.
+- **Two gauges:** ECRL trains cannot run on KTM's metre-gauge lines.
+- **Restoration candidates:** Port Dickson (freight accident, track condition), Rantau Panjang (funded, cross-border), Tenom–Melalap (mountain terrain), Melaka and Teluk Anson (land to reassemble).
+- **Rolling stock eras:** tank and Pacific steam; diesels from 1957; electrics from 1995; ETS from 2010.
+- **Plans:** do not label any in-game project "RFN5" or "DPN3" until someone has read them.
