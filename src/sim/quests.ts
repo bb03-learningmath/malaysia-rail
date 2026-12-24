@@ -111,7 +111,7 @@ export const questOf = (id: string): Quest => QUESTS_DATA.find((q) => q.id === i
 export function questsDay(g: Game) {
   const q = g.state.quests, day = g.state.day;
   for (const k of Object.keys(q.flags)) if (k.startsWith('slowEnd:') && q.flags[k] <= day) { delete g.state.slow[k.slice(8)]; delete q.flags[k]; g.bump(); }
-  for (const o of [...q.offers]) if (day - o.since > (questOf(o.id).offerDays ?? QUESTS.offerDays)) decline(g, o.id);
+  for (const o of [...q.offers]) if (day - o.since > (questOf(o.id).offerDays ?? QUESTS.offerDays)) { decline(g, o.id); q.past.at(-1)!.lapsed = true; g.alert('info', regionOf(g, o), { key: 'alert.questLapsed', args: { name: `@q.${o.id}.title` } }, { kind: 'quest', id: o.id }); }
   // Each day the search starts at another quest, so that the first in the file do not crowd out the rest.
   const from = Math.floor(rand(g.state.seed, 'questOrder', day) * QUESTS_DATA.length);
   for (const d of [...QUESTS_DATA.slice(from), ...QUESTS_DATA.slice(0, from)]) {

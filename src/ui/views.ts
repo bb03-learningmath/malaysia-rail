@@ -8,6 +8,8 @@ import { FUND_RULES, FUNDS, MATERIALS, PURSE } from '../config/m3';
 import { materialPrice } from '../sim/building';
 import { fundChance, outlook } from '../sim/finance';
 import { levelOf, lineRiders } from '../sim/progress';
+import { OFFICER } from '../data/cast';
+import { face } from './talk';
 import { possibleStops } from './actions';
 import { bar, btn, busesTab, careTab, projectsTab, skillsTab, storyTab, trackForm, workForm } from './panels';
 import { powerOf } from '../sim/power';
@@ -67,7 +69,7 @@ function servicesTab(v: View) {
   // The line of Act 1 is in view from the start.
   const show = (l: ServiceSpec[]) => l.some((s) => (v.sel?.kind === 'service' && v.sel.id === s.id) || (s.id === 'sh2' && actNow(v.game) === 1));
   return `<h2>${t('svc.title', { region: regionName(v.region) })}</h2><p class="why">${t('svc.intro')}</p><p class="colhead"><small>${t('svc.perDay')}</small></p>
-    ${cats.length < 2 || list.length < 7 ? rows(list) : cats.map((c) => { const l = list.filter((s) => s.category === c), n = l.reduce((a, s) => a + (count(s) ? now(v, s) : 0), 0); return `<details class="group" data-k="f-cat-${c}" ${show(l) ? 'open' : ''}><summary><b>${t(K('cat.' + c))}</b> <small>${l.length}</small><span class="n">${n ? riders(n) : ''}</span></summary>${rows(l)}</details>`; }).join('')}
+    ${cats.length < 2 || list.length < 7 ? rows(list) : cats.map((c) => { const l = list.filter((s) => s.category === c), n = l.reduce((a, s) => a + (count(s) ? Math.round(now(v, s)) : 0), 0); return `<details class="group" data-k="f-cat-${c}" ${show(l) ? 'open' : ''}><summary><b>${t(K('cat.' + c))}</b> <small>${l.length}</small><span class="n">${n ? riders(n) : ''}</span></summary>${rows(l)}</details>`; }).join('')}
     <div class="row"><button class="main" data-a="new" data-k="new">${t('svc.new')}</button></div>${helpPart(v)}`;
 }
 
@@ -84,7 +86,7 @@ function trainsTab(v: View) {
     }).join('')}</table><p><span class="why">${t('t.src')}</span> ${tag('invented')}</p>`;
 }
 
-const ORDER: Category[] = ['factory', 'fares', 'freight', 'shops', 'support', 'share', 'land', 'grant', 'capitalGrant', 'loan', 'rescue', 'sandbox', 'trains', 'leases', 'stations', 'buses', 'track', 'works', 'repairs', 'projects', 'quests', 'reserve', 'overhead', 'interest', 'changes', 'repayment'];
+const ORDER: Category[] = ['factory', 'fares', 'freight', 'shops', 'support', 'share', 'land', 'grant', 'opening', 'capitalGrant', 'loan', 'rescue', 'sandbox', 'trains', 'leases', 'stations', 'buses', 'track', 'works', 'repairs', 'projects', 'quests', 'reserve', 'overhead', 'interest', 'changes', 'repayment'];
 function ledger(title: string, totals: Partial<Record<Category, number>>) {
   const rows = ORDER.filter((c) => totals[c]), sum = rows.reduce((a, c) => a + totals[c]!, 0), cls = (n: number) => (n < 0 ? 'neg' : 'pos');
   const part = (p: 'running' | 'building' | 'finance') => { const mine = rows.filter((c) => PURSE[c] === p); if (!mine.length) return ''; const all = mine.reduce((a, c) => a + totals[c]!, 0); return `<tr><th colspan="2">${t(K('m.' + p))}</th></tr>${mine.map((c) => `<tr><td>${t(K('led.' + c))}</td><td class="n ${cls(totals[c]!)}">${signedRm(totals[c]!)}</td></tr>`).join('')}${mine.length > 1 ? `<tr class="sub"><td>${t('m.result')}</td><td class="n ${cls(all)}">${signedRm(all)}</td></tr>` : ''}`; };
@@ -94,11 +96,11 @@ function moneyTab(v: View) {
   const g = v.game, r = v.region, st = g.state.regions[r], day = g.state.day, step = r === 'peninsula' ? LOAN.step : LOAN.minStep, k = g.knownTrack(r), soFar: Partial<Record<Category, number>> = {}, last = st.reports.at(-1), o = outlook(g, r), tools = g.state.tools;
   for (const e of st.entries) soFar[e.cat] = (soFar[e.cat] ?? 0) + e.amount;
   return `<h2>${t('m.title', { region: regionName(r) })}</h2><p class="why">${t('m.intro')}</p>
-    <p class="note state${st.trouble}"><b>${['✓', '!', '!!', '!!!', '✕'][st.trouble]} ${t(K('m.state' + st.trouble))}</b><br>${t(K('m.stateD' + st.trouble), { date: dateName(Math.max(0, st.until)) })}</p>
+    <div class="note state${st.trouble} side">${face(OFFICER.look, (['calm', 'unsure', 'worried', 'cross', 'cross'] as const)[st.trouble], 56)}<p><b>${['✓', '!', '!!', '!!!', '✕'][st.trouble]} ${t(K('m.state' + st.trouble))}</b><br>${t(K('m.stateD' + st.trouble), { date: dateName(Math.max(0, st.until)) })}</p></div>
     <table>${row(t('m.cash'), rm(st.cash))}${row(t('m.loan'), rm(st.loan))}${row(t('m.limit'), rm(v.game.creditOf(r)))}${row(t('m.grant'), rm(REGION_BUDGET[r].grantPerMonth * (1 - RESCUE.grantCut * Math.min(RESCUE.maxCuts, st.rescues))), 'invented')}</table>
-    <h3>${t('m.ahead')}</h3>${last ? `<table>${row(t('m.aheadRun'), signedRm(o.running))}${o.building ? row(t('m.aheadBuild'), signedRm(o.building)) : ''}</table><p>${Number.isFinite(o.months) ? t('m.aheadMonths', { n: Math.floor(o.months), all: Number.isFinite(o.withLoan) ? Math.floor(o.withLoan) : '–' }) : t('m.aheadUp')} ${tag('estimated')}</p>` : `<p>${t('m.aheadNone')}</p>`}
+    <h3>${t('m.ahead')}</h3>${last ? `<table>${row(t('m.aheadRun'), signedRm(o.running))}${o.building ? row(t('m.aheadBuild'), signedRm(o.building)) : ''}</table><p>${Number.isFinite(o.months) && o.months > 120 ? t('m.aheadLong') : Number.isFinite(o.months) ? t('m.aheadMonths', { n: Math.floor(o.months), all: Number.isFinite(o.withLoan) ? Math.floor(o.withLoan) : '–' }) : t('m.aheadUp')} ${tag('estimated')}</p>` : `<p>${t('m.aheadNone')}</p>`}
     ${ledger(t('m.soFar'), soFar)}
-    <h3>${t('m.funds')}</h3><p class="why">${t('m.fundsWhy')}</p>${st.funds.map((f) => `<p>${t('m.fundLeft', { purpose: t(K('fund.' + f.purpose)), n: rm(f.left), date: dateName(f.until) })}</p>`).join('')}${st.bid ? `<p>${t('m.fundWait', { purpose: t(K('fund.' + st.bid.purpose)), date: dateName(st.bid.day) })}</p>` : day - st.lastBid < FUND_RULES.gap ? `<p>${t('why.fundWait', { n: FUND_RULES.gap - (day - st.lastBid) })}</p>` : `<p>${t('m.fundChance', { n: pct(fundChance(g, r)) })} ${tag('invented')}</p><div class="row col">${(Object.keys(FUNDS) as FundId[]).map((f) => btn(`fund|${f}`, t('m.fundAsk', { purpose: t(K('fund.' + f)), n: rm(FUNDS[f].amount[r]) }))).join('')}</div>`}
+    <h3>${t('m.funds')}</h3><p class="why">${t('m.fundsWhy')}</p>${st.funds.map((f) => `<p>${t('m.fundLeft', { purpose: t(K('fund.' + f.purpose)), n: rm(f.left), date: dateName(f.until) })}</p>`).join('')}${st.bid ? `<p>${t('m.fundWait', { purpose: t(K('fund.' + st.bid.purpose)), date: dateName(st.bid.day) })}</p>` : day - st.lastBid < FUND_RULES.gap ? `<p>${t('why.fundWait', { n: FUND_RULES.gap - (day - st.lastBid) })}</p>` : `<p>${t('m.fundChance', { n: pct(fundChance(g, r)) })} ${tag('invented')}</p><p class="why">${t('m.fundHow')}</p><div class="row col">${(Object.keys(FUNDS) as FundId[]).map((f) => btn(`fund|${f}`, t('m.fundAsk', { purpose: t(K('fund.' + f)), n: rm(FUNDS[f].amount[r]) }))).join('')}</div>`}
     ${fairPart(v)}${ticketPart(v)}${govPart(v)}
     <h3>${t('m.loans')}</h3><p>${t('m.interest', { n: fixed(g.loanRate(r) * 100, 1) })} ${tag('estimated')}</p>
     <div class="row"><button data-loan="${step}" data-k="borrow">${t('m.borrow', { n: rm(step) })}</button><button data-loan="${-step}" data-k="repay" ${st.loan ? '' : 'disabled'}>${t('m.repay', { n: rm(Math.min(step, st.loan || step)) })}</button></div>

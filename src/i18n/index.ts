@@ -16,6 +16,7 @@ export function t(key: TextKey, args: Record<string, string | number> = {}): str
     const v = args[k];
     if (k === 'month' && typeof v === 'number') return monthName(v);
     if (typeof v === 'string' && v[0] === '@' && isKey(v.slice(1))) return t(v.slice(1) as TextKey);
+    if (typeof v === 'number' && (k === 'n' || k === 'away') && Number.isInteger(v) && Math.abs(v) >= 1000) return int(v);
     return String(v ?? '');
   });
 }

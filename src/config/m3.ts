@@ -5,7 +5,7 @@ import type { Category, PieceId, RegionId, SoilId } from '../sim/types';
 /** Running the railway, building things, or loans and rescues. */
 export const PURSE: Record<Category, 'running' | 'building' | 'finance'> = {
   fares: 'running', support: 'running', share: 'running', land: 'running', freight: 'running', shops: 'running', grant: 'running', trains: 'running', leases: 'running', stations: 'running', track: 'running', overhead: 'running', changes: 'running', repairs: 'running', works: 'running', buses: 'running', quests: 'running', interest: 'running',
-  projects: 'building', capitalGrant: 'building', loan: 'finance', repayment: 'finance', rescue: 'finance', reserve: 'finance', sandbox: 'finance', factory: 'finance',
+  projects: 'building', opening: 'finance', capitalGrant: 'building', loan: 'finance', repayment: 'finance', rescue: 'finance', reserve: 'finance', sandbox: 'finance', factory: 'finance',
 };
 export const TROUBLE = {                   // [I]
   warnMonths: 6,                           // a warning comes when cash would run out this soon

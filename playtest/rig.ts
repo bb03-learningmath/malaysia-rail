@@ -8,6 +8,7 @@ import { Game, newGame, REGIONS, type Result } from '../src/sim/game';
 import { Streets } from '../src/sim/streets';
 import type { AlertLevel, Deal, GameState, RegionId, StockId } from '../src/sim/types';
 import { act, possibleStops } from '../src/ui/actions';
+import { SITES } from '../src/data/sites';
 import { dealOf } from '../src/ui/borneo';
 import { firstPlan, fleetSwitch } from '../src/ui/fleet';
 import { firstWorks } from '../src/ui/factory';
@@ -32,7 +33,7 @@ const detail = { crossings: read('crossings'), around: read('around') };
 export type Mode = 'normal' | 'hard' | 'sandbox' | 'free' | 'act2' | 'act3' | 'act4' | 'act5' | 'act6' | 'act7';
 const build = (s: GameState) => new Game(net, cells, s, places, detail);
 const mins = (x: string) => { const m = /^(\d+):(\d\d)$/.exec(x); return m ? +m[1] * 60 + +m[2] : Number(x); };
-const unesc = (s: string) => s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const unesc = (s: string) => s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
 const attr = (tag: string, k: string) => { const m = new RegExp(`\\s${k}="([^"]*)"`).exec(tag); return m ? unesc(m[1]) : undefined; };
 
 /** Screen HTML as plain text. Buttons show the command that presses them. */
@@ -77,7 +78,7 @@ export class Rig {
   buttons(html: string): string[] { return [...html.matchAll(/<button([^>]*)>/g)].filter((m) => !/\sdisabled/.test(m[1])).map((m) => (attr(m[1], 'data-do') ? 'do ' + attr(m[1], 'data-do') : attr(m[1], 'data-loan') ? 'loan ' + attr(m[1], 'data-loan') : attr(m[1], 'data-upkeep') ? 'upkeep ' + attr(m[1], 'data-upkeep') : '')).filter((x) => x && !/^do (show|site|plan|city)\|/.test(x)); }
 
   days(n: number, toEvent = false): string { const out: string[] = []; for (let i = 0; i < n; i++) {
-    const a = this.g.endDay(false); this.checkDay(); for (const x of a) { const s = say(x.msg); if (s === x.msg.key) this.problem(`no text for alert ${s}`); if (/undefined|NaN|Infinity/.test(s)) this.problem(`alert shows ${s}`); if (x.level !== 'info' || x.target?.kind !== 'edge') out.push(`${dateName(x.day)} [${x.level}] ${s}`); }
+    const a = this.g.endDay(false); this.checkDay(); for (const x of a) { const s = say(x.msg); if (s === x.msg.key) this.problem(`no text for alert ${s}`); if (/undefined|NaN|Infinity/.test(s)) this.problem(`alert shows ${s}`); if (x.level !== 'info' || x.target?.kind !== 'edge') out.push(`${dateName(x.day)} [${x.level}] ${V.regionName(x.region)}: ${s}`); }
     if (this.g.state.player.over !== null) { out.push('GAME OVER'); break; } if (toEvent && (this.g.stops(a) || a.some((x) => x.target?.kind === 'report'))) break; }
     return out.slice(-30).join('\n'); }
   checkDay() {
@@ -111,7 +112,7 @@ export class Rig {
       case 'find': { const q = a.join(' ').toLowerCase(); return [...g.graph.stations.values()].filter((s) => s.playable && s.name.toLowerCase().includes(q)).slice(0, 15).map((s) => `${s.id} ${s.name} (${s.region}, ${s.status}) track: ${(g.graph.adj.get(s.node) ?? []).map((e: any) => e.edge.id).slice(0, 3).join(' ')}`).join('\n') || 'none'; }
       case 'stops': { const s = g.service(a[0]); return s ? possibleStops(g, s.stops).map((x) => `${x} ${g.graph.stations.get(x)!.name}${s.stops.includes(x) ? ' (stops)' : ''}`).join('\n') : 'no such service'; }
       case 'region': if (!REGIONS.includes(a[0] as RegionId)) return 'peninsula, sabah or sarawak'; this.region = a[0] as RegionId; return this.look('top');
-      case 'do': { const p = a.join(' ').split('|'); if (p[0] === 'propose' && !p[2]) return 'No such button. Copy one from a screen.'; if (p[0] === 'pick') { if (!this.picked.delete(p[1])) this.picked.add(p[1]); return 'OK'; } if (['show', 'site', 'plan', 'city'].includes(p[0])) return 'That button only moves the map. Use look.'; if (p[0] === 'museum') return this.look('museum'); const pr = p[0] === 'signDeal' ? st.projects.find((x) => x.id === p[1]) : undefined, r = act(g, this.region, p, pr ? dealOf(this.view(), pr) : undefined, this.form.fleet, this.form.works); if (r.ok && p[0] === 'propose') this.picked.clear(); if (r.ok && p[0] === 'signDeal') this.form.deal = null; return res(r); }
+      case 'do': { const p = a.join(' ').split('|'); if (p[0] === 'propose' && (!p[2] || p[1] === 'halt' && p[2].split(',').some((x) => !SITES.some((q) => q.id === x)))) return 'No such button. Copy one from a screen.'; if (p[0] === 'pick') { if (!this.picked.delete(p[1])) this.picked.add(p[1]); return 'OK'; } if (['show', 'site', 'plan', 'city'].includes(p[0])) return 'That button only moves the map. Use look.'; if (/^(restart|save|pause|every)\b/i.test(p[0])) return 'Forms are changed with the commands edit and busedit.'; if (p[0] === 'museum') return this.look('museum'); const pr = p[0] === 'signDeal' ? st.projects.find((x) => x.id === p[1]) : undefined, r = act(g, this.region, p, pr ? dealOf(this.view(), pr) : undefined, this.form.fleet, this.form.works); if (r.ok && p[0] === 'propose') this.picked.clear(); if (r.ok && p[0] === 'signDeal') this.form.deal = null; return res(r); }
       case 'design': { const x = designOf(a[0]); if (!x) return 'no such design'; this.form.fleet.type = x.type; this.form.fleet.model = x.id; return 'OK. The order form in the Trains tab is filled in.'; }
       case 'set': return a.map((x) => this.set(x)).join('\n');
       case 'loan': { const n = +a[0]; return res(n > 0 ? g.borrow(this.region, n) : g.repay(this.region, -n)); }

@@ -8,14 +8,15 @@ import { m7en } from './m7';
 import { m8en } from './m8';
 import { m9en } from './m9';
 import { m10en } from './m10';
+import { m11en } from './m11';
 /** English text. Every key here must also be in ms.ts; a test checks this. {name} marks a value filled in by the game. */
 export const en = {
-  ...m2en, ...m3en, ...m4en, ...m4ben, ...m5en, ...m6en, ...m7en, ...m8en, ...m9en, ...m10en,
+  ...m2en, ...m3en, ...m4en, ...m4ben, ...m5en, ...m6en, ...m7en, ...m8en, ...m9en, ...m10en, ...m11en,
   'app.title': 'Restoring Malayan Rail', 'app.loading': 'Loading the network…', 'app.failed': 'The game could not start. {why}', 'app.skip': 'Skip to services',
   'app.map': 'Map of the railway. Use Find or the panels to reach lines and stations by keyboard.', 'app.panel': 'Region management', 'app.details': 'Details of the selected item',
   'region.peninsula': 'Peninsula', 'region.sabah': 'Sabah', 'region.sarawak': 'Sarawak', 'region.group': 'Region',
   'label.sourced': 'sourced', 'label.estimated': 'estimated', 'label.invented': 'invented',
-  'top.cash': '{region} cash', 'top.month': 'This month so far', 'top.riders': 'Riders yesterday', 'top.none': 'no trains yet', 'top.find': 'Find', 'top.menu': 'Menu', 'top.alerts': 'Alerts',
+  'top.cash': '{region} cash', 'top.month': 'Cash this month', 'top.riders': 'Riders yesterday', 'top.none': 'no trains yet', 'top.find': 'Find', 'top.menu': 'Menu', 'top.alerts': 'Alerts',
   'tab.services': 'Services', 'tab.trains': 'Trains', 'tab.money': 'Money', 'tab.report': 'Reports', 'tab.alerts': 'Alerts',
 
   'clock.group': 'Calendar and speed', 'clock.pause': 'Pause', 'clock.dispatcher': 'Dispatcher', 'clock.normal': 'Normal', 'clock.fast': 'Fast', 'clock.skip': 'Next event',
@@ -24,7 +25,7 @@ export const en = {
 
   'svc.title': '{region} services', 'svc.intro': 'Choose a service to change its trains, times or fares.', 'svc.eachShort': '{n} each way a day', 'svc.perDay': 'riders a day', 'svc.freight': 'freight', 'svc.paused': 'paused', 'svc.new': 'Start a new service',
   'svc.under1': 'under 1',
-  'sarawak.title': 'No trains run in Sarawak', 'sarawak.p1': 'Sarawak has no working railway. The old line south from Kuching, about 16 km long, closed in the last century, with sources giving 1931 or 1947.', 'sarawak.p2': 'Kuching is building an urban transit system, but its vehicles run on rubber tyres, so it is not shown as rail.', 'sarawak.p3': 'New lines can be planned on the Lines tab once Act 4 is under way. Until then this region only collects its small planning grant.',
+  'sarawak.title': 'No trains run in Sarawak', 'sarawak.p1': 'Sarawak has no working railway. The old line south from Kuching, about 16 km long, closed in the last century, with sources giving 1931 or 1947.', 'sarawak.p2': 'Kuching is building an urban transit system, but its vehicles run on rubber tyres, so it is not shown as rail.', 'sarawak.p3': 'Lines can be planned on the Lines tab when this region opens at level 500. Until then it only collects a small planning grant.',
   'cat.klang': 'Klang Valley', 'cat.north': 'North', 'cat.south': 'South', 'cat.eastcoast': 'East Coast', 'cat.night': 'Night train', 'cat.express': 'Express', 'cat.freight': 'Freight', 'cat.sabah': 'Sabah', 'cat.own': 'New',
   'svc.name': '{cat}: {from} – {to}', 's.more': '{n} more on offer', 'svc.route': '{from} – {to}', 'tab.more': 'More', 'tab.fewer': 'Fewer', 'help.explain': 'Show or hide explanations',
   'stock.commuterEmu': 'commuter electric train', 'stock.expressEmu': 'express electric train', 'stock.dieselLoco': 'diesel locomotive and coaches', 'stock.shuttleDmu': 'diesel shuttle train', 'stock.ruralRailcar': 'light railcar', 'stock.freightLoco': 'freight locomotive and wagons',

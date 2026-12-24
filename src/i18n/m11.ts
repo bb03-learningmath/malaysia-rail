@@ -1,0 +1,15 @@
+/** Texts for Milestone 11: the people, the next step, and shorter screens. English first, then Malay. */
+const T = {
+  'who.deputy': ['your deputy', 'timbalan anda'], 'who.gang': ['track gang', 'kumpulan landasan'], 'who.officer': ['Ministry of Transport', 'Kementerian Pengangkutan'], 'who.council': ['town council', 'majlis bandaran'], 'who.firm': ['{firm}', '{firm}'], 'who.leader': ['leader', 'ketua kerajaan'],
+  'gsay.noise': ['“Will we still be able to sleep?”', '“Bolehkah kami masih tidur lena?”'], 'gsay.compensation': ['“What is our land worth to you?”', '“Berapa nilai tanah kami bagi anda?”'], 'gsay.flooding': ['“Where will the water go?”', '“Ke mana air akan mengalir?”'],
+  'gsay.parking': ['“They will all park in front of my gate.”', '“Semua orang akan meletak kereta di depan pagar saya.”'], 'gsay.jobs': ['“Will there be room for my stall?”', '“Adakah ruang untuk gerai saya?”'], 'gsay.access': ['“How do we cross safely?”', '“Bagaimana kami hendak melintas dengan selamat?”'],
+  'qs.lapsed': ['You did not answer in time.', 'Anda tidak menjawab tepat pada masanya.'], 'alert.questLapsed': ['The request “{name}” ran out without an answer.', 'Permintaan “{name}” tamat tempoh tanpa jawapan.'], 'led.opening': ['Opening fund for the region', 'Dana permulaan wilayah'],
+  'm.aheadLong': ['At this pace the cash lasts more than ten years.', 'Pada kadar ini wang tunai bertahan lebih sepuluh tahun.'], 'm.fundHow': ['The chance rises with federal relations and punctual trains, and falls when the region is short of money.', 'Peluang meningkat dengan hubungan persekutuan dan tren yang menepati masa, dan menurun apabila wilayah kekurangan wang.'],
+  'gov.does': ['Good relations help a government agree to new lines. An election can bring a new leader with other aims, and moves relations back towards 50.', 'Hubungan baik membantu kerajaan bersetuju dengan laluan baharu. Pilihan raya boleh membawa ketua baharu dengan matlamat lain, dan menarik hubungan kembali ke arah 50.'],
+  'gd.sayAsk': ['“A lorry costs me {n} a tonne. Beat that.”', '“Lori berharga {n} setan. Bolehkah anda lebih murah?”'], 'gd.sayOk': ['“The wagons come when you say they will.”', '“Gerabak tiba seperti yang dijanjikan.”'], 'gd.sayMiss': ['“My yard was empty again last month.”', '“Halaman saya kosong lagi bulan lepas.”'],
+  'fl.sayYes': ['“We can sign that today.”', '“Kami boleh tandatangan hari ini.”'], 'fl.sayHard': ['“That is a lot to ask. Perhaps.”', '“Permintaan itu berat. Mungkin boleh.”'], 'fl.sayNo': ['“Then we would rather not build it.”', '“Kalau begitu, kami lebih rela tidak membinanya.”'],
+  'gsay.glad': ['“Build it. We have waited long enough.”', '“Binalah. Sudah lama kami menunggu.”'], 'gsay.ask': ['“Nobody has asked us yet.”', '“Belum ada sesiapa bertanya kepada kami.”'],
+} satisfies Record<string, [string, string]>;
+type Key = keyof typeof T;
+const pick = (i: 0 | 1) => Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v[i]])) as Record<Key, string>;
+export const m11en = pick(0), m11ms = pick(1);

@@ -6,7 +6,7 @@ import { turnBuildings } from './stationScene';
 const SECTORS = 24;
 export class StationView {
   private r: THREE.WebGLRenderer; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(32, 1, 5, 4000); private top = new THREE.OrthographicCamera();
-  private fixed = new THREE.Group(); private town = new THREE.Group(); private dots: THREE.InstancedMesh | null = null; private walkers: { way: Point[]; len: number[]; all: number; at: number; side: number }[] = [];
+  private fixed = new THREE.Group(); private town = new THREE.Group(); private dots: THREE.InstancedMesh[] = []; private walkers: { way: Point[]; len: number[]; all: number; at: number; side: number }[] = [];
   private data!: Scene; private raf = 0; private last = 0; private seen = new ResizeObserver(() => this.size());
   turn = -0.55; far = 1; plan = false; perDot = 10;
   constructor(private box: HTMLElement, private labels: HTMLElement, private o: { low: boolean; still: boolean; text: (key: string, n?: number) => string }) {
@@ -16,7 +16,7 @@ export class StationView {
     this.scene.add(this.fixed, this.town); this.seen.observe(box); this.drag();
     const loop = (t: number) => { this.raf = requestAnimationFrame(loop); if (o.low || o.still || document.hidden) return; const dt = Math.min(0.1, (t - this.last) / 1000); this.last = t; this.walk(dt); this.draw(); }; this.raf = requestAnimationFrame(loop);
   }
-  close() { cancelAnimationFrame(this.raf); this.seen.disconnect(); this.wipe(this.fixed); this.wipe(this.town); this.dots?.dispose(); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
+  close() { cancelAnimationFrame(this.raf); this.seen.disconnect(); this.wipe(this.fixed); this.wipe(this.town); this.noCrowd(); this.r.dispose(); this.r.forceContextLoss(); this.r.domElement.remove(); }
   private wipe(g: THREE.Group) { for (const c of [...g.children] as THREE.Mesh[]) { c.geometry?.dispose(); (c.material as THREE.Material)?.dispose(); (c as unknown as THREE.InstancedMesh).dispose?.(); g.remove(c); } }
   show(s: Scene) {
     this.data = s; this.wipe(this.fixed); const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshLambertMaterial(), s.boxes.length), x = new THREE.Matrix4(), c = new THREE.Color();
@@ -37,14 +37,21 @@ export class StationView {
     parts.forEach((v, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xcfcabd, side: THREE.DoubleSide, flatShading: true })); m.castShadow = m.receiveShadow = true; m.userData.angle = ((i + 0.5) / SECTORS) * 2 * Math.PI; if (v.length) this.town.add(m); else { g.dispose(); m.material.dispose(); } }); this.draw();
   }
   private seeThrough() { for (const m of this.town.children as THREE.Mesh[]) { const d = Math.abs(Math.atan2(Math.sin(m.userData.angle - this.turn), Math.cos(m.userData.angle - this.turn))), clear = !this.plan && d < 0.95, k = m.material as THREE.MeshLambertMaterial; if (k.transparent !== clear) { k.transparent = clear; k.opacity = clear ? 0.16 : 1; k.depthWrite = !clear; k.needsUpdate = true; m.castShadow = !clear; } } }
+  private noCrowd() { for (const d of this.dots) { this.scene.remove(d); d.geometry.dispose(); (d.material as THREE.Material).dispose(); d.dispose(); } this.dots = []; }
+  /** The people in the station: legs, clothes, head and something on it. All parts of one person share a place, and each has its own colours. */
   crowd() {
-    if (this.dots) { this.scene.remove(this.dots); this.dots.geometry.dispose(); (this.dots.material as THREE.Material).dispose(); this.dots.dispose(); this.dots = null; } const n = Math.min(900, Math.round(this.data.people / this.perDot)); this.walkers = [];
-    if (!n || this.o.low) return; const size = this.perDot === 1 ? 0.55 : 0.95; this.dots = new THREE.InstancedMesh(new THREE.CapsuleGeometry(size * 0.6, size * 1.3, 2, 6).translate(0, size * 1.2, 0), new THREE.MeshLambertMaterial({ color: 0x17262b }), n); this.dots.frustumCulled = false; this.scene.add(this.dots);
+    this.noCrowd(); const n = Math.min(900, Math.round(this.data.people / this.perDot)); this.walkers = [];
+    if (!n || this.o.low) return; const k = this.perDot === 1 ? 0.62 : 1.05, pick = (list: number[], i: number, step: number) => list[Math.floor((((i + 1) * step) % 1) * list.length)];
+    const add = (g: THREE.BufferGeometry, colours: number[], step: number, shown: (i: number) => boolean = () => true) => { const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0xffffff }), n), c = new THREE.Color(); for (let i = 0; i < n; i++) m.setColorAt(i, c.setHex(pick(colours, i, step))); m.frustumCulled = false; m.userData.shown = shown; this.scene.add(m); this.dots.push(m); };
+    add(new THREE.CylinderGeometry(0.34 * k, 0.26 * k, 0.95 * k, 6).translate(0, 0.48 * k, 0), [0x2b3036, 0x3a4a63, 0x5a4636, 0x6d6a5c], 0.414);
+    add(new THREE.CapsuleGeometry(0.48 * k, 0.62 * k, 2, 8).translate(0, 1.38 * k, 0), [0x1d6b66, 0xc2553a, 0xe0b04a, 0x5a7fb0, 0xb85c79, 0xe9e4d4, 0x6b8f5a, 0x7d5ba6], 0.618);
+    add(new THREE.SphereGeometry(0.42 * k, 10, 8).translate(0, 2.42 * k, 0), [0xf3cfae, 0xe3b189, 0xc98f63, 0xa06a42, 0x73482c], 0.732);
+    add(new THREE.SphereGeometry(0.47 * k, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 2.5 * k, -0.05 * k), [0x231c1a, 0x3a2a22, 0x2f7f79, 0xb85c79, 0x7ea9c4, 0x8d8880, 0x231c1a], 0.518, (i) => i % 11 !== 0);
     for (let i = 0; i < n; i++) { const way = this.data.ways[i % this.data.ways.length], len = way.slice(1).map((p, j) => Math.hypot(p[0] - way[j][0], p[1] - way[j][1], p[2] - way[j][2])), all = len.reduce((a, b) => a + b, 0); this.walkers.push({ way, len, all, at: ((i * 0.618) % 1) * all, side: ((i * 0.377) % 1) - 0.5 }); } this.walk(0);
   }
   private walk(dt: number) {
-    if (!this.dots) return; const m = new THREE.Matrix4();
-    this.walkers.forEach((w, i) => { w.at = (w.at + dt * 9) % w.all; let u = w.at, j = 0; while (j < w.len.length - 1 && u > w.len[j]) u -= w.len[j++]; const a = w.way[j], b = w.way[j + 1], f = w.len[j] ? u / w.len[j] : 0; this.dots!.setMatrixAt(i, m.makeTranslation(a[0] + (b[0] - a[0]) * f + w.side * 2, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f + w.side * 2)); }); this.dots.instanceMatrix.needsUpdate = true;
+    if (!this.dots.length) return; const m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
+    this.walkers.forEach((w, i) => { w.at = (w.at + dt * 9) % w.all; let u = w.at, j = 0; while (j < w.len.length - 1 && u > w.len[j]) u -= w.len[j++]; const a = w.way[j], b = w.way[j + 1], f = w.len[j] ? u / w.len[j] : 0; m.makeRotationY(Math.atan2(b[0] - a[0], b[2] - a[2])).setPosition(a[0] + (b[0] - a[0]) * f + w.side * 2, a[1] + (b[1] - a[1]) * f + Math.abs(Math.sin(w.at * 1.6)) * 0.08, a[2] + (b[2] - a[2]) * f + w.side * 2); for (const d of this.dots) d.setMatrixAt(i, d.userData.shown(i) ? m : none); }); for (const d of this.dots) d.instanceMatrix.needsUpdate = true;
   }
   private camera(): THREE.Camera {
     const s = this.data, w = this.box.clientWidth || 1, h = this.box.clientHeight || 1, mid = (s.plotZ + s.farZ) / 2 + 4;

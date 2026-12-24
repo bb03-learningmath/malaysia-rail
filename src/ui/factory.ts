@@ -1,4 +1,6 @@
 /** The Factory tab. */
+import { MAKER_CAST } from '../data/cast';
+import { face } from './talk';
 import { STOCK } from '../config/balance';
 import { MAKERS, PRICE } from '../config/m6';
 import { BIDS7, DESIGN7, JOINS, JOINT, MAKE, SITE, SITES7, STAGES, STEADY, SUPPLIERS, TYPES7, WORKSHELP, type JointId, type WorksStage } from '../config/m7';
@@ -44,7 +46,7 @@ function partnerPart(g: Game) {
   const f = g.state.factory; if (f.stage < 2) return ''; const m = makerOf(f.partner);
   if (m && f.stage > 2) return `<p>${t('wk.with', { name: esc(m.name), n: pct(f.share) })}</p>${f.share < 1 && f.stage >= 5 ? btn('wk|buyout', t('wk.buyout', { n: rm(buyoutCost(g)) })) : ''}`;
   if (f.stage > 2) return '';
-  return `<h4>${t('wk.partner')}</h4><p><span class="why">${t('wk.partnerWhy')}</span> ${tag('invented')}</p>${m ? `<p>✓ ${t('wk.with', { name: esc(m.name), n: pct(f.share) })}</p>` : ''}${MAKERS.map((x) => `<details class="card" data-k="join-${x.id}"><summary><b>${esc(x.name)}</b></summary>${JOINS[x.id].map((j) => `${btn(`wk|join|${x.id}|${j}`, `<b>${t(K('wj.' + j))}</b><small>${t('wj.about', { fee: `${fixed(JOINT[j].fee * 100, 1)}%`, teach: pct(JOINT[j].teach) })}${JOINT[j].share < 0.5 ? ' ' + t('wj.control') : ''}</small>`, { cls: 'choice', pressed: f.partner === x.id && f.joint === j })}`).join('')}</details>`).join('')}`;
+  return `<h4>${t('wk.partner')}</h4><p><span class="why">${t('wk.partnerWhy')}</span> ${tag('invented')}</p>${m ? `<p>✓ ${t('wk.with', { name: esc(m.name), n: pct(f.share) })}</p>` : ''}${MAKERS.map((x) => `<details class="card" data-k="join-${x.id}"><summary>${face(MAKER_CAST[x.id].look, f.partner === x.id ? 'glad' : 'calm', 44)} <b>${esc(x.name)}</b> <small>${MAKER_CAST[x.id].name}</small></summary>${JOINS[x.id].map((j) => `${btn(`wk|join|${x.id}|${j}`, `<b>${t(K('wj.' + j))}</b><small>${t('wj.about', { fee: `${fixed(JOINT[j].fee * 100, 1)}%`, teach: pct(JOINT[j].teach) })}${JOINT[j].share < 0.5 ? ' ' + t('wj.control') : ''}</small>`, { cls: 'choice', pressed: f.partner === x.id && f.joint === j })}`).join('')}</details>`).join('')}`;
 }
 function nextPart(g: Game) {
   const f = g.state.factory, s = nextStage(g), busy = live(g).find((p) => p.kind === 'works'); if (busy) return `<p>${t('wk.going', { stage: t(K('ws.' + busy.works)) })}</p>`; if (!s) return '';

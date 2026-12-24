@@ -13,7 +13,7 @@ import type { Game } from './game';
 import { regionOpen } from './progress';
 import { STORY_IDS, lineData } from './lines';
 import { resultOf } from './support';
-import type { LineId, MonthReport } from './types';
+import type { LineId, MonthReport, ServiceSpec } from './types';
 
 type Act = 2 | 3 | 4;
 const stops = (g: Game, a: Act) => new Set(STORY_IDS.filter((l) => LINES.act[l] === a).flatMap((l) => lineData(g, l).stops.map((s) => s.id)));
@@ -23,7 +23,9 @@ const idOf = (g: Game, name: string) => [...g.graph.stations.values()].find((s) 
 /** Services that reach a stop of the act's lines, and city routes on their own lanes or rails. */
 export const actServices = (g: Game, a: Act) => { const s = stops(g, a); if (a === 4) return g.state.services.filter((x) => x.region === 'sabah' && x.fare); return g.state.services.filter((x) => x.region === 'peninsula' && x.fare && x.stops.some((y) => s.has(y))); };
 const cityOf = (g: Game, a: 2 | 3) => g.state.buses.filter((b) => b.status === 'running' && b.mode && b.mode !== 'bus' && (g.graph.stations.get(b.station)?.state === 'Johor') === (a === 2));
-export const actRiders = (g: Game, a: Act) => (a === 4 ? actServices(g, 4).reduce((x, s) => x + (s.status === 'running' ? g.state.regions.sabah.riders[s.id] ?? 0 : 0), 0) : actServices(g, a).reduce((x, s) => x + (s.status === 'running' ? g.state.regions.peninsula.riders[s.id] ?? 0 : 0), 0) + cityOf(g, a).reduce((x, b) => x + localRiders(g, b), 0));
+/** Before the first day has been run, the expected riders, as the Services tab shows them. */
+const first = (g: Game, s: ServiceSpec) => (g.state.day === 0 ? g.forecast(s.region).demand.services[s.id]?.riders ?? 0 : 0);
+export const actRiders = (g: Game, a: Act) => (a === 4 ? actServices(g, 4).reduce((x, s) => x + (s.status === 'running' ? g.state.regions.sabah.riders[s.id] ?? first(g, s) : 0), 0) : actServices(g, a).reduce((x, s) => x + (s.status === 'running' ? g.state.regions.peninsula.riders[s.id] ?? first(g, s) : 0), 0) + cityOf(g, a).reduce((x, b) => x + localRiders(g, b), 0));
 export function actStep(g: Game, id: string): boolean {
   const st = g.state;
   switch (id) {
@@ -70,7 +72,7 @@ export const actNow = (g: Game): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 => (g.state.act.w
 /** The act a player is in can wait for its region: the level it opens at, or null. */
 export const waitLevel = (g: Game): number | null => { const a = actNow(g), r = a === 4 ? 'sabah' : a === 6 ? 'sarawak' : null; return r && !regionOpen(g, r) ? REGION_LEVEL[r] : null; };
 /** The first day a region is open brings a grant to start with. */
-function openRegions(g: Game) { for (const r of ['sabah', 'sarawak'] as const) { const id = 'open-' + r; if (g.state.acts.done.includes(id) || !regionOpen(g, r) || g.state.player.sandbox) continue; g.state.acts.done.push(id); g.pay(r, 'capitalGrant', r, -FUND[r]); g.bump(); g.alert('critical', r, { key: 'alert.regionOpen', args: { name: '@region.' + r } }, { kind: 'quest', id: 'act' }); } }
+function openRegions(g: Game) { for (const r of ['sabah', 'sarawak'] as const) { const id = 'open-' + r; if (g.state.acts.done.includes(id) || !regionOpen(g, r) || g.state.player.sandbox) continue; g.state.acts.done.push(id); g.pay(r, 'opening', r, -FUND[r]); g.bump(); g.alert('critical', r, { key: 'alert.regionOpen', args: { name: '@region.' + r } }, { kind: 'quest', id: 'act' }); } }
 export function actsDay(g: Game) {
   openRegions(g); const st = g.state, a = actNow(g); if (a === 1) return;
   for (const s of [...ACT2_STEPS, ...(a > 2 ? ACT3_STEPS : []), ...(a > 3 ? ACT4_STEPS : []), ...(a > 4 ? ACT5_STEPS : []), ...(a > 5 ? ACT6_STEPS : []), ...(a > 6 ? ACT7_STEPS : [])]) if (!st.acts.done.includes(s.id) && !s.id.startsWith('target') && actStep(g, s.id)) { st.acts.done.push(s.id); g.addXp(s.xp); g.alert('info', 'peninsula', { key: 'alert.step', args: { step: '@act.' + s.id } }, { kind: 'quest', id: 'act' }); }

@@ -6,6 +6,8 @@ import type { Game } from '../sim/game';
 import { gain, masteryLeft, paints } from '../sim/mastery';
 import { live } from '../sim/projects';
 import { holidayOn, nextHoliday } from '../sim/season';
+import { DEPUTY } from '../data/cast';
+import { talk } from './talk';
 import { esc, pct, rm, tag } from './dom';
 import { btn } from './panels';
 import type { View } from './views';
@@ -37,7 +39,7 @@ function passed(g: Game, sel: string): boolean {
 }
 export function drawGuide(g: Game, sel: string) {
   const el = document.querySelector<HTMLElement>('#guide')!; while (step && passed(g, sel)) step++; el.hidden = !step; if (!step) { el.innerHTML = ''; return; }
-  const html = `<h2>${t('tu.title')}</h2><p><small>${t('tu.step', { n: step, all: STEPS })}</small></p><p>${esc(t(K('tu.' + step)))}</p><div class="row"><button class="main" data-g="next">${t(step === STEPS ? 'tu.done' : 'tu.next')}</button>${step === STEPS ? '' : `<button data-g="skip">${t('tu.skip')}</button>`}</div>`;
+  const html = `<h2>${t('tu.title')}</h2><p><small>${t('tu.step', { n: step, all: STEPS })}</small></p>${talk(DEPUTY, t('who.deputy'), esc(t(K('tu.' + step))), step === STEPS ? 'glad' : 'calm', 72)}<div class="row"><button class="main" data-g="next">${t(step === STEPS ? 'tu.done' : 'tu.next')}</button>${step === STEPS ? '' : `<button data-g="skip">${t('tu.skip')}</button>`}</div>`;
   if (el.innerHTML === html || el.dataset.now === html) return; const had = el.contains(document.activeElement); el.innerHTML = html; el.dataset.now = html; if (had) el.querySelector('button')!.focus();
   el.onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; if (b.dataset.g === 'skip' || step === STEPS) { step = 0; localStorage.setItem(KEY, 'done'); } else step++; drawGuide(g, sel); };
 }

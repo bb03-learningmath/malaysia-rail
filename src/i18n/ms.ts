@@ -9,14 +9,15 @@ import { m7ms } from './m7';
 import { m8ms } from './m8';
 import { m9ms } from './m9';
 import { m10ms } from './m10';
+import { m11ms } from './m11';
 /** Teks Bahasa Melayu. Draft translation: needs a check by a fluent speaker (see README). */
 export const ms: Record<TextKey, string> = {
-  ...m2ms, ...m3ms, ...m4ms, ...m4bms, ...m5ms, ...m6ms, ...m7ms, ...m8ms, ...m9ms, ...m10ms,
+  ...m2ms, ...m3ms, ...m4ms, ...m4bms, ...m5ms, ...m6ms, ...m7ms, ...m8ms, ...m9ms, ...m10ms, ...m11ms,
   'app.title': 'Restoring Malayan Rail', 'app.loading': 'Memuatkan rangkaian…', 'app.failed': 'Permainan tidak dapat dimulakan. {why}', 'app.skip': 'Terus ke perkhidmatan',
   'app.map': 'Peta kereta api. Guna Cari atau panel untuk mencapai laluan dan stesen dengan papan kekunci.', 'app.panel': 'Pengurusan wilayah', 'app.details': 'Butiran perkara yang dipilih',
   'region.peninsula': 'Semenanjung', 'region.sabah': 'Sabah', 'region.sarawak': 'Sarawak', 'region.group': 'Wilayah',
   'label.sourced': 'bersumber', 'label.estimated': 'anggaran', 'label.invented': 'rekaan',
-  'top.cash': 'Tunai {region}', 'top.month': 'Bulan ini', 'top.riders': 'Penumpang semalam', 'top.none': 'belum ada kereta api', 'top.find': 'Cari', 'top.menu': 'Menu', 'top.alerts': 'Makluman',
+  'top.cash': 'Tunai {region}', 'top.month': 'Tunai bulan ini', 'top.riders': 'Penumpang semalam', 'top.none': 'belum ada kereta api', 'top.find': 'Cari', 'top.menu': 'Menu', 'top.alerts': 'Makluman',
   'tab.services': 'Khidmat', 'tab.trains': 'Tren', 'tab.money': 'Wang', 'tab.report': 'Laporan', 'tab.alerts': 'Makluman',
 
   'clock.group': 'Kalendar dan kelajuan', 'clock.pause': 'Jeda', 'clock.dispatcher': 'Kawalan', 'clock.normal': 'Biasa', 'clock.fast': 'Laju', 'clock.skip': 'Peristiwa berikut',
@@ -25,7 +26,7 @@ export const ms: Record<TextKey, string> = {
 
   'svc.title': 'Perkhidmatan {region}', 'svc.intro': 'Pilih perkhidmatan untuk mengubah tren, waktu atau tambang.', 'svc.eachShort': '{n} perjalanan sehala sehari', 'svc.perDay': 'penumpang sehari', 'svc.freight': 'kargo', 'svc.paused': 'digantung', 'svc.new': 'Mulakan perkhidmatan baharu',
   'svc.under1': 'kurang 1',
-  'sarawak.title': 'Tiada kereta api di Sarawak', 'sarawak.p1': 'Sarawak tidak mempunyai kereta api yang beroperasi. Laluan lama ke selatan dari Kuching, kira-kira 16 km, ditutup pada abad lalu; sumber menyebut 1931 atau 1947.', 'sarawak.p2': 'Kuching sedang membina sistem transit bandar, tetapi kenderaannya menggunakan tayar getah, jadi ia tidak ditunjukkan sebagai rel.', 'sarawak.p3': 'Laluan baharu boleh dirancang di tab Laluan sebaik Babak 4 berjalan. Sehingga itu wilayah ini hanya menerima geran perancangan yang kecil.',
+  'sarawak.title': 'Tiada kereta api di Sarawak', 'sarawak.p1': 'Sarawak tidak mempunyai kereta api yang beroperasi. Laluan lama ke selatan dari Kuching, kira-kira 16 km, ditutup pada abad lalu; sumber menyebut 1931 atau 1947.', 'sarawak.p2': 'Kuching sedang membina sistem transit bandar, tetapi kenderaannya menggunakan tayar getah, jadi ia tidak ditunjukkan sebagai rel.', 'sarawak.p3': 'Laluan boleh dirancang di tab Laluan apabila wilayah ini dibuka pada tahap 500. Sehingga itu ia hanya menerima geran perancangan yang kecil.',
   'cat.klang': 'Lembah Klang', 'cat.north': 'Utara', 'cat.south': 'Selatan', 'cat.eastcoast': 'Pantai Timur', 'cat.night': 'Tren malam', 'cat.express': 'Ekspres', 'cat.freight': 'Kargo', 'cat.sabah': 'Sabah', 'cat.own': 'Baharu',
   'svc.name': '{cat}: {from} – {to}', 's.more': '{n} lagi ditawarkan', 'svc.route': '{from} – {to}', 'tab.more': 'Lagi', 'tab.fewer': 'Kurangkan', 'help.explain': 'Tunjuk atau sembunyi penerangan',
   'stock.commuterEmu': 'tren elektrik komuter', 'stock.expressEmu': 'tren elektrik ekspres', 'stock.dieselLoco': 'lokomotif diesel dan koc', 'stock.shuttleDmu': 'tren ulang-alik diesel', 'stock.ruralRailcar': 'gerabak ringan', 'stock.freightLoco': 'lokomotif dan gerabak kargo',

@@ -5,6 +5,8 @@ import { QUESTS_DATA } from '../src/data/quests';
 import { Game } from '../src/sim/game';
 import { deserialize, serialize } from '../src/sim/save';
 import * as V from '../src/ui/views';
+import { actRiders } from '../src/sim/acts';
+import { after } from './play2';
 import { cells, detail, fresh, net, places, run } from './world';
 
 const view = (game: Game, sel: V.Sel = null) => ({ game, region: 'peninsula', sel, fleetType: '', tripTo: '', picked: new Set(), busAt: '', busGain: [], openBus: '', openLine: '', planOnMap: '', linePlan: { route: 'old', wired: false, tracks: 1 }, city: null, work: { type: 'inspect', part: 'track', method: 'night' }, live: null }) as unknown as V.View;
@@ -31,4 +33,11 @@ describe('playtest', () => {
   it('every station that trains can use has people around it', () => { const g = fresh(); for (const s of g.net.stations) if (s.playable && ['Butterworth', 'Padang Besar', 'Sembulan', 'Tanjung Aru', 'Putatan'].includes(s.name)) { expect(s.pop8, s.name).toBeGreaterThan(5000); expect(s.state, s.name).toBeTruthy(); } });
   it('the opening note goes when the player changes the service', () => { const g = fresh(), sel = { kind: 'service', id: 'sh2' } as const, note = t('note.sh2' as 'app.title'); expect(V.inspect(view(g, sel), '')).toContain(note); g.editService('sh2', { status: 'running', tripsPerDay: 8 }); expect(V.inspect(view(g, sel), '')).not.toContain(note); });
   it('a paused bus route says so', () => { const g = run(fresh(), 1), i = g.ideas('s186')[0], r = g.addBus('s186', i, 8, true) as { id: string }; expect(V.panel(view(g), 'buses', true)).not.toContain('! Paused'); g.editBus(r.id, { status: 'paused' }); expect(V.panel(view(g), 'buses', true)).toContain('! Paused'); });
+});
+describe('second swarm', () => {
+  it('a request nobody answers is not shown as turned down', () => { const g = fresh(4); while (!g.state.quests.offers.length) g.endDay(false); const o = g.state.quests.offers[0]; o.since = -999; g.endDay(false); expect(g.state.quests.past.find((p) => p.id === o.id)?.lapsed).toBe(true); expect(g.state.alerts.some((a) => a.msg.key === 'alert.questLapsed')).toBe(true); expect(V.panel(view(g), 'story', true)).toContain('You did not answer in time.'); });
+  it('large counts are grouped in messages, and years are not', () => { expect(t('alert.holidayFull', { name: '@hol.yearEnd', n: 151205, away: 3834 })).toBe('Year-end holidays: the busy days are over. 151,205 trips. About 3,834 people found no place on a train.'); expect(t('alert.month', { month: 13 })).toContain('2028'); });
+  it('Act 4 counts the riders of the first day like the Services tab', () => { const g = after(fresh(4), 3); expect(actRiders(g, 4)).toBeGreaterThan(100); });
+  it('the opening fund of a region is not booked as a works grant', () => { const g = after(fresh(4), 3); g.state.player.xp = 300_000; run(g, 2); const e = g.state.regions.sarawak.entries; expect(e.some((x) => x.cat === 'opening' && x.amount > 0)).toBe(true); expect(e.some((x) => x.cat === 'capitalGrant')).toBe(false); });
+  it('a long runway is not counted in thousands of months', () => { const g = run(fresh(), 32), r = g.state.regions.peninsula; r.cash = 5e9; r.reports.at(-1)!.totals.leases = -4e7; const html = V.panel(view(g), 'money', true); const n = /lasts about ([\d,]+) month/.exec(html); expect(n === null || +n[1].replace(',', '') <= 120).toBe(true); });
 });

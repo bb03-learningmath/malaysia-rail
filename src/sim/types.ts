@@ -106,7 +106,7 @@ export interface TripLeg { kind: LegKind; mode: 'walk' | 'train'; minutes: numbe
 
 // ---- Money ----
 
-export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve' | 'shops' | 'capitalGrant' | 'sandbox' | 'support' | 'land' | 'share' | 'factory';
+export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve' | 'shops' | 'capitalGrant' | 'sandbox' | 'support' | 'land' | 'share' | 'factory' | 'opening';
 /** Positive = money in. `ref` is the service, train, edge or station it belongs to. */
 export interface Entry { day: number; cat: Category; ref: string; amount: number }
 
@@ -229,7 +229,7 @@ export interface FreightDeal { id: string; price: number; service: string; until
 // ---- Quests, levels ----
 
 export interface QuestRun { id: string; stage: string; since: number; ctx: Record<string, string>; result?: Msg }
-export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id: string; day: number; end: string; at?: string }[]; flags: Record<string, number>; lastOffer: number }
+export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id: string; day: number; end: string; at?: string; /** Nobody answered in time. */ lapsed?: true }[]; flags: Record<string, number>; lastOffer: number }
 /** A running cost the player has promised to pay, such as a crossing keeper. */
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
