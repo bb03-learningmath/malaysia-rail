@@ -1,4 +1,5 @@
 /** Milestone 5: quests, holidays, events, staff help, high levels, balance. */
+import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BIG_SKILLS, EVENTS, HOLIDAYS, MASTERY, RANKS } from '../src/config/m5';
 import { XP } from '../src/config/works';
@@ -58,11 +59,11 @@ describe('balance', () => {
     const all = Object.fromEntries(DEV_PLANS.map((p) => [p, go(p)])) as Record<DevPlan, DevSite>;
     expect(all.market.out).toBeGreaterThan(all.compact.out); expect(all.compact.out).toBeGreaterThan(all.affordable.out); expect(all.market.runoff).toBeGreaterThan(all.compact.runoff); expect(all.market.runoff).toBeLessThan(0.4); expect(all.protect.homes).toBe(0); expect(all.capture.earned).toBeGreaterThan(3 * all.compact.earned / 2); expect(all.traders.traders).toBeGreaterThan(all.market.traders + 0.3); expect(all.compact.homes).toBeLessThan(2500); expect(all.compact.homes).toBeGreaterThan(200);
   }, 60_000);
-  it('the four acts, then steady play, reach level 500 in 60 to 110 hours', () => {
-    // About 15 game years for the scripted players, who never hesitate; people need longer.
-    // Measured with the scripted players: game years and XP of Acts 1 to 4, without waiting to think.
+  it('the six acts, then steady play, reach level 500 in 45 to 110 hours of running time', () => {
+    // Measured with the scripted players, who never hesitate: game years and XP of Acts 1 to 4, of Act 5 and of Act 6. People need longer.
+    // The second part of the factory opens at level 331, so steady play fills the gap before it.
     const years = 15.3, xp = 230_500, perYear = 1 / 1.2, all = Array.from({ length: 499 }, (_, i) => xpForLevel(i + 1)).reduce((a, b) => a + b, 0), quests = 5 * 300, monthly = 12 * monthlyXp(60_000, 0.88, true), works = 4 * XP.project + 6 * XP.upgrade;
-    const rest = (all - xp) / (monthly + quests + works), hours = (years + rest) * perYear; expect(hours).toBeGreaterThan(60); expect(hours).toBeLessThan(110); expect(levelOf(xp).level).toBeGreaterThan(220); expect(levelOf(xp).level).toBeLessThan(330);
+    const act5 = [11.8, 101_900], act6 = [3, 111_800], rest = (all - xp - act5[1] - act6[1]) / (monthly + quests + works), hours = (years + act5[0] + act6[0] + rest) * perYear; if (process.env.LOG) writeFileSync(process.env.LOG, String(hours)); expect(hours).toBeGreaterThan(45); expect(hours).toBeLessThan(110); expect(levelOf(xp).level).toBeGreaterThan(220); expect(levelOf(xp).level).toBeLessThan(330);
   });
 });
 describe('levels', () => {

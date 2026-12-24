@@ -25,7 +25,7 @@ describe('roads', () => {
   });
 });
 describe('new lines', () => {
-  it('every line has a file, stops and at least one answer that is not a railway', () => { expect(LINE_IDS).toHaveLength(11); for (const l of LINE_IDS) { const d = net.lines[l]; expect(d.routes.bus, l).toBeTruthy(); for (const [k, r] of Object.entries<any>(d.routes)) { expect(r.km, l + k).toBeGreaterThan(10); expect(r.parts.length).toBe(r.parts_km.length); } } });
+  it('every line has a file, stops and at least one answer that is not a railway', () => { expect(LINE_IDS).toHaveLength(24); for (const l of LINE_IDS) { const d = net.lines[l]; expect(d.routes.bus, l).toBeTruthy(); for (const [k, r] of Object.entries<any>(d.routes)) { expect(r.km, l + k).toBeGreaterThan(10); expect(r.parts.length).toBe(r.parts_km.length); } } });
   it('a study compares all answers fairly: coaches are cheapest, trains run through', () => {
     const g = fresh(1), c = caseFor(g, 'dickson'), by = Object.fromEntries(c.map((x) => [x.id, x])); expect(c.map((x) => x.id)).toEqual(['nothing', 'coach', 'lanes', 'old', 'road', 'new']);
     expect(by.coach.cost).toBeLessThan(by.lanes.cost); expect(by.lanes.minutes).toBeLessThan(by.coach.minutes); for (const x of c) { expect(x.agency).toBeLessThanOrEqual(x.cost); expect(Number.isFinite(x.riders + x.perYear + x.minutes)).toBe(true); }

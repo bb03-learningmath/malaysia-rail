@@ -112,6 +112,18 @@ One June 2026 report gave about RM2 billion for the same ten sets, ten times the
 A plan from 2024 to lease 62 sets for RM10.7 billion over 30 years includes maintenance, so it says little about the price of one train
 ([paultan.org, August 2024](https://paultan.org/2024/08/16/malaysia-to-lease-62-train-sets-from-china-for-rm10-7b-30-year-instalment-plan-maintenance-covered-loke/)).
 
+## The train factory
+
+| What the game uses | Source | Label |
+|---|---|---|
+| A plant of this kind costs about RM400 million, on 20 hectares, and gives work to about 800 people | [Railway Gazette on the plant at Batu Gajah, Perak](https://railwaygazette.com/business/csr-to-open-malaysian-rolling-stock-plant/37341.article) | sourced |
+| 100 to 200 new cars a year | The same report planned 100 to 150. A later one gives 200: [Bernama](https://www.bernama.com/en/news.php/?id=1680988) | sourced, and the two differ |
+| Local parts grow from a small share to most of the train | About 30% was asked for when the plant began ([Railway Gazette](https://railwaygazette.com/business/construction-of-malaysian-rolling-stock-plant-gets-underway/37977.article)). The government aims for 70% by 2030 ([MIDA](https://mida.gov.my/?p=117850)) | sourced for these two figures |
+| How the cost is split over the stages, wages, hours of work for each car, and 15% less work each time output doubles | Judged | estimated |
+| Ratings of the five sites, terms of partners, suppliers, customers abroad, chances of winning an order | None | invented |
+
+The reports were read through search summaries. The factory in the game is not the real plant, and all firms in it are invented.
+
 ## New halts in southern Johor
 
 | Halt | Label | Basis |
@@ -130,7 +142,9 @@ people near a station. The game counts the 242,000 travellers a day at Woodlands
 
 ## New lines
 
-`scripts/data/9_build_lines.py` works out the routes. All eleven lines and all their stops are **invented**; none is an official plan. In the Peninsula they run from Kluang to Batu Pahat, Kluang to Mersing (coach only), Kempas Baru to Pontian, Seremban to Port Dickson, Tampin to Melaka, and Taiping to Sitiawan. In Sabah they run from Sembulan through Kota Kinabalu to Tuaran, and from Beaufort to Sindumin. In Sarawak they run from Bintulu to Samalaju, from Samalaju to Miri, and from Kuching to Serian.
+`scripts/data/9_build_lines.py` works out the routes. All 24 lines and all their stops are **invented**; none is an official plan. Eleven belong to Acts 2 to 4. In the Peninsula they run from Kluang to Batu Pahat, Kluang to Mersing (coach only), Kempas Baru to Pontian, Seremban to Port Dickson, Tampin to Melaka, and Taiping to Sitiawan. In Sabah they run from Sembulan through Kota Kinabalu to Tuaran, and from Beaufort to Sindumin. In Sarawak they run from Bintulu to Samalaju, from Samalaju to Miri, and from Kuching to Serian.
+
+Thirteen more belong to Act 6, and some of the lines serve two or more of the towns named next. On the west coast they add Muar, Kukup, Masjid Tanah, Teluk Intan, and Kapar to Sabak Bernam by way of Kuala Selangor. In Johor and along the east coast they add Kota Tinggi, Bandar Penawar, Endau, Pekan and Kuantan, and a coach to Muadzam Shah. Across the north they add Kulim, Gerik and Jeli. The coaches to Bandar Penawar and Muadzam Shah have no railway option. The track from Pasir Mas to Rantau Panjang is already in the map data, so it is not a new line.
 
 A railway from Bintulu to Samalaju has been proposed in life. News reports of May 2026 say Sarawak wants to build it first, as part of the Trans-Borneo Railway ([The Borneo Post](https://www.theborneopost.com/2026/05/30/sarawak-to-prioritise-bintulu-samalaju-rail-link-under-trans-borneo-railway-plan/)). No route was published in the reports found, so the route and stops in the game are invented.
 
@@ -152,7 +166,7 @@ How the other figures were made:
 ## City routes
 
 The streets come from OpenStreetMap through Overture Maps. Real bus routes are not used, because their data could not be downloaded.
-The number of people who use a city route, and the capacity and cost of rapid buses and trams, are estimated.
+The number of people who use a city route, and the capacity and cost of rapid buses, trams and metros, are estimated. The cost of a metro, RM400 to 550 million a kilometre, was judged without looking up a source.
 
 ## Station layouts
 

@@ -18,12 +18,12 @@ function tendBuses(g: Game) {
   }
   if (any) g.bump();
 }
-/** Adds trains where the busiest hours are full and takes some off where few people ride. */
+/** Adds trains where the busiest hours are full, if the trains earn their full costs. A loss for the sake of riders is the player's decision. Takes some off where few people ride. */
 function tendTimes(g: Game) {
   const T = HELP.timetable;
   for (const r of ['peninsula', 'sabah', 'sarawak'] as RegionId[]) for (const s of g.services(r)) {
-    if (s.status !== 'running' || !s.fare || s.hands) continue; const load = (g.forecast(r).demand.services[s.id]?.peakLoad ?? 0) / Math.max(1, stockOf(s).capacity);
-    const next = load > T.full && g.state.regions[r].cash > 0 ? s.tripsPerDay + Math.max(1, Math.round(s.tripsPerDay * T.step)) : load < T.empty && s.tripsPerDay > T.min ? s.tripsPerDay - 1 : s.tripsPerDay;
+    if (s.status !== 'running' || !s.fare || s.hands) continue; const f = g.forecast(r), use = f.demand.services[s.id], load = (use?.peakLoad ?? 0) / Math.max(1, stockOf(s).capacity), pays = (use?.revenue ?? 0) >= (f.shape[s.id]?.km ?? 0) * stockOf(s).costPerTrainKm * T.pays;
+    const next = load > T.full && pays && g.state.regions[r].cash > 0 ? s.tripsPerDay + Math.max(1, Math.round(s.tripsPerDay * T.step)) : load < T.empty && s.tripsPerDay > T.min ? s.tripsPerDay - 1 : s.tripsPerDay;
     if (next !== s.tripsPerDay) g.editService(s.id, { tripsPerDay: next });
   }
 }

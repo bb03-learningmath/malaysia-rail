@@ -14,6 +14,6 @@ it('Act 5 can be won by a player who starts with a workshop and keeps the halls 
     playAct5(g); g.endDay(false); const c = g.state.regions.peninsula, f = g.state.factory; low = Math.min(low, c.cash);
     if (i % 180 === 0 && process.env.LOG) writeFileSync(process.env.LOG, log.join('\n')); if (i % 180 === 0) log.push(`${i} L${levelOf(g.state.player.xp).level} act${actNow(g)} steps ${lateSteps(g, 5)} stage ${f.stage} people ${Math.round(f.people)}/${f.target} cars ${Math.round(W.madeAll(g))} refurb ${Math.round(f.refurb)} tech ${Math.round(W.techOf(g))} local ${W.localContent(g).toFixed(2)} fcash ${Math.round(f.cash / 1e6)} year ${Math.round(W.profitLast(g) / 1e6)} jobs ${f.jobs.length} cash ${Math.round(c.cash / 1e6)} loan ${Math.round(c.loan / 1e6)} ${g.state.acts.done.slice(-3).join()}`);
   }
-  if (process.env.LOG) writeFileSync(process.env.LOG, log.join('\n') + `\nwon ${g.state.acts.won5} low ${low} ${JSON.stringify(layerScores(g))} ${layerMean(g)} ${townShare(g)} ${JSON.stringify(scores(g))}`);
+  if (process.env.LOG) writeFileSync(process.env.LOG, log.join('\n') + `\nxp ${Math.round(g.state.player.xp)} won ${g.state.acts.won5} low ${low} ${JSON.stringify(layerScores(g))} ${layerMean(g)} ${townShare(g)} ${JSON.stringify(scores(g))}`);
   expect(g.state.acts.won5).not.toBeNull(); expect(low).toBeGreaterThan(-3e7);
 }, 1_200_000);

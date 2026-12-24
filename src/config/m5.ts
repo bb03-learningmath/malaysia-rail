@@ -38,7 +38,7 @@ export const MAX_EVENTS = 2;
 /** Staff who take a system over. Competent, not perfect. [I] */
 export const HELP = {
   buses: { perMonth: 9_000, spare: 1, min: 4 },
-  timetable: { perMonth: 14_000, full: 0.85, empty: 0.22, min: 4, step: 0.2 },
+  timetable: { perMonth: 14_000, full: 0.85, empty: 0.22, min: 4, step: 0.2, pays: 1.25 }, // [I] pays: fares against running costs before another train is added; the rest covers its lease, crew and share of the office
 };
 
 // ---- levels beyond 100 ----

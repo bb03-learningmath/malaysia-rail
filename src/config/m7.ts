@@ -5,11 +5,11 @@ import type { StockId } from '../sim/types';
 export type WorksStage = 2 | 3 | 4 | 5 | 6;
 /** cost: RM. [S] one real plant of this size cost about RM400 million; the parts add up to a little more. fixed: a month. people: most who can work there. [S] about 800 at the real plant. cars: most new cars a month. [S] 100 to 200 a year. */
 export const STAGES: Record<WorksStage, { cost: number; days: number; fixed: number; people: number; cars: number; xp: number }> = { // [E] split over the stages
-  2: { cost: 60_000_000, days: 240, fixed: 260_000, people: 160, cars: 0, xp: 2_000 },
-  3: { cost: 140_000_000, days: 360, fixed: 900_000, people: 460, cars: 9, xp: 3_000 },
-  4: { cost: 50_000_000, days: 200, fixed: 1_050_000, people: 520, cars: 10, xp: 3_000 },
-  5: { cost: 180_000_000, days: 480, fixed: 1_900_000, people: 900, cars: 14, xp: 4_000 },
-  6: { cost: 90_000_000, days: 240, fixed: 2_600_000, people: 950, cars: 15, xp: 4_000 },
+  2: { cost: 60_000_000, days: 240, fixed: 260_000, people: 160, cars: 0, xp: 1000 },
+  3: { cost: 140_000_000, days: 360, fixed: 900_000, people: 460, cars: 9, xp: 1500 },
+  4: { cost: 50_000_000, days: 200, fixed: 1_050_000, people: 520, cars: 10, xp: 1500 },
+  5: { cost: 180_000_000, days: 480, fixed: 1_900_000, people: 900, cars: 14, xp: 2000 },
+  6: { cost: 90_000_000, days: 240, fixed: 2_600_000, people: 950, cars: 15, xp: 2000 },
 };
 /** What must be there before a stage can be built. cars: new cars built; refurb: cars refurbished; tech: know-how, 0 to 100. */
 export const NEED: Record<WorksStage, { level?: number; skill?: string; refits?: number; refurb?: number; cars?: number; tech?: number; suppliers?: number; lead?: boolean; partner?: boolean }> = { // [I]
@@ -92,4 +92,4 @@ export const THROUGH = { cost: 2_500_000, trust: 1 }; // [I] new timetables, sig
 /** Trains an hour each way that two tracks can carry when fast and slow trains share them, and when they do not. */
 export const SHARED = { mixed: 10, alone: 24 }; // [E]
 /** XP for passing the last test. */
-export const FINAL_XP = 25_000; // [I]
+export const FINAL_XP = 15_000; // [I]

@@ -26,7 +26,7 @@ const T = {
   'income.month': ['Brings {n} a month', 'Membawa {n} sebulan'], 'income.tiles': ['Tiles by rail', 'Jubin dengan kereta api'], 'income.fish': ['Fish on the night train', 'Ikan di tren malam'], 'income.bazaar': ['Rent from the platform market', 'Sewa dari pasar platform'],
   // ---- simple modes ----
   'hp.title': ['Let staff do it', 'Biar kakitangan lakukan'], 'hp.why': ['Staff do a fair job, not the best one. You can take over again at any time.', 'Kakitangan bekerja dengan baik, tetapi bukan yang terbaik. Anda boleh mengambil alih semula pada bila-bila masa.'],
-  'hp.timetable': ['Timetables', 'Jadual'], 'hpd.timetable': ['Once a month: more trains where they are full, fewer where they are empty. {n} a month.', 'Sebulan sekali: lebih tren di tempat yang penuh, kurang di tempat yang kosong. {n} sebulan.'],
+  'hp.timetable': ['Timetables', 'Jadual'], 'hpd.timetable': ['Once a month: more trains where they are full and earn their whole cost, fewer where they are empty. {n} a month.', 'Sebulan sekali: lebih tren di tempat yang penuh dan menampung kosnya, kurang di tempat yang kosong. {n} sebulan.'],
   'hp.buses': ['Feeder buses', 'Bas pengantara'], 'hpd.buses': ['Once a month: times the buses to the trains, with one bus for each train. {n} a month.', 'Sebulan sekali: menyelaraskan bas dengan tren, satu bas bagi setiap tren. {n} sebulan.'],
   'hp.repairs': ['Repairs', 'Pembaikan'], 'hpd.repairs': ['Area managers inspect and mend the worst places. Part of the normal upkeep.', 'Pengurus kawasan memeriksa dan membaiki tempat paling teruk. Sebahagian daripada penyelenggaraan biasa.'],
   'hp.mine': ['Keep this timetable in my own hands', 'Biar saya sendiri menguruskan jadual ini'],

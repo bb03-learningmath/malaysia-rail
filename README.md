@@ -1,9 +1,9 @@
 # Restoring Malayan Rail
 
 A browser game about running a fictional rail agency in Peninsular Malaysia, Sabah and Sarawak.
-**Status:** the game is being built in seven stages, called milestones. Milestones 1 to 6 are playable. You run the
-existing network, rebuild stations, add new lines and city routes, buy trains, and play the first four chapters of the story, called
-acts. Milestone 7 is still to come: building trains in local factories, Acts 5 and 6, and final balancing.
+**Status:** all seven planned milestones are built, and the story has a beginning and an end. You run the
+existing network, rebuild stations, add new lines and city routes, buy trains, build your own trains, and play the six chapters of the story, called
+acts. Test programs have played every act on its own. No person has played the game to the end yet.
 [DESIGN.md](DESIGN.md) has the full plan.
 
 The agency, its budget and its decisions are fictional. The game has no link to any real operator or
@@ -67,7 +67,7 @@ A win takes about two game years. It opens Act 2.
 ### Acts 2 and 3: new lines
 
 Act 2 is about Batu Pahat, Pontian and Mersing in Johor, and Act 3 about Port Dickson, Melaka and Sitiawan. The Story tab lists
-the steps of each act. You need four of Act 2's six steps, or three of Act 3's five, and then 5,000 riders a day (Act 2) or 3,000 (Act 3) for three months in a row. The federal and state governments pay most of the cost of large projects.
+the steps of each act. The numbered points under each act below are tips for getting there, not those steps. You need four of Act 2's six steps, or three of Act 3's five, and then 5,000 riders a day (Act 2) or 3,000 (Act 3) for three months in a row. The federal and state governments pay most of the cost of large projects.
 
 1. **Lines:** start a study of a line. After 120 days it compares doing nothing, a road coach that meets the trains, a road coach on its own lanes, and a railway on up to three routes. Each answer shows its cost, your part of the cost, the time, the riders and the result a year.
 2. **Lines:** reserve a strip of land early if you may want a railway later. Otherwise homes are built on it and the land gets dearer.
@@ -84,6 +84,29 @@ Act 4 opens when you win Act 3. Some of it also opens by level: work on the old 
 3. **Projects:** before the route is fixed, meet the communities and map who uses the land. Then propose an agreement to the federal and state governments. The card shows what each of them thinks of your terms. Later you settle each claim to land: pay, share the income, move the route, or ask the state to take the land. The last is slow, and people remember it.
 4. **Goods:** when a line reaches a customer, build the terminals and sign a contract. Customers compare the whole price by train with the price by lorry.
 5. **Money:** see who leads each government, what they care about and when the next election is.
+
+### Act 5: Made in Malaysia
+
+Act 5 opens when you win Act 4. You need four of its seven steps, and then a train of your own design in service and a factory that has made a profit over its last 12 months. Everything is in the Factory tab.
+
+1. **Choose a site:** compare five places by land, port, power, workers and public money. The factory needs the usual studies, talks and approvals.
+2. **Grow in stages:** the repair work in your depots counts as the first of six stages. After it come rebuilding old trains, putting together imported kits with a foreign partner, using local parts, building whole trains, and designing your own. Each stage needs experience from the one before.
+3. **Choose a partner:** a licence leaves you in charge but teaches slowly. A partner with a larger part teaches faster and takes more of the profit. You can buy its part later.
+4. **Fill the order book:** take repair work, make offers to railways abroad, or let your own agency order a few trains every half year. Empty halls still cost money every month.
+5. **Compare prices:** the tab shows what a train costs at home and imported. With few trains a year, importing is cheaper.
+
+You can also leave the factory to a manager for a monthly wage.
+
+### Act 6: Former Glory
+
+Act 6 opens when you win Act 5. You need four of its seven steps, and a network score of at least 60 for six months in a row. The score covers six layers: long-distance trains, expresses, regional trains, commuter trains, city lines and buses. The Lines tab shows each of them.
+
+1. **Lines:** thirteen more lines are ready to study. Three of the seven steps ask for lines on the west coast, across the north and along the east coast. A coach that meets the trains counts as much as a railway.
+2. **Lines, trains that run through:** two trains that end at the same station can become one line, so that people in the middle no longer change.
+3. **Buses:** metros open at level 331. The game shows how many people would ride in the busiest hour and how many a metro is meant for, and a metro with too few riders loses money every year.
+4. **Story, the last test:** the railway runs for 90 days without you, through a flood, a freeze of public money and a loss of staff. You can only watch. It is judged by money, punctuality, repairs, trust, staff, safety and small towns. If it fails, you can try again after half a year.
+
+There are five endings. The one you get depends on what your railway does best. The game goes on after it.
 
 ### All lines
 
@@ -135,7 +158,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 
 **The game and its rules**
 
-- New halts can be built at only six places in southern Johor. Three are real proposals. Taman Abad, Kampung Melayu Majidee and Larkin are invented.
+- New halts can be built at only six places in southern Johor. Three are real proposals. The halts at Taman Abad, Kampung Melayu Majidee and Larkin are invented.
 - Station layouts are invented, even at real stations. Only the buildings around them come from map data.
 - For the first 18 months or so of Act 1 the line stays below about 80 riders a day, because no halt is open yet.
 - Act 1 may be too easy if trains to Pasir Gudang start at JB Sentral, the main station of Johor Bahru, instead of Kempas Baru.
@@ -145,14 +168,20 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - When part of the power supply fails, diesel trains in the same area slow down too.
 - Accidents are not simulated. Skipped checks lead to breakdowns and trains being stopped, never to injuries.
 - The routes the game suggests for feeder buses are drawn as straight lines. Only routes you draw yourself follow streets. Mersing and Kahang, the two stops of the coach line to the east coast, have no street map.
-- The eleven new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
+- The 24 new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
 - Trams and rapid buses are simplified: jams slow them, but single junctions, tram depots and accidents are not simulated.
 - A study assumes one simple timetable. Your own timetable can do much better or worse, mostly because trains wait for each other on single track.
 - The new railway across the strait to Singapore only changes how many people start a trip at JB Sentral. Its trains are not shown.
 - Scripted test players won Act 2 in about 3 game years and Act 3 in about 2, with coaches and rapid buses only. One scripted player won Act 4 in about 9 more, with both a railway in Sabah and goods in Sarawak. Nobody has played any of these acts by hand from start to finish.
 - In Sabah and Sarawak, goods customers, claims to land, leaders and elections are invented. The state governments there are judged by the same rules as every other government in the game.
 - Approvals are simplified, and the laws behind them were not read in full. See [APPROVALS.md](APPROVALS.md).
-- The game has 500 levels and aims for about 100 hours of play. A calculation from four scripted acts, followed by steady play, gives about 67 hours. It leaves out the time a person needs to read and decide, and nobody has played that far.
+- The train factory is simplified. The ratings of its sites, the partners, the customers abroad and the local suppliers are invented. Costs and output are judged from reports about one real plant.
+- Making trains at home is cheaper than importing only with many orders a year. The scripted player needed about 12 game years for Act 5.
+- Trains that run through a city must already end at the same station. Rush-hour delays on shared track are estimated for the hour as a whole.
+- A metro is simplified in the same way as a tram: no single stations, tunnels or depots are drawn. The existing metros stay with their operators.
+- High-speed trains are not in the game.
+- The scripted player won Act 6 in about 3 game years, with coaches and rapid buses. Its game began with the money and level expected at that point, not with a game played through from Act 1.
+- The game has 500 levels and aims for about 100 hours of play. A calculation from the scripted players gives only about 48 hours of running time. It leaves out the time a person needs to read and decide, and no person has played that far.
 - The dates of moving holidays such as Hari Raya and Chinese New Year are estimates and can be a day or two off. How many people travel then is invented.
 - An overnight train and an early train of the next day can overlap on single track, because each game day starts at 4 am.
 
@@ -179,6 +208,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 | `src/config/works.ts` | The same for repairs, buses, projects, levels and Act 1 |
 | `src/config/m4.ts` | The same for roads, new lines, city routes, land, support, power and Acts 2 and 3 |
 | `src/config/m6.ts` | The number is the milestone. The same for buying trains, contracts, depots, crews, own buses and electricity |
+| `src/config/m7.ts` | The same for the train factory and Acts 5 and 6 |
 | `src/config/m5.ts` | The same for holidays, events, staff help and levels beyond 50 |
 | `src/config/m4b.ts` | The same for Sabah and Sarawak, governments, goods, tickets and Act 4 |
 | `src/config/m3.ts` | The same for station works, builders, grants, second tracks and level crossings |

@@ -9,8 +9,8 @@ export const ACT3_STEPS = [
   { id: 'dickson', xp: 5000 }, { id: 'melaka', xp: 7000 }, { id: 'sitiawan', xp: 7000 }, { id: 'fair', xp: 4000 }, { id: 'town', xp: 3000 }, { id: 'target3', xp: 20000 },
 ];
 export const ACT5_STEPS = [
-  { id: 'shop', xp: 3000 }, { id: 'overhaul', xp: 4000 }, { id: 'kits', xp: 6000 }, { id: 'parts', xp: 7000 }, { id: 'export', xp: 7000 }, { id: 'busy', xp: 5000 }, { id: 'profit', xp: 7000 }, { id: 'target5', xp: 30000 },
+  { id: 'shop', xp: 1500 }, { id: 'overhaul', xp: 2000 }, { id: 'kits', xp: 3000 }, { id: 'parts', xp: 3500 }, { id: 'export', xp: 3500 }, { id: 'busy', xp: 2500 }, { id: 'profit', xp: 3500 }, { id: 'target5', xp: 15000 },
 ];
 export const ACT6_STEPS = [
-  { id: 'coast', xp: 6000 }, { id: 'northline', xp: 7000 }, { id: 'eastline', xp: 7000 }, { id: 'through', xp: 4000 }, { id: 'fitted', xp: 4000 }, { id: 'towns', xp: 7000 }, { id: 'meet', xp: 4000 }, { id: 'target6', xp: 0 },
+  { id: 'coast', xp: 3000 }, { id: 'northline', xp: 3500 }, { id: 'eastline', xp: 3500 }, { id: 'through', xp: 2000 }, { id: 'fitted', xp: 2000 }, { id: 'towns', xp: 3500 }, { id: 'meet', xp: 2000 }, { id: 'target6', xp: 0 },
 ];

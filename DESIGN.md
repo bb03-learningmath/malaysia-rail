@@ -7,7 +7,7 @@ This file merges two briefs from the game's owner: the original prompt, and addi
 Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements. Part E records later
 changes from `docs/chat-essentials.md` and was approved the same day. The additions are kept in `docs/design-additions.md`.
 
-**What is built:** Milestones 1 to 6 of seven (Part B). Milestone 7, with local factories, Acts 5 and 6 and the final balancing, is not started. README.md describes the game as it plays today.
+**What is built:** all seven milestones (Part B). README.md describes the game as it plays today.
 
 # Part A. Contradictions and how they are resolved
 
@@ -37,7 +37,7 @@ paused or at Dispatcher speed, 45% Normal and 15% Fast.
 
 At the written speeds a three-year train order arrives after 37 minutes at Normal, and the campaign would end around the year 2840.
 **Decision:** 10 seconds and 2 seconds as defaults, with "skip to next event" for quiet stretches. Speeds stay in config either way.
-120 years is still long. Milestone 5 measured it again: about 80 game years, see Part B.
+120 years is still long. Measured with scripted players in Milestone 7, level 500 comes after about 58 game years, see Part B.
 
 ## Cut or postponed
 
@@ -114,7 +114,7 @@ Choices made while building: both governments pay a monthly sum towards trains o
 5. Lasting small gains from level 51, large skills up to level 500, and train colours after that (`src/sim/mastery.ts`).
 6. Balance: XP for good months was cut after scripted players rose too fast, and a year of sound accounts wins back part of a grant that a rescue had cut. A test follows every land plan near a station for 15 years.
 
-Pace: the scripted players need about 15 game years for Acts 1 to 4 and end them near level 270. Steady play after that reaches level 500 after about 67 hours of running time, without the time a person needs to think at the speeds in Part A.
+The scripted players need about 15 game years for Acts 1 to 4 and end them near level 270. The pace for the whole game is under Milestone 7.
 
 
 **Milestone 6, rolling stock and contracts: done on 24 December 2026**
@@ -127,7 +127,17 @@ Pace: the scripted players need about 15 game years for Acts 1 to 4 and end them
 
 Choices made while building: leasing by the month stays, so nobody has to order trains to win an act. Borrowed drivers fill gaps by default at a price, and a player who turns that off loses trains instead. The ministry pays about half of a passenger train, and a little more in the year before an election. General inflation is left out because all money in the game is in 2027 ringgit. Train prices rise by 1.5% a year on top of that.
 
-**Milestone 7, not started:** local train factories (D12), Acts 5 and 6, and the final balancing.
+**Milestone 7, local manufacturing and the end of the story: done on 24 December 2026**
+1. A train factory in six stages with sites, approvals, foreign partners, a learning curve, an order book, local suppliers, exports and an own design (`src/sim/factory.ts`). A manager can run it, as D13 asks.
+2. Act 5, "Made in Malaysia".
+3. Thirteen more lines, which finish the six invented lines of E3 as far as the map data allows, with the Northern Line and the East Coast.
+4. A metro, trains that run through a city, a check of demand against size, and limits on shared track (`src/sim/final.ts`).
+5. Act 6, "Former Glory": a score for six layers of the network, a last test without the player, and five endings.
+6. Balance: see the pace below.
+
+Choices made while building: a partner builder is needed from the third stage, because the agency has no plans of its own at first. Importing stays cheaper when few trains are ordered: at 24 cars a year a home-built train costs about as much as the average import, and at 140 a year a little less than the cheapest one. The last test can be repeated without limit. The timetable staff of Milestone 5 now add trains only where the fares cover the whole cost, because they otherwise drained the budget.
+
+Pace: the scripted players need about 15 game years for Acts 1 to 4, 12 for Act 5 and 3 for Act 6. With steady play before and after the last two acts, level 500 comes after about 48 hours of running time, against a target of about 100 hours (D14). A person who pauses, reads and makes mistakes needs longer, but how much longer has not been measured. The acts pay more XP than the level curve expects, so the first thing to change after a playtest is the XP in `src/data/acts.ts` and `src/config/works.ts`.
 
 # Part C. Milestone 1 data model changes
 

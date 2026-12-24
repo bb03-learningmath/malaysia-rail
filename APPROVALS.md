@@ -90,6 +90,10 @@ Simplified on purpose:
 - Resident groups are homeowners, traders, commuters, landowners and families living on railway land. Their views depend on the site and on
   what you offer. Ethnicity and religion are not in the model.
 
+### A train factory
+
+Each stage of the factory goes through a study, talks with neighbours, review, land and permits, building and an inspection. Later stages stand on the same land, so they skip the talks. How easy it is depends on the homes nearby. The steps and times are invented, and the rules for industrial land in each state were not checked.
+
 ### New lines in Sabah and Sarawak
 
 The steps are the same for both, although the laws differ. All times, prices and leaders are invented (`src/config/m4b.ts`).
