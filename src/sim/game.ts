@@ -35,6 +35,8 @@ import { questsDay } from './quests';
 import { rand, signed } from './rng';
 import { REGION_LIMIT } from '../config/m6';
 import { careOf, energyOf, fleetDay, fleetPerMonth, keepOf, newFleet, noDriver, tooHeavy } from './fleet';
+import { factoryDay, newFactory } from './factory';
+import { finalDay, newFinal } from './final';
 import { roadDay, roadPerMonth, solarSaves, voltCost, voltDay } from './volt';
 import { buildTimetable, setsNeeded, type Timetable, type TrackCondition, type Train, type Tune } from './timetable';
 import { applyChanges } from './world';
@@ -60,9 +62,9 @@ export const newMoney = () => ({ trouble: 0 as const, until: -1, funds: [], bid:
 export const newRules = () => ({ hard: false, over: null, freeMoney: false });
 export function newRegion(r: RegionId): RegionState { return { cash: REGION_BUDGET[r].cash, loan: 0, upkeep: 'normal', rescues: 0, entries: [], days: [], reports: [], last: null, riders: {}, boardings: {}, crews: CREWS[r].crews, parts: CREWS[r].parts, partsOnOrder: [], autoCare: true, reserve: 0, ...newMoney() }; }
 /** Everything Milestone 4a added to a saved game. */
-export const newSouth = () => ({ lines: {}, hubs: {}, roads: { fuel: 1, wide: {}, rts: false }, concession: false, dev: {}, support: [], feeders: {}, buses2: { care: 0 as const, budget: 1_500_000, drivers: DRIVERS.start, training: [] }, acts: { done: [], streak: 0, won2: null, won3: null, won4: null } });
+export const newSouth = () => ({ lines: {}, hubs: {}, roads: { fuel: 1, wide: {}, rts: false }, concession: false, dev: {}, support: [], feeders: {}, buses2: { care: 0 as const, budget: 1_500_000, drivers: DRIVERS.start, training: [] }, acts: { done: [], streak: 0, won2: null, won3: null, won4: null, won5: null, won6: null } });
 /** Everything Milestone 4b added. */
-export const newSeason = () => ({ rush: 0 as const, events: { active: [], last: {}, count: {} }, help: { buses: false, timetable: false, fleet: false } });
+export const newSeason = () => ({ rush: 0 as const, events: { active: [], last: {}, count: {} }, help: { buses: false, timetable: false, fleet: false, works: false } });
 export const newBorneo = (seed: number, day = 0) => ({ gov: newGovs(seed, day), deals: {}, freight: { deals: [], terminals: {} }, last: {}, ticket: 0 as const, live: false });
 /** Everything Milestone 2 added to a saved game. Also used to bring older saves up to date. */
 export function newExtras(seed: number, net: Network, cond: GameState['edgeCondition'], day: number) {
@@ -81,11 +83,11 @@ export function newExtras(seed: number, net: Network, cond: GameState['edgeCondi
 export function newGame(seed: number, net: Network, open: OpeningData): GameState {
   const g = new RailGraph(net), edgeCondition = firstEdgeConditions(seed, g);
   const st: GameState = {
-    version: 8, seed, day: 0, minute: CALENDAR.dayStart,
+    version: 9, seed, day: 0, minute: CALENDAR.dayStart,
     regions: { peninsula: newRegion('peninsula'), sabah: newRegion('sabah'), sarawak: newRegion('sarawak') },
     services: structuredClone(open.services), fares: structuredClone(open.fares), trains: [], depots: makeDepots(g), fleet: null as unknown as GameState['fleet'],
     edgeCondition, stationCondition: Object.fromEntries(net.stations.filter((s) => s.playable && s.status === 'open').map((s) => [s.id, firstCondition(seed, s.id)])),
-    changes: [], alerts: [], pauseAt: 'warning', nextId: 1,
+    changes: [], alerts: [], pauseAt: 'warning', nextId: 1, factory: newFactory(), last6: newFinal(),
     ...newExtras(seed, net, edgeCondition, 0),
   };
   // Opening fleet: enough of each type for every service, paused ones included.
@@ -297,7 +299,7 @@ export class Game {
       if (kind === 'edge') this.alert(st.regions[region].autoCare && !this.focus(id) ? 'info' : 'warning', region, { key: 'alert.poorTrack', args: { part: '@part.' + part, value } }, { kind: 'edge', id });
       else this.alert('info', region, { key: 'alert.poorTrain', args: { id: id.toUpperCase(), value } });
     }, (id) => this.graph.edges.get(id)!.region, (id) => (wear[id] ?? 0) * less(this, 'wear') + this.monsoon(this.graph.edges.get(id)!.region) * CONDITION.wetWear + (st.player.late ? LATE_MODE.wear : 0), MISREAD * (this.has('trackWalk') ? 0.5 : 1), (t) => careOf(this, t));
-    crossingsDay(this, this.trainsOver()); evening(this); projectsDay(this); fundsDay(this); questsDay(this); actDay(this); linesDay(this); govDay(this); roadsDay(this); cityDay(this); actsDay(this); seasonDay(this); roadDay(this); fleetDay(this); voltDay(this);
+    crossingsDay(this, this.trainsOver()); evening(this); projectsDay(this); fundsDay(this); questsDay(this); actDay(this); linesDay(this); govDay(this); roadsDay(this); cityDay(this); actsDay(this); seasonDay(this); roadDay(this); fleetDay(this); factoryDay(this); voltDay(this); finalDay(this);
     if (st.tools.watch && this.has('bridgeWatch')) { const c = st.edgeCondition[st.tools.watch]?.bridges; if (c) { c.known = Math.round(c.now); c.seen = st.day; } }
     if (st.tools.crewsDue === st.day && st.day > 0) { st.regions.peninsula.crews++; this.alert('info', 'peninsula', { key: 'alert.crew' }, { kind: 'care', id: '' }); }
     if (isMonthEnd(st.day)) {
@@ -451,8 +453,8 @@ export class Game {
       for (const t of mine) if (t.type !== s.stock) { t.service = null; if (t.status !== 'workshop') t.status = 'spare'; }
       const fit = mine.filter((t) => t.type === s.stock);
       while (fit.length > need) { const i = Math.max(0, fit.findIndex((t) => t.status !== 'workshop')), t = fit.splice(i, 1)[0]; t.service = null; if (t.status !== 'workshop') t.status = 'spare'; }
-      // Trains that were bought or hired for a term take over from those hired by the month.
-      for (let i = 0; i < fit.length; i++) if (rank(fit[i]) === 0 && fit[i].status !== 'workshop') { const own = st.trains.find((x) => x.region === r && x.type === s.stock && !x.service && x.status === 'spare' && (x.maker || x.until)); if (own) { fit[i].service = null; fit[i].status = 'spare'; own.service = s.id; own.status = 'active'; fit[i] = own; } }
+      // Trains that were bought or hired for a term take over from those hired by the month, and trains of the own design from all others.
+      for (let i = 0; i < fit.length; i++) if (!fit[i].design && fit[i].status !== 'workshop') { const own = st.trains.find((x) => x.region === r && x.type === s.stock && !x.service && x.status === 'spare' && (x.design || rank(fit[i]) === 0 && (x.maker || x.until))); if (own) { fit[i].service = null; fit[i].status = 'spare'; own.service = s.id; own.status = 'active'; fit[i] = own; } }
       for (const t of fit) t.cars = s.cars ?? STOCK[t.type].cars;
     }
     for (const s of this.services(r)) {

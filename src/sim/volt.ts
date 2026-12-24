@@ -36,7 +36,7 @@ export function voltDay(g: Game) {
 }
 
 // ---- buses and trams that the agency owns ----
-export const roadNeed = (g: Game, tram: boolean) => g.state.buses.filter((b) => b.status === 'running' && (b.operator ?? 'own') === 'own' && ((b.mode ?? 'bus') === 'tram') === tram).reduce((a, b) => a + vehiclesOf(b, 0), 0);
+export const roadNeed = (g: Game, tram: boolean) => g.state.buses.filter((b) => b.status === 'running' && (b.operator ?? 'own') === 'own' && b.mode !== 'metro' && ((b.mode ?? 'bus') === 'tram') === tram).reduce((a, b) => a + vehiclesOf(b, 0), 0);
 export const roadOwned = (g: Game, k: RoadKind) => g.state.fleet.road.list.filter((x) => x.kind === k).reduce((a, x) => a + x.n, 0);
 export function buyRoad(g: Game, kind: RoadKind, n: number): Result {
   const k = ROAD[kind], f = g.state.fleet.road; if (!k || !(Number.isInteger(n) && n > 0 && n <= 100)) return g.no('amount'); if (kind !== 'tram' && roadOwned(g, 'diesel') + roadOwned(g, 'electric') + f.coming.filter((x) => x.kind !== 'tram').reduce((a, x) => a + x.n, 0) + n > f.room) return g.no('busRoom', { n: f.room }); if (kind === 'tram' && !g.has('trams')) return g.no('skill'); if (g.state.regions.peninsula.cash < k.price * n) return g.no('noCash');

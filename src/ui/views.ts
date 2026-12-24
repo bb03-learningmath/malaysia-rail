@@ -14,19 +14,20 @@ import { powerOf } from '../sim/power';
 import { actNow } from '../sim/acts';
 import { helpPart } from './season';
 import { goodsTab, govPart, lastPart, patternPart, reachPart, ticketPart } from './borneo';
+import { worksTab, type WorksPlan } from './factory';
 import { fleetParts, trainButtons, type FleetPlan } from './fleet';
 import { fairPart, goalOf, linesTab, placePart, powerPart, quadPart, supportPart, type CityPlan, type LinePlan } from './south';
 import { dur, esc, fixed, hhmm, int, pct, riders, rm, signedRm, tag } from './dom';
 import { C } from './theme';
 
-export type Tab = 'story' | 'services' | 'projects' | 'lines' | 'goods' | 'buses' | 'care' | 'trains' | 'money' | 'report' | 'skills' | 'alerts';
-export const TABS: Tab[] = ['story', 'services', 'projects', 'lines', 'goods', 'buses', 'care', 'trains', 'money', 'report', 'skills', 'alerts'];
+export type Tab = 'story' | 'services' | 'projects' | 'lines' | 'goods' | 'buses' | 'care' | 'trains' | 'works' | 'money' | 'report' | 'skills' | 'alerts';
+export const TABS: Tab[] = ['story', 'services', 'projects', 'lines', 'goods', 'buses', 'care', 'trains', 'works', 'money', 'report', 'skills', 'alerts'];
 export type Sel = { kind: 'service' | 'station' | 'edge'; id: string } | null;
 export interface View { game: Game; region: RegionId; sel: Sel; fleetType: string; tripTo: string;
   /** Sites chosen for a joint application. */ picked: Set<string>;
   /** Station picked for a new bus route, and the region's riders after each idea. */ busAt: string; busGain: number[]; openBus: string;
   /** Lines tab: the open card, the line drawn on the map and the choices for it. City: a route being drawn. */ openLine: LineId | ''; planOnMap: LineId | ''; linePlan: LinePlan; city: CityPlan | null; /** Terms being tried out, and the station whose reach is on the map. */ deal: Deal | null; ringAt: string;
-  /** The train order being put together. */ fleetPlan: FleetPlan;
+  /** The train order being put together. */ fleetPlan: FleetPlan; /** The factory's plans being put together. */ worksPlan: WorksPlan;
   work: { type: WorkType; part: Part; method: WorkMethod };
   live: { service: string; up: boolean; late: number }[] | null }
 
@@ -40,7 +41,7 @@ const now = (v: View, s: ServiceSpec) => v.game.state.regions[s.region].riders[s
 const svcButton = (v: View, s: ServiceSpec, right = '') => `<button class="svc ${s.status}" data-svc="${s.id}" data-k="svc-${s.id}" aria-current="${v.sel?.kind === 'service' && v.sel.id === s.id}"><b>${esc(serviceName(v.game, s))}${s.status === 'paused' ? ` <em>(${t('svc.paused')})</em>` : ''}</b><small>${right ? t('svc.each', { n: s.tripsPerDay, stock: stockName(s.stock) }) : t('svc.eachShort', { n: s.tripsPerDay })}</small>${right ? `<span class="n">${right}</span>` : ''}</button>`;
 
 export function top(v: View, unread: number) {
-  const st = v.game.state.regions[v.region], sum = st.entries.reduce((a, e) => a + e.amount, 0), last = st.last, a = actNow(v.game), goal = a === 1 ? { label: 'top.line', now: lineRiders(v.game), goal: v.game.state.act.target } : { label: a === 2 ? 'top.act2' : a === 3 ? 'top.act3' : 'top.act4', ...goalOf(v.game) };
+  const st = v.game.state.regions[v.region], sum = st.entries.reduce((a, e) => a + e.amount, 0), last = st.last, a = actNow(v.game), goal = a === 1 ? { label: 'top.line', now: lineRiders(v.game), goal: v.game.state.act.target } : { label: a === 2 ? 'top.act2' : a === 3 ? 'top.act3' : `top.act${a}`, ...goalOf(v.game) };
   return `<h1>${t('app.title')}</h1>
     <div class="regions" role="group" aria-label="${t('region.group')}">${REGIONS.map((x) => `<button data-k="r-${x}" data-region="${x}" aria-pressed="${x === v.region}">${regionName(x)}</button>`).join('')}</div>
     <div class="stat"><span>${t('top.cash', { region: regionName(v.region) })}</span><b class="${st.cash < 0 ? 'neg' : ''}">${rm(st.cash)}</b></div>
@@ -52,7 +53,7 @@ export function top(v: View, unread: number) {
     <button data-k="alerts" data-a="alerts">${t('top.alerts')}${unread ? ` <span class="badge">${unread}</span>` : ''}</button><button data-k="find" data-a="find">${t('top.find')}</button><button data-k="menu" data-a="menu">${t('top.menu')}</button>`;
 }
 export function panel(v: View, tab: Tab) {
-  const body = { story: storyTab, projects: projectsTab, lines: linesTab, goods: goodsTab, buses: busesTab, care: careTab, skills: skillsTab, services: servicesTab, trains: trainsTab, money: moneyTab, report: reportTab, alerts: alertsTab }[tab](v);
+  const body = { story: storyTab, projects: projectsTab, lines: linesTab, goods: goodsTab, buses: busesTab, care: careTab, skills: skillsTab, services: servicesTab, trains: trainsTab, works: worksTab, money: moneyTab, report: reportTab, alerts: alertsTab }[tab](v);
   return `<div class="tabs" role="tablist">${TABS.map((x) => `<button role="tab" id="tab-${x}" data-k="tab-${x}" aria-selected="${x === tab}" tabindex="${x === tab ? 0 : -1}" data-tab="${x}">${t(K('tab.' + x))}</button>`).join('')}</div><div role="tabpanel" aria-labelledby="tab-${tab}">${body}</div>`;
 }
 
@@ -77,7 +78,7 @@ function trainsTab(v: View) {
     }).join('')}</table><p>${t('t.src')} ${tag('invented')}</p>`;
 }
 
-const ORDER: Category[] = ['fares', 'freight', 'shops', 'support', 'share', 'land', 'grant', 'capitalGrant', 'loan', 'rescue', 'sandbox', 'trains', 'leases', 'stations', 'buses', 'track', 'works', 'repairs', 'projects', 'quests', 'reserve', 'overhead', 'interest', 'changes', 'repayment'];
+const ORDER: Category[] = ['factory', 'fares', 'freight', 'shops', 'support', 'share', 'land', 'grant', 'capitalGrant', 'loan', 'rescue', 'sandbox', 'trains', 'leases', 'stations', 'buses', 'track', 'works', 'repairs', 'projects', 'quests', 'reserve', 'overhead', 'interest', 'changes', 'repayment'];
 function ledger(title: string, totals: Partial<Record<Category, number>>) {
   const rows = ORDER.filter((c) => totals[c]), sum = rows.reduce((a, c) => a + totals[c]!, 0), cls = (n: number) => (n < 0 ? 'neg' : 'pos');
   const part = (p: 'running' | 'building' | 'finance') => { const mine = rows.filter((c) => PURSE[c] === p); if (!mine.length) return ''; const all = mine.reduce((a, c) => a + totals[c]!, 0); return `<tr><th colspan="2">${t(K('m.' + p))}</th></tr>${mine.map((c) => `<tr><td>${t(K('led.' + c))}</td><td class="n ${cls(totals[c]!)}">${signedRm(totals[c]!)}</td></tr>`).join('')}${mine.length > 1 ? `<tr class="sub"><td>${t('m.result')}</td><td class="n ${cls(all)}">${signedRm(all)}</td></tr>` : ''}`; };

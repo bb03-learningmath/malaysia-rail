@@ -101,3 +101,6 @@ details>summary{cursor:pointer}details{margin:5px 0}.sr{position:absolute;width:
 /* Offers from train builders: the subject on its own line, so three builders fit side by side. */
 .offers { table-layout: fixed; } .offers th, .offers td { text-align: left; vertical-align: top; } .offers .what th { font-weight: 400; font-size: .85em; border-bottom: 0; padding-bottom: 0; } .offers thead th { overflow-wrap: anywhere; }
 td.n button + button { margin: 4px 0 0 4px; }
+
+/* Twelve months of factory profit, as columns above or below nothing: the colour is backed by a stripe pattern for losses. */
+.columns { display: flex; align-items: flex-end; gap: 3px; height: 48px; margin: 8px 0; } .columns i { flex: 1; background: #0b5d52; border-radius: 2px 2px 0 0; } .columns i.down { background: repeating-linear-gradient(45deg, #a33 0 3px, #d99 3px 6px); }

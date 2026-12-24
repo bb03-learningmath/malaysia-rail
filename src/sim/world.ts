@@ -58,7 +58,7 @@ function lay(net: Network, nodes: NetNode[], edges: Edge[], stations: Station[],
   r.parts.forEach((coords, i) => {
     const s = stops[i], [lon, lat] = coords[coords.length - 1], had = stations.find((x) => x.id === s.id), node = had?.node ?? nodeOf(s.id);
     // A place that already has a coach stop gets its station there.
-    if (!had) { nodes.push({ id: node, lon, lat, region, station: s.id, loop: true }); stations.push(stopOf(l, s.id, lon, lat, road)); } else if (!road) had.kind = stopOf(l, s.id, lon, lat).kind;
+    if (!had) { nodes.push({ id: node, lon, lat, region, station: s.id, loop: true }); stations.push(stopOf(l, s.id, lon, lat, road)); } else if (!road && had.id.startsWith('n-')) had.kind = stopOf(l, s.id, lon, lat).kind;
     // Single track gets passing places on the way, so that trains can meet.
     const n = road || c.tracks === 2 ? 1 : Math.max(1, Math.round(r.parts_km[i] / LINES.loopEvery));
     for (let k = 0; k < n; k++) {

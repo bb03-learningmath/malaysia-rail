@@ -1,7 +1,10 @@
-/** Acts 2, 3 and 4. Steps can be done in any order, and several answers count: a timed coach is as good as a railway where it does the job. */
+/** Acts 2 to 6. Steps can be done in any order, and several answers count: a timed coach is as good as a railway where it does the job. */
 import { ACT2, ACT3, LINES } from '../config/m4';
 import { ACT4 } from '../config/m4b';
-import { ACT2_STEPS, ACT3_STEPS, ACT4_STEPS } from '../data/acts';
+import { ACT5, ACT6 } from '../config/m7';
+import { ACT2_STEPS, ACT3_STEPS, ACT4_STEPS, ACT5_STEPS, ACT6_STEPS } from '../data/acts';
+import { localContent, profitLast } from './factory';
+import { layerMean, sizeOf, townShare } from './final';
 import { renewed } from './borneo';
 import { tonnesIn } from './freight';
 import { localRiders } from './city';
@@ -37,19 +40,43 @@ export function actStep(g: Game, id: string): boolean {
     case 'deal': return st.projects.some((p) => !!p.deal && p.region === 'sarawak') || Object.keys(st.deals).some((l) => lineData(g, l as LineId).region === 'sarawak');
     case 'claims': return st.projects.some((p) => p.stage === 'done' && !!p.claims?.length && p.claims.every((c) => c.status === 'agreed' || c.status === 'moved') && !p.log.some((x) => x.msg.key === 'plog.claimForce'));
     case 'goods': return tonnesIn(g, 'sarawak') > 0;
+    case 'shop': return st.factory.stage >= 2;
+    case 'overhaul': return st.factory.refurb >= 60;
+    case 'kits': return st.trains.filter((t) => t.maker === 'own').length >= 6;
+    case 'parts': return localContent(g) >= 0.3;
+    case 'export': return st.factory.exports > 0;
+    case 'busy': return st.factory.books.length >= 12 && st.factory.books.slice(-12).every((b) => b.used >= 0.5);
+    case 'profit': return st.factory.stage >= 3 && st.factory.books.length >= ACT5.profitMonths && profitLast(g, ACT5.profitMonths) > 0;
+    case 'coast': return (['kukup', 'masjidtanah', 'muar', 'telukintan', 'selangor'] as LineId[]).filter((l) => lineData(g, l).stops.every((s) => calls(g, s.id))).length >= 2;
+    case 'northline': return calls(g, last(g, 'gerik')) && calls(g, lineData(g, 'jeli').stops[0].id);
+    case 'eastline': return calls(g, last(g, 'kuantan'));
+    case 'through': return st.acts.done.includes('through');
+    case 'fitted': return st.buses.filter((b) => b.status === 'running' && b.mode && b.mode !== 'bus' && sizeOf(g, b).fits).length >= ACT6.fitted;
+    case 'towns': return townShare(g) >= ACT6.towns;
+    case 'meet': return Object.keys(st.hubs).length >= ACT6.hubs;
+    case 'target5': return st.acts.won5 !== null;
+    case 'target6': return st.acts.won6 !== null;
     case 'target4': return st.acts.won4 !== null;
     default: return id === 'target2' ? st.acts.won2 !== null : st.acts.won3 !== null;
   }
 }
 /** The act now being played. Act 2 starts when Act 1 is won, or from its first level in a sandbox. */
-export const actNow = (g: Game): 1 | 2 | 3 | 4 | 5 => (g.state.act.won === null && !g.state.player.sandbox ? 1 : g.state.acts.won2 === null ? 2 : g.state.acts.won3 === null ? 3 : g.state.acts.won4 === null ? 4 : 5);
+export const actNow = (g: Game): 1 | 2 | 3 | 4 | 5 | 6 | 7 => (g.state.act.won === null && !g.state.player.sandbox ? 1 : g.state.acts.won2 === null ? 2 : g.state.acts.won3 === null ? 3 : g.state.acts.won4 === null ? 4 : g.state.acts.won5 === null ? 5 : g.state.acts.won6 === null ? 6 : 7);
 export function actsDay(g: Game) {
   const st = g.state, a = actNow(g); if (a === 1) return;
-  for (const s of [...ACT2_STEPS, ...(a > 2 ? ACT3_STEPS : []), ...(a > 3 ? ACT4_STEPS : [])]) if (!st.acts.done.includes(s.id) && !s.id.startsWith('target') && actStep(g, s.id)) { st.acts.done.push(s.id); g.addXp(s.xp); g.alert('info', 'peninsula', { key: 'alert.step', args: { step: '@act.' + s.id } }, { kind: 'quest', id: 'act' }); }
+  for (const s of [...ACT2_STEPS, ...(a > 2 ? ACT3_STEPS : []), ...(a > 3 ? ACT4_STEPS : []), ...(a > 4 ? ACT5_STEPS : []), ...(a > 5 ? ACT6_STEPS : [])]) if (!st.acts.done.includes(s.id) && !s.id.startsWith('target') && actStep(g, s.id)) { st.acts.done.push(s.id); g.addXp(s.xp); g.alert('info', 'peninsula', { key: 'alert.step', args: { step: '@act.' + s.id } }, { kind: 'quest', id: 'act' }); }
 }
 export function actsMonth(g: Game, rep: MonthReport) {
-  const st = g.state, a = actNow(g); if (a === 1 || a === 5) return; const k = a === 2 ? ACT2 : a === 3 ? ACT3 : ACT4, steps = a === 2 ? ACT2_STEPS : a === 3 ? ACT3_STEPS : ACT4_STEPS;
+  const st = g.state, a = actNow(g); if (a === 1 || a === 7) return; if (a === 5 || a === 6) { lateActs(g, a); return; } const k = a === 2 ? ACT2 : a === 3 ? ACT3 : ACT4, steps = a === 2 ? ACT2_STEPS : a === 3 ? ACT3_STEPS : ACT4_STEPS;
   st.acts.streak = actRiders(g, a) >= k.target && (a !== 4 || tonnesIn(g, 'sarawak') >= ACT4.tonnes) && rep.cashEnd >= 0 && !rep.totals.rescue ? st.acts.streak + 1 : 0;
   if (st.acts.streak < k.months || steps.filter((s) => st.acts.done.includes(s.id)).length < k.need) return;
   if (a === 2) st.acts.won2 = st.day; else if (a === 3) { st.acts.won3 = st.day; for (const r of ['sabah', 'sarawak'] as const) g.pay(r, 'capitalGrant', r, -ACT4.fund[r]); } else st.acts.won4 = st.day; st.acts.streak = 0; st.acts.done.push('target' + a); g.addXp(steps[steps.length - 1].xp); g.alert('critical', 'peninsula', { key: a === 2 ? 'alert.act2Won' : a === 3 ? 'alert.act3Won' : 'alert.act4Won' }, { kind: 'quest', id: 'act' });
 }
+const stepsDone = (g: Game, list: { id: string }[]) => list.filter((s) => !s.id.startsWith('target') && g.state.acts.done.includes(s.id)).length;
+/** Act 5 ends when trains of the agency's own design carry passengers and the factory has paid its way for a year. Act 6 opens its last test when the layers of the network have held for some months. */
+function lateActs(g: Game, a: 5 | 6) {
+  const st = g.state, x = st.acts; if (a === 6) { x.streak = stepsDone(g, ACT6_STEPS) >= ACT6.need && layerMean(g) >= ACT6.layers ? x.streak + 1 : 0; if (x.streak === ACT6.months) g.alert('critical', 'peninsula', { key: 'alert.testReady' }, { kind: 'quest', id: 'act' }); return; }
+  if (stepsDone(g, ACT5_STEPS) < ACT5.need || !st.trains.some((t) => t.design && t.service) || !(profitLast(g, ACT5.profitMonths) > 0)) return;
+  x.won5 = st.day; x.streak = 0; x.done.push('target5'); g.addXp(ACT5_STEPS[ACT5_STEPS.length - 1].xp); g.alert('critical', 'peninsula', { key: 'alert.act5Won' }, { kind: 'quest', id: 'act' });
+}
+export const lateSteps = (g: Game, a: 5 | 6) => stepsDone(g, a === 5 ? ACT5_STEPS : ACT6_STEPS);

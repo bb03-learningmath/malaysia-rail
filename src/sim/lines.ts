@@ -11,10 +11,10 @@ import { setsNeeded } from './timetable';
 import type { CaseId, CaseOption, LineData, LineId, MapChange, RouteId, RegionId, ServiceSpec, StockId } from './types';
 import { stopOf, nodeOf } from './world';
 
-export const LINE_IDS: LineId[] = ['cross', 'mersing', 'pontian', 'dickson', 'melaka', 'sitiawan', 'tuaran', 'sipitang', 'kidurong', 'miri', 'serian'];
+export const LINE_IDS: LineId[] = ['cross', 'mersing', 'pontian', 'dickson', 'melaka', 'sitiawan', 'tuaran', 'sipitang', 'kidurong', 'miri', 'serian', 'muar', 'kukup', 'masjidtanah', 'selangor', 'telukintan', 'kotatinggi', 'endau', 'kuantan', 'penawar', 'muadzam', 'kulim', 'gerik', 'jeli'];
 export const regionOfLine = (g: Game, id: LineId): RegionId => lineData(g, id).region ?? 'peninsula';
-/** Why a line cannot be started yet: another line has to be there first. */
-export const waitsFor = (g: Game, id: LineId): LineId | null => { const n = lineData(g, id).needs; return n && !builtAs(g, n).some((c) => c.how === 'rail') ? n : null; };
+/** Why a line cannot be started yet: another line has to be there first. Coaches can go on from other coaches; rails need rails. */
+export const waitsFor = (g: Game, id: LineId, rail = false): LineId | null => { const n = lineData(g, id).needs; return n && !builtAs(g, n).some((c) => c.how === 'rail' || !rail && regionOfLine(g, id) === 'peninsula') ? n : null; };
 /** Track gauge of a new line. A line that goes on from another new one can differ from it, and then trains cannot run through. */
 export const gaugeAt = (g: Game, id: LineId) => { const c = builtAs(g, id).find((x) => x.how === 'rail'); return c?.gauge ?? 1000; };
 export const lineData = (g: Game, id: LineId): LineData => g.net.lines![id];
@@ -22,7 +22,7 @@ export const lineName = (g: Game, id: LineId) => { const l = lineData(g, id); re
 /** How a line has been built so far. */
 export const builtAs = (g: Game, id: LineId) => g.state.changes.filter((c): c is Extract<MapChange, { kind: 'addLine' }> => c.kind === 'addLine' && c.id === id);
 /** Studies open with the act they belong to, or from its first level. */
-export const lineOpen = (g: Game, id: LineId) => { const a = L.act[id], p = g.state.player; return p.sandbox || (a === 2 ? g.state.act.won !== null : a === 3 ? g.state.acts.won2 !== null : lineData(g, id).region === 'sarawak' ? g.state.acts.done.filter((x) => ['renewLower', 'gorge', 'north'].includes(x)).length >= 2 || levelOf(p.xp).level >= L.sarawakLevel : g.state.acts.won3 !== null) || lineData(g, id).region !== 'sarawak' && levelOf(p.xp).level >= L.level[a]; };
+export const lineOpen = (g: Game, id: LineId) => { const a = L.act[id], p = g.state.player; return p.sandbox || (a === 6 ? g.state.acts.won5 !== null : a === 2 ? g.state.act.won !== null : a === 3 ? g.state.acts.won2 !== null : lineData(g, id).region === 'sarawak' ? g.state.acts.done.filter((x) => ['renewLower', 'gorge', 'north'].includes(x)).length >= 2 || levelOf(p.xp).level >= L.sarawakLevel : g.state.acts.won3 !== null) || lineData(g, id).region !== 'sarawak' && levelOf(p.xp).level >= L.level[a]; };
 export const railRoutes = (g: Game, id: LineId) => (['old', 'road', 'new'] as RouteId[]).filter((r) => lineData(g, id).routes[r]);
 
 export interface LinePlan { wired?: boolean; tracks?: 1 | 2; gauge?: 1000 | 1435 }

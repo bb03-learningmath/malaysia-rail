@@ -46,6 +46,7 @@ export const HELP = {
 export const MASTERY: Record<string, { branch: Branch; max: number }> = {
   wear: { branch: 'engineering', max: 0.15 }, repair: { branch: 'engineering', max: 0.15 }, energy: { branch: 'operations', max: 0.08 }, recovery: { branch: 'operations', max: 0.12 },
   lease: { branch: 'finance', max: 0.08 }, build: { branch: 'finance', max: 0.06 }, stations: { branch: 'operations', max: 0.12 }, buses: { branch: 'community', max: 0.1 },
+  shopfloor: { branch: 'manufacturing', max: 0.12 }, suppliers: { branch: 'manufacturing', max: 0.08 },
   approvals: { branch: 'community', max: 0.12 }, trust: { branch: 'community', max: 0.2 },
 };
 export const RANKS = 40, MASTERY_FROM = 51;

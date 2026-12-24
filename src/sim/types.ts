@@ -33,7 +33,8 @@ export interface Network {
   nodes: NetNode[]; edges: Edge[]; stations: Station[];
   /** Possible new lines: see scripts/data/9_build_lines.py. */ lines?: Record<LineId, LineData>;
 }
-export type LineId = 'cross' | 'mersing' | 'pontian' | 'dickson' | 'melaka' | 'sitiawan' | 'tuaran' | 'sipitang' | 'kidurong' | 'miri' | 'serian';
+export type LineId = 'cross' | 'mersing' | 'pontian' | 'dickson' | 'melaka' | 'sitiawan' | 'tuaran' | 'sipitang' | 'kidurong' | 'miri' | 'serian'
+  | 'muar' | 'kukup' | 'kotatinggi' | 'endau' | 'kuantan' | 'gerik' | 'jeli' | 'selangor' | 'telukintan' | 'masjidtanah' | 'kulim' | 'penawar' | 'muadzam';
 /** `bus` is the way of a coach on ordinary roads, from the start station. */
 export type RouteId = 'old' | 'road' | 'new' | 'bus';
 /** One possible route. grade in per mille, dig in metres of cutting or bank, homes = residents in a strip 120 m wide, town in km. */
@@ -86,7 +87,7 @@ export interface TrainUnit {
   tenure: 'owned' | 'leased'; status: 'active' | 'spare' | 'workshop' | 'retired';
   src: Label;
   /** Builder, and how it compares with a usual train: breakdowns, energy, upkeep. */ maker?: string; faults?: number; energy?: number; keep?: number;
-  /** Days until which repairs are covered, and until which the builder looks after it. */ cover?: number; careUntil?: number;
+  /** Days until which repairs are covered, and until which the builder looks after it. */ cover?: number; careUntil?: number; /** Built to the agency's own design. */ design?: boolean;
   /** End of a hire for a fixed term. */ until?: number; /** Day it leaves the workshop. */ back?: number; refit?: number; rebuild?: true; /** Counts as built in this year since its refit. */ renewed?: number;
 }
 export interface Depot { id: string; region: RegionId; station: string; src: Label }
@@ -102,7 +103,7 @@ export interface TripLeg { kind: LegKind; mode: 'walk' | 'train'; minutes: numbe
 
 // ---- Money ----
 
-export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve' | 'shops' | 'capitalGrant' | 'sandbox' | 'support' | 'land' | 'share';
+export type Category = 'fares' | 'freight' | 'grant' | 'loan' | 'trains' | 'leases' | 'stations' | 'track' | 'overhead' | 'interest' | 'changes' | 'repayment' | 'rescue' | 'repairs' | 'works' | 'buses' | 'projects' | 'quests' | 'reserve' | 'shops' | 'capitalGrant' | 'sandbox' | 'support' | 'land' | 'share' | 'factory';
 /** Positive = money in. `ref` is the service, train, edge or station it belongs to. */
 export interface Entry { day: number; cat: Category; ref: string; amount: number }
 
@@ -173,7 +174,7 @@ export type PieceId = 'moto' | 'bridge' | 'gates' | 'cross' | 'lifts' | 'raise' 
 export type UpgradeId = 'gate' | 'shelter' | 'busBay' | 'platform' | PieceId;
 /** What has been built at a station. `at` says where: a plot number, or the place of the second footbridge. */
 export type StationFit = Partial<Record<Exclude<UpgradeId, 'platform'>, true>> & { platformM?: number; at?: Partial<Record<UpgradeId, number>> };
-export type UrbanMode = 'bus' | 'brt' | 'tram';
+export type UrbanMode = 'bus' | 'brt' | 'tram' | 'metro';
 export type GroupKey = 'car' | 'moto' | 'none';
 export type DevPlan = 'compact' | 'affordable' | 'traders' | 'capture' | 'market' | 'protect';
 export interface DevSite { plan: DevPlan; developer: string; since: number; /** Homes built, and those still empty. */ homes: number; empty: number; out: number; traders: number; runoff: number; cars: number; earned: number }
@@ -193,7 +194,7 @@ export type Concern = 'noise' | 'compensation' | 'flooding' | 'parking' | 'jobs'
 export type MeasureId = 'townHall' | Concern | 'layout' | 'move';
 export interface Group { id: GroupId; size: number; support: number; concern: Concern; known: boolean }
 export interface Project {
-  id: string; kind: 'halt' | 'loop' | 'upgrade' | 'double' | 'crossing' | 'line' | 'coach' | 'wire' | 'feeder' | 'urban' | 'renew' | 'siding'; region: RegionId; started: number;
+  id: string; kind: 'halt' | 'loop' | 'upgrade' | 'double' | 'crossing' | 'line' | 'coach' | 'wire' | 'feeder' | 'urban' | 'renew' | 'siding' | 'works'; region: RegionId; started: number;
   /** Halt: site id. Loop and upgrade: station id. Double track: section id. Crossing: crossing id. */
   at: string; upgrade?: UpgradeId;
   stage: StageId; left: number; days: number; stages: StageId[];
@@ -206,6 +207,7 @@ export interface Project {
   bids?: Bid[]; firm?: string; method?: 'night' | 'close'; step?: string; guard?: 'barriers' | 'bridge';
   /** Only in Sabah and Sarawak: what was done before the route was agreed, land that people hold or claim, and the agreement between the governments. */
   care?: CareId[]; claims?: Claim[]; deal?: Deal; gauge?: 1000 | 1435;
+  /** Stage of the factory. */ works?: 2 | 3 | 4 | 5 | 6;
   route?: RouteId; wired?: boolean; tracks?: 1 | 2; lanes?: boolean; /** Part of every bill that the governments pay. */ share?: number; /** City route to open when the work is done. */ bus?: BusRoute;
   log: { day: number; msg: Msg }[];
 }
@@ -227,7 +229,7 @@ export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 8; seed: number;
+  version: 9; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -271,7 +273,7 @@ export interface GameState {
   concession: boolean; dev: Record<string, DevSite>; support: SupportDeal[];
   /** Extra megawatts by feeding point. */ feeders: Record<string, number>;
   buses2: { care: 0 | 1 | 2; budget: number; drivers: number; training: { day: number; n: number }[] };
-  acts: { done: string[]; streak: number; won2: number | null; won3: number | null; won4: number | null };
+  acts: { done: string[]; streak: number; won2: number | null; won3: number | null; won4: number | null; won5: number | null; won6: number | null };
   /** Governments by name: 'federal' or the state. */ gov: Record<string, Gov>;
   /** Agreements in force, by line. */ deals: Partial<Record<LineId, Deal>>;
   freight: { deals: FreightDeal[]; terminals: Record<string, true> };
@@ -280,15 +282,17 @@ export interface GameState {
   /** Live times on phones and at stations. */ live: boolean;
   /** Extra trains at long holidays: none, some, or all that can be found. */ rush: 0 | 1 | 2;
   events: { active: { id: string; region: RegionId; until: number; fixed?: boolean }[]; last: Record<string, number>; count: Partial<Record<RegionId, { carried: number; away: number }>> };
-  /** Simple modes: what staff look after. */ help: { buses: boolean; timetable: boolean; fleet: boolean };
+  /** Simple modes: what staff look after. */ help: { buses: boolean; timetable: boolean; fleet: boolean; works: boolean };
   /** Everything about owning trains, buses and the power supply. */ fleet: FleetState;
+  /** The agency's own train factory. */ factory: FactoryState;
+  /** The last test of Act 6. */ last6: FinalState;
 }
 // ---- Rolling stock ----
-export interface TrainBid { maker: string; /** For one set, RM. */ price: number; days: number; /** How much the builder will give in talks. */ bend: number }
+export interface TrainBid { maker: string; /** For one set, RM. */ price: number; days: number; /** How much the builder will give in talks. */ bend: number; /** Only for the agency's own factory: how good its trains are today. */ own?: { energy: number; keep: number; faults: number; life: number } }
 export type OrderStage = 'spec' | 'tender' | 'bids' | 'talks' | 'build' | 'ship' | 'test';
 export interface Order {
   id: string; region: RegionId; type: StockId; n: number; options: string[]; stage: OrderStage; left: number; bids: TrainBid[]; maker: string; price: number; terms: string[]; refused: number;
-  /** Paid by the ministry, 0 to 1. */ share: number; /** Exchange rate on the day of signing. */ fx0: number; paid: number; granted: number; /** Days of delay still hidden until the work is half done. */ slip: number; due: number; half: boolean; failed?: boolean;
+  /** Paid by the ministry, 0 to 1. */ share: number; /** Exchange rate on the day of signing. */ fx0: number; paid: number; granted: number; /** Days of delay still hidden until the work is half done. */ slip: number; due: number; half: boolean; failed?: boolean; /** Finished in the agency's own factory. */ made?: boolean;
 }
 export interface CrewState { drivers: number; techs: number; training: { day: number; n: number; kind: 'driver' | 'tech' }[] }
 export interface FleetState {
@@ -303,3 +307,22 @@ export interface FleetState {
   road: { list: { kind: 'diesel' | 'electric' | 'tram'; n: number; day: number }[]; coming: { kind: 'diesel' | 'electric' | 'tram'; n: number; day: number }[]; room: number; spares: boolean };
   volt: { regen: boolean; solar: Record<string, true>; backup: Record<string, true>; /** Feeding points out of order, and the day they come back. */ out: Record<string, number>; fixed: number };
 }
+
+// ---- The factory ----
+/** One month of the factory's accounts. Income counts as work is done, not when money arrives. */
+export interface WorksBook { month: number; income: number; parts: number; wages: number; fixed: number; fees: number; other: number; cars: number; refurb: number; used: number }
+export interface WorksJob {
+  id: string; kind: 'own' | 'export' | 'refurb'; type: StockId; /** Customer, for work from outside. */ name: string; n: number; cars: number; /** Cars finished; can be a fraction. */ done: number;
+  /** For the whole job. */ price: number; /** Money received so far. */ got: number; due: number; /** Own order this belongs to. */ order?: string; /** The agency's own train in for a refit. */ train?: string; design?: boolean;
+}
+export interface WorksOffer { id: string; kind: 'export' | 'refurb'; type: StockId; name: string; n: number; cars: number; price: number; until: number; /** A bid that waits for an answer. */ bid?: { level: string; price: number; day: number } }
+export interface FactoryState {
+  /** 0 until the first workshop opens. */ stage: 0 | 2 | 3 | 4 | 5 | 6; site: string; partner: string; joint: 'licence' | 'major' | 'even' | 'minor' | ''; /** The agency's part. */ share: number; /** What the partner has put in. */ theirs: number;
+  /** The factory's own account. */ cash: number; people: number; target: number; training: { day: number; n: number }[];
+  made: Partial<Record<StockId, number>>; refurb: number; tech: number; exports: number;
+  jobs: WorksJob[]; offers: WorksOffer[]; suppliers: Record<string, { due: number; cars: number }>;
+  now: WorksBook; books: WorksBook[]; idle: number; margin: number; steady: { type: StockId; n: number; region: RegionId; next: number } | null;
+  design: { focus: string[]; due: number; done: boolean; /** Cars built before it. */ from: number } | null; /** Work and pay in the current month. */ worked: number; able: number;
+}
+/** The test at the end of Act 6: a hard season in which nobody asks the player anything. */
+export interface FinalState { state: 'none' | 'on' | 'done'; from: number; until: number; tries: number; again: number; days: number; onTime: number; riders: number; before: number; lost: number; cash: number; scores: Record<string, number>; end: string }

@@ -3,7 +3,7 @@ import type { RegionId, StockId } from '../sim/types';
 
 /** New trains in today's money, RM a set. [S] ten new electric sets for the southern shuttle: more than RM200 million (June 2026). The rest is worked out from that by number of cars and kind [E]. */
 export const PRICE: Partial<Record<StockId, number>> = { commuterEmu: 34_000_000, expressEmu: 38_000_000, shuttleDmu: 22_000_000, ruralRailcar: 9_000_000, dieselLoco: 31_000_000, freightLoco: 20_000_000, stdDmu: 26_000_000, stdFreight: 27_000_000 };
-export type Currency = 'EUR' | 'JPY' | 'CNY' | 'KRW';
+export type Currency = 'EUR' | 'JPY' | 'CNY' | 'KRW' | 'MYR';
 /** Four invented builders. Below 1 is better for energy, keep (upkeep) and faults. */
 export interface Maker { id: string; name: string; cur: Currency; price: number; energy: number; keep: number; faults: number; life: number; days: number; late: number; bend: number }
 export const MAKERS: Maker[] = [ // [I]
@@ -12,6 +12,8 @@ export const MAKERS: Maker[] = [ // [I]
   { id: 'longqiao', name: 'Longqiao Rolling Stock', cur: 'CNY', price: 0.88, energy: 0.99, keep: 1.0, faults: 0.95, life: 30, days: 0.86, late: 0.28, bend: 7 },
   { id: 'taegang', name: 'Taegang Motive', cur: 'KRW', price: 1.0, energy: 0.95, keep: 0.93, faults: 0.8, life: 30, days: 1.0, late: 0.2, bend: 6 },
 ];
+/** The agency's own factory, as it appears among the builders. How good its trains are is worked out in src/sim/factory.ts. */
+export const OWN_MAKER: Maker = { id: 'own', name: 'Malayan Rail Works', cur: 'MYR', price: 1, energy: 1, keep: 1, faults: 1, life: 30, days: 1, late: 0, bend: 0 };
 export const ORDER = {
   minLevel: 20, max: 30, xp: 70,             // [I] XP for each set that enters service
   spec: 30, tender: 60, talks: 30, build: 540, perSet: 25, ship: 45, test: 60, // [E] two to three years in all, as reported for the southern shuttle sets

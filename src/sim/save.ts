@@ -1,5 +1,7 @@
 import { firstCondition } from './assets';
 import { newBorneo, newExtras, newMoney, newRegion, newRules, newSeason, newSouth, REGIONS } from './game';
+import { newFactory } from './factory';
+import { newFinal } from './final';
 import { newFleet } from './fleet';
 import type { GameState, Msg, Network } from './types';
 import { applyChanges } from './world';
@@ -13,7 +15,7 @@ export function deserialize(text: string, net?: Network): GameState {
   let o: any;
   try { o = JSON.parse(text); } catch { fail('notJson'); }
   if (o?.game !== 'restoring-malayan-rail') fail('notSave');
-  if (![2, 3, 4, 5, 6, 7, 8].includes(o.version)) fail('version', { version: String(o.version) });
+  if (![2, 3, 4, 5, 6, 7, 8, 9].includes(o.version)) fail('version', { version: String(o.version) });
   const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x), list = Array.isArray;
   const good = num(o.seed) && num(o.day) && num(o.minute) && num(o.nextId) && [o.services, o.fares, o.trains, o.depots, o.changes, o.alerts].every(list) && o.edgeCondition && o.stationCondition &&
     REGIONS.every((r) => { const x = o.regions?.[r]; return x && num(x.cash) && num(x.loan) && ['low', 'normal', 'high'].includes(x.upkeep) && list(x.entries) && list(x.days) && list(x.reports) && x.riders; }) &&
@@ -31,6 +33,7 @@ export function deserialize(text: string, net?: Network): GameState {
     if (o.version === 5) o = { ...newBorneo(o.seed, o.day), ...o, acts: { won4: null, ...o.acts }, version: 6 };
     if (o.version === 6) o = { ...newSeason(), ...o, player: { mastery: {}, paint: 0, ...o.player }, version: 7 };
     if (o.version === 7) o = { ...o, help: { fleet: false, ...o.help }, fleet: newFleet(o), version: 8 };
+    if (o.version === 8) o = { ...o, help: { works: false, ...o.help }, acts: { won5: null, won6: null, ...o.acts }, factory: newFactory(o.day), last6: newFinal(), version: 9 };
   }
   const { game: _g, ...state } = o;
   return state as GameState;

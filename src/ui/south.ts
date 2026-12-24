@@ -5,13 +5,17 @@ import { ACT2_STEPS, ACT3_STEPS, ACT4_STEPS } from '../data/acts';
 import { tonnesPart } from './borneo';
 import { dateName, t } from '../i18n';
 import type { TextKey } from '../i18n/en';
-import { actNow, actRiders } from '../sim/acts';
+import { ACT5, ACT6, SUITS } from '../config/m7';
+import { METRO } from '../config/m4';
+import { actNow, actRiders, lateSteps } from '../sim/acts';
+import { layerMean } from '../sim/final';
+import { networkPart } from './network';
 import { cityCost, cityLoad, cityShare, council, driversNeeded, localRiders, modeOf, reached, running, suggested } from '../sim/city';
 import { DEV_PLANS, homesYear, landValue, outYear } from '../sim/develop';
 import type { Game } from '../sim/game';
 import { builtAs, coachCost, govShare, LINE_IDS, lineCost, lineData, lineName, lineOpen, railRoutes, regionOfLine, reserveCost, studyDays, waitsFor } from '../sim/lines';
 import { feederOf, loads } from '../sim/power';
-import { estimateOf, live } from '../sim/projects';
+import { estimateOf, live, metroOpen } from '../sim/projects';
 import { fuelPrice, spotOf } from '../sim/roads';
 import type { Streets, Traced } from '../sim/streets';
 import { resultOf, supportFor } from '../sim/support';
@@ -50,7 +54,7 @@ function lineCard(v: View, id: LineId) {
     ${run ? btn(`lineRun|${id}|${built[built.length - 1].how}`, t('nl.run'), { main: true }) : ''}
     ${open && !built.length && !busy ? `<h4>${t('case.coach')}</h4><p>${t('nl.coachWhy')}</p>${btn(`coach|${id}|0`, t('nl.coachGo', { n: rm(coachCost(g, id, false)), d: COACH.days }))} ${g.has('transit') ? btn(`coach|${id}|1`, t('nl.lanesGo', { n: rm(coachCost(g, id, true) * (1 - COACH.lanes.share)), all: rm(coachCost(g, id, true)) })) : lock('transit')}` : ''}
     ${form ? `<h4>${t('nl.rail')}</h4><label class="inline">${t('nl.route')} <select data-s="lineRoute" data-k="lineRoute">${routes.map((q) => `<option value="${q}" ${q === route ? 'selected' : ''}>${t(K('route.' + q))}</option>`).join('')}</select></label>
-      <table>${row(t('line.length'), t('u.km', { n: fixed(r.km, 1) }))}${row(t('nl.grade'), t('nl.permille', { n: fixed(r.grade, 1) }))}${row(t('nl.radius'), `${int(r.radius)} m`)}${row(t('nl.speed'), t('u.kmh', { n: r.kmh }))}${row(t('nl.dig'), `${fixed(r.dig, 1)} m`)}${row(t('nl.town'), pct(r.town))}${row(t('nl.homes'), int(r.homes))}${row(t('nl.rivers'), int(r.rivers))}${row(t('nl.roads'), int(r.roads))}${r.wet !== undefined ? row(t('nl.wet'), t('u.km', { n: fixed(r.wet, 1) })) : ''}</table><p><small>${t(K('route.d.' + route))}</small> ${tag('estimated')}</p>
+      <table>${row(t('line.length'), t('u.km', { n: fixed(r.km, 1) }))}${row(t('nl.grade'), t('nl.permille', { n: fixed(r.grade, 1) }))}${row(t('nl.radius'), `${int(r.radius)} m`)}${row(t('nl.speed'), t('u.kmh', { n: r.kmh }))}${row(t('nl.dig'), `${fixed(r.dig, 1)} m`)}${row(t('nl.town'), pct(r.town / 100))}${row(t('nl.homes'), int(r.homes))}${row(t('nl.rivers'), int(r.rivers))}${row(t('nl.roads'), int(r.roads))}${r.wet !== undefined ? row(t('nl.wet'), t('u.km', { n: fixed(r.wet, 1) })) : ''}</table><p><small>${t(K('route.d.' + route))}</small> ${tag('estimated')}</p>
       ${open ? `<label class="check"><input type="checkbox" data-s="lineWired" data-k="lineWired" ${plan.wired ? 'checked' : ''}> ${t('nl.wired', { n: rm(LINE_COST.wirePerKm) })}</label><label class="check"><input type="checkbox" data-s="lineDouble" data-k="lineDouble" ${plan.tracks === 2 ? 'checked' : ''}> ${t('nl.double')}</label>
       ${l.region === 'sarawak' ? `<label class="inline">${t('nl.gauge')} <select data-s="lineGauge" data-k="lineGauge">${[1000, 1435].map((q) => `<option value="${q}" ${plan.gauge === q ? 'selected' : ''}>${t(K('nl.g' + q))}</option>`).join('')}</select></label><p><small>${t('nl.gaugeWhy')}</small></p>` : ''}
       <p>${t('nl.price', { lo: costRange(g, cost).lo, hi: costRange(g, cost).hi, own: rm(cost * (1 - share)), share: pct(share) })} ${far ? t('nl.afterDeal') : ''} ${tag('estimated')}</p>${x?.study ? btn(`line|${id}|${route}|${+plan.wired}|${plan.tracks}|${plan.gauge}`, t('nl.propose'), { main: true }) : `<p><small>${t('why.studyFirst')}</small></p>`}` : ''}
@@ -58,11 +62,11 @@ function lineCard(v: View, id: LineId) {
 }
 export function linesTab(v: View) {
   const g = v.game, mine = LINE_IDS.filter((l) => regionOfLine(g, l) === v.region);
-  return `<h2>${t('nl.title')}</h2><p>${t('nl.intro')}</p>${([2, 3, 4] as const).filter((a) => mine.some((l) => LINES.act[l] === a)).map((a) => `<h3>${t(K('act.name' + a))}</h3>${mine.filter((l) => LINES.act[l] === a).map((l) => lineCard(v, l)).join('')}`).join('')}`;
+  return `<h2>${t('nl.title')}</h2><p>${t('nl.intro')}</p>${networkPart(g, v.region)}${([2, 3, 4, 6] as const).filter((a) => mine.some((l) => LINES.act[l] === a)).map((a) => `<h3>${t(K('act.name' + a))}</h3>${mine.filter((l) => LINES.act[l] === a).map((l) => lineCard(v, l)).join('')}`).join('')}`;
 }
 
 // ---- acts 2 and 3 ----
-export const goalOf = (g: Game) => { const a = actNow(g), k = a > 3 ? ACT4 : a === 3 ? ACT3 : ACT2; return { act: a, now: actRiders(g, a > 3 ? 4 : a === 3 ? 3 : 2), goal: k.target }; };
+export const goalOf = (g: Game) => { const a = actNow(g); if (a === 5) return { act: a, now: lateSteps(g, 5), goal: ACT5.need }; if (a > 5) return { act: a, now: Math.round(layerMean(g)), goal: ACT6.layers }; const k = a > 3 ? ACT4 : a === 3 ? ACT3 : ACT2; return { act: a, now: actRiders(g, a > 3 ? 4 : a === 3 ? 3 : 2), goal: k.target }; };
 export function actPart(g: Game, a: 2 | 3 | 4) {
   const k = a === 2 ? ACT2 : a === 3 ? ACT3 : ACT4, list = a === 2 ? ACT2_STEPS : a === 3 ? ACT3_STEPS : ACT4_STEPS, st = g.state.acts, n = actRiders(g, a), won = (a === 2 ? st.won2 : a === 3 ? st.won3 : st.won4) !== null, done = list.filter((s) => !s.id.startsWith('target') && st.done.includes(s.id)).length;
   return `<h2>${t(K('act.name' + a))}</h2><p>${t(won ? K('act.end' + a) : K('act.intro' + a))}</p><ul class="steps">${list.map((s) => { const ok = st.done.includes(s.id); return `<li class="${ok ? 'done' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span> ${t(K('act.' + s.id), { n: int(k.target) })}${ok ? ` <span class="sr">(${t('qs.past')})</span>` : ''}</li>`; }).join('')}</ul>
@@ -73,8 +77,8 @@ export function actPart(g: Game, a: 2 | 3 | 4) {
 export const modeName = (b: Pick<BusRoute, 'mode'>) => t(K('mode.' + (b.mode ?? 'bus')));
 /** Demand in the busiest hour against what the route can carry, in words, numbers and a bar. */
 function loadText(g: Game, b: BusRoute, feeder: number) {
-  const x = cityLoad(g, b, feeder), use = (x.lo + x.hi) / 2 / Math.max(1, x.cap), word = x.lo > x.cap ? 'city.over' : x.hi > x.cap ? 'city.tight' : use < 0.12 ? 'city.empty' : 'city.fits';
-  return `<p>${t('city.load', { lo: int(x.lo), hi: int(x.hi), cap: int(x.cap) })} <b class="${word === 'city.over' ? 'neg' : ''}">${t(word)}</b> ${tag('estimated')}</p>${bar((x.lo + x.hi) / 2, x.cap, t('city.load', { lo: int(x.lo), hi: int(x.hi), cap: int(x.cap) }))}`;
+  const x = cityLoad(g, b, feeder), use = (x.lo + x.hi) / 2 / Math.max(1, x.cap), word = x.hi < SUITS[b.mode ?? 'bus'][0] ? 'city.tooBig' : x.lo > x.cap ? 'city.over' : x.hi > x.cap ? 'city.tight' : use < 0.12 ? 'city.empty' : 'city.fits';
+  return `<p>${t('city.load', { lo: int(x.lo), hi: int(x.hi), cap: int(x.cap) })} <b class="${word === 'city.over' || word === 'city.tooBig' ? 'neg' : ''}">${t(word)}</b> ${tag('estimated')}</p>${bar((x.lo + x.hi) / 2, x.cap, t('city.load', { lo: int(x.lo), hi: int(x.hi), cap: int(x.cap) }))}<p><small>${t('city.suits', { mode: modeName(b), lo: int(SUITS[b.mode ?? 'bus'][0]), hi: int(SUITS[b.mode ?? 'bus'][1]) })}</small></p>`;
 }
 /** Extra rows and controls for one route in the Buses tab. */
 export function busMore(v: View, b: BusRoute) {
@@ -92,14 +96,14 @@ export function crewPart(v: View) {
 }
 /** Draws a route along real streets: by list, by keyboard or by clicking the map. */
 export function cityEditor(v: View) {
-  const g = v.game, c = v.city!, s = g.graph.stations.get(c.station)!, tr = c.traced, u = URBAN[c.mode], free = c.places.map((p, i) => ({ p, i })).filter(({ p }) => !c.stops.some((q) => Math.hypot(q[0] - p.at[0], q[1] - p.at[1]) < 0.002)), can = (m: UrbanMode) => m === 'bus' || g.has(m === 'tram' ? 'trams' : 'transit');
+  const g = v.game, c = v.city!, s = g.graph.stations.get(c.station)!, tr = c.traced, u = URBAN[c.mode], free = c.places.map((p, i) => ({ p, i })).filter(({ p }) => !c.stops.some((q) => Math.hypot(q[0] - p.at[0], q[1] - p.at[1]) < 0.002)), can = (m: UrbanMode) => m === 'bus' || m === 'metro' ? m === 'bus' || metroOpen(g) : g.has(m === 'tram' ? 'trams' : 'transit');
   const draft = tr ? cityRoute(g, c, '') : null, built = tr ? cityCost(c.mode, tr.km) : 0, tooLong = tr && tr.km > CITY.kmMax;
   return `<article class="card" id="cityplan"><h3>${t('city.title', { name: esc(s.name) })}</h3><p>${t('city.how')}</p>
-    <div class="row" role="group" aria-label="${t('city.mode')}">${(['bus', 'brt', 'tram'] as UrbanMode[]).map((m) => btn(`city|mode|${m}`, t(K('mode.' + m)), { pressed: c.mode === m, off: !can(m) })).join('')}</div>${g.has('transit') && g.has('trams') ? '' : `<p><small>${t('city.locked')}</small></p>`}<p><small>${t(K('mode.d.' + c.mode))} ${t('city.guide', { n: int(s.pop8), mode: t(K('mode.' + suggested(s.pop8))) })}</small></p>
+    <div class="row" role="group" aria-label="${t('city.mode')}">${(['bus', 'brt', 'tram', 'metro'] as UrbanMode[]).map((m) => btn(`city|mode|${m}`, t(K('mode.' + m)), { pressed: c.mode === m, off: !can(m) })).join('')}</div>${g.has('transit') && g.has('trams') ? '' : `<p><small>${t('city.locked')}</small></p>`}${metroOpen(g) ? '' : `<p><small>${t('city.metroFrom', { n: METRO.level })}</small></p>`}<p><small>${t(K('mode.d.' + c.mode))} ${t('city.guide', { n: int(s.pop8), mode: t(K('mode.' + suggested(s.pop8))) })}</small></p>
     <ol class="stoplist">${c.stops.map((p, i) => `<li>${esc(g.placeNear(p) ?? t('city.stop'))} ${btn(`city|up|${i}`, t('city.up'), { off: i === 0 })}${btn(`city|drop|${i}`, t('city.drop'))}</li>`).join('')}</ol>
     ${c.stops.length < CITY.stopsMax ? `<label class="inline">${t('city.add')} <select data-s="cityStop" data-k="cityStop"><option value="">${t('city.pick')}</option>${free.map(({ p, i }) => `<option value="${i}">${esc(g.placeNear(p.at) ?? t('city.stop'))}: ${fixed(p.km, 1)} km, ${t('city.people', { n: int(p.people) })}</option>`).join('')}</select></label>` : ''}
     <label class="check"><input type="checkbox" data-s="cityRing" data-k="cityRing" ${c.ring ? 'checked' : ''}> ${t('city.ringWhy')}</label><label class="inline">${t('b.trips')} <input type="number" min="1" max="${u.tripsMax}" value="${c.trips}" data-s="cityTrips" data-k="cityTrips"></label>
-    ${tr && draft ? `<table>${row(t('d.distance'), t('u.km', { n: fixed(tr.km, 1) }), 'estimated')}${row(t('city.narrow'), pct(tr.narrow))}${row(t('city.reach'), int(reached(g, draft)), 'estimated')}${row(t('city.local'), int(localRiders(g, draft)), 'estimated')}${row(t('b.cost'), t('cost.month', { n: rm(g.busCost(draft)) }))}${built ? row(t('city.build'), rm(built)) + row(t('city.yours'), rm(built * (1 - cityShare(g, c.station)))) : ''}</table>${loadText(g, draft, 0)}
+    ${tr && draft ? `<table>${row(t('d.distance'), t('u.km', { n: fixed(tr.km, 1) }), 'estimated')}${row(t('city.narrow'), pct(tr.narrow))}${row(t('city.reach'), int(reached(g, draft)), 'estimated')}${row(t('city.local'), int(localRiders(g, draft)), 'estimated')}${row(t('b.cost'), t('cost.month', { n: rm(g.busCost(draft)) }))}${built ? row(t('city.build'), rm(built)) + row(t('city.yours'), rm(built * (1 - (c.mode === 'metro' ? METRO.share : cityShare(g, c.station))))) : ''}</table>${loadText(g, draft, 0)}
       ${tooLong ? `<p class="neg">${t('city.long', { n: CITY.kmMax })}</p>` : ''}<div class="row">${btn('city|go', c.mode === 'bus' ? t('b.start', { n: c.trips, cost: t('cost.month', { n: rm(g.busCost(draft)) }) }) : t('city.propose'), { main: true, off: !!tooLong })}` : `<p>${t(c.stops.length ? 'city.noWay' : 'city.none')}</p><div class="row">`}${btn('city|clear', t('city.clear'))}${btn('city|close', t('d.close'))}</div></article>`;
 }
 export const cityRoute = (g: Game, c: CityPlan, id: string): BusRoute => { const tr = c.traced!, far = tr.stops.reduce((a, p) => { const s = g.graph.stations.get(c.station)!, d = Math.hypot(p[0] - s.lon, p[1] - s.lat); return d > a.d ? { d, p } : a; }, { d: -1, p: tr.stops[0] }).p; return { id, region: 'peninsula', station: c.station, to: g.placeNear(far) ?? name(g, c.station), stops: tr.stops, km: tr.km, people: 0, trips: c.trips, fare: CITY.fare, hold: 3, status: 'running', timedTo: null, follow: false, council: false, since: g.state.day, mode: c.mode, ...(c.ring ? { loop: true } : {}), path: tr.path, narrow: tr.narrow, operator: 'own' }; };

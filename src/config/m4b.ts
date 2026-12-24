@@ -14,8 +14,7 @@ export const LEADERS = ['Cempaka Wirat', 'Jelani Rimbun', 'Suria Tamang', 'Intan
 /** What each new line does for a government's aims. [I] */
 export const SERVES: Record<LineId, Want[]> = {
   cross: ['cities', 'industry'], mersing: ['rural', 'jobs'], pontian: ['cities', 'climate'], dickson: ['jobs', 'climate'], melaka: ['cities', 'climate'], sitiawan: ['rural', 'industry'],
-  tuaran: ['cities', 'climate'], sipitang: ['rural', 'jobs'], kidurong: ['industry', 'jobs'], miri: ['rural', 'industry'], serian: ['cities', 'rural'],
-};
+  tuaran: ['cities', 'climate'], sipitang: ['rural', 'jobs'], kidurong: ['industry', 'jobs'], miri: ['rural', 'industry'], serian: ['cities', 'rural'], muar: ['cities', 'industry'], kukup: ['rural', 'jobs'], masjidtanah: ['rural', 'climate'], selangor: ['cities', 'climate'], telukintan: ['rural', 'jobs'], kotatinggi: ['cities', 'jobs'], endau: ['rural', 'jobs'], kuantan: ['rural', 'industry'], penawar: ['rural', 'jobs'], muadzam: ['rural', 'jobs'], kulim: ['industry', 'cities'], gerik: ['rural', 'jobs'], jeli: ['rural', 'jobs'] };
 
 // ---- new lines in Sabah and Sarawak ----
 export const BORNEO = {

@@ -19,6 +19,7 @@ import { esc, fixed, int, pct, rm, tag } from './dom';
 import { actNow } from '../sim/acts';
 import { masteryPart, seasonPart } from './season';
 import { farPart, renewPart } from './borneo';
+import { latePart } from './network';
 import { actPart, busMore, cityEditor, crewPart, modeName } from './south';
 import type { View } from './views';
 
@@ -36,7 +37,7 @@ export function storyTab(v: View) {
   const board = g.has('promises') ? st.projects.filter((p) => p.kind === 'halt').flatMap((p) => p.measures.filter((m) => !['townHall', 'layout', 'move'].includes(m)).map((m) => `<li>${esc(SITES.find((s) => s.id === p.at)!.name)}: ${t(K('measure.' + m))} <small>(${t(p.stage === 'done' ? 'qs.kept' : 'qs.open')})</small></li>`)).join('') : '';
   const a = actNow(g), first = `<p>${t(won ? 'act.won3' : 'act.intro')}</p><ul class="steps">${steps}</ul>
     <p>${t('act.now', { n: int(now), goal: st.act.target })}</p>${bar(now, st.act.target, t('top.goal', { n: int(now), goal: st.act.target }))}<p><small>${won ? '' : t('act.streak', { n: st.act.streak }) + ' '}${t('act.branch')}</small></p>`;
-  return `${a > 1 ? `${a > 3 ? actPart(g, 4) : ''}${a === 3 ? actPart(g, 3) : a > 3 ? `<details><summary>${t('act.name3')}</summary>${actPart(g, 3).replace(/<h2>.*?<\/h2>/, '')}</details>` : ''}${a === 2 ? actPart(g, 2) : `<details><summary>${t('act.name2')}</summary>${actPart(g, 2).replace(/<h2>.*?<\/h2>/, '')}</details>`}<details><summary>${t('act.title')}</summary>${first}</details>` : `<h2>${t('act.title')}</h2>${first}`}
+  return `${a > 1 ? `${a > 5 ? latePart(g, 6) : ''}${a === 5 ? latePart(g, 5) : a > 5 ? `<details><summary>${t('act.name5')}</summary>${latePart(g, 5).replace(/<h2>.*?<\/h2>/, '')}</details>` : ''}${a === 4 ? actPart(g, 4) : a > 4 ? `<details><summary>${t('act.name4')}</summary>${actPart(g, 4).replace(/<h2>.*?<\/h2>/, '')}</details>` : ''}${a === 3 ? actPart(g, 3) : a > 3 ? `<details><summary>${t('act.name3')}</summary>${actPart(g, 3).replace(/<h2>.*?<\/h2>/, '')}</details>` : ''}${a === 2 ? actPart(g, 2) : `<details><summary>${t('act.name2')}</summary>${actPart(g, 2).replace(/<h2>.*?<\/h2>/, '')}</details>`}<details><summary>${t('act.title')}</summary>${first}</details>` : `<h2>${t('act.title')}</h2>${first}`}
     ${q.active.length ? `<h3>${t('qs.active')}</h3>${q.active.map((r) => { const d = questOf(r.id), s = d.stages[r.stage]; return `<article class="card" data-quest="${r.id}"><h4>${t(K(`q.${r.id}.title`))}</h4>${r.result ? `<p>${say(r.result)}</p>` : ''}
       ${s.type === 'wait' ? `<p>${t(K(`q.${r.id}.${r.stage}`), placeOf(g, r))} <small>${t('days.left', { n: Math.max(0, s.days - (st.day - r.since)) })}</small></p>` : ''}
       ${s.type === 'choice' ? `<p>${t(K(`q.${r.id}.${r.stage}`), placeOf(g, r))}</p>${s.choices.filter((c) => !c.needs || test(g, c.needs, r)).map((c) => btn(`choose|${r.id}|${c.id}`, `<b>${t(K(`q.${r.id}.${r.stage}.${c.id}.label`), placeOf(g, r))}</b><small>${t(K(`q.${r.id}.${r.stage}.${c.id}.cost`), placeOf(g, r))}</small>`, { cls: 'choice' })).join('')}` : ''}</article>`; }).join('')}` : ''}

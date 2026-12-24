@@ -3,6 +3,7 @@
 Usage: python3 -I scripts/data/9_build_lines.py <work folder of 7_fetch_overture.py>
 Reads the Overture roads, the population grid in data/raw and elevation tiles (fetched once from the open Terrain Tiles bucket).
 Writes public/data/lines.json and one file per station in public/data/streets/.
+With names of lines after the folder, only those are worked out and added to the files that exist.
 Each line has up to three routes: beside the main road, a new route over open ground, and the old trackbed where one is on the map.
 """
 import heapq, io, json, math, os, sys, urllib.request
@@ -29,11 +30,25 @@ LINES = {
   'sipitang': dict(area='kk', join=('station', 's145'), stops=[('sipitang', 'Sipitang', 115.5530, 5.0850, 'Sabah', 'Sipitang'), ('sindumin', 'Sindumin', 115.5130, 4.9760, 'Sabah', 'Sipitang')]),
   'kidurong': dict(area='btu', join=('free', 'n-bintulu'), stops=[('bintulu', 'Bintulu', 113.0600, 3.1850, 'Sarawak', 'Bintulu'), ('kidurong', 'Kidurong', 113.0930, 3.2560, 'Sarawak', 'Bintulu'), ('samalaju', 'Samalaju', 113.3100, 3.5250, 'Sarawak', 'Bintulu')]),
   'miri':     dict(area='btu', join=('on', 'n-samalaju', 'kidurong'), stops=[('niah', 'Batu Niah', 113.7550, 3.8250, 'Sarawak', 'Miri'), ('miri', 'Miri', 113.9905, 4.3780, 'Sarawak', 'Miri')]),
+  # The later stages for Act 6. A stop that another line or the network already has keeps its id: ('=', id).
+  'muar':     dict(join=('on', 'n-batupahat', 'cross'), stops=[('muar', 'Muar', 102.5720, 2.0420, 'Johor', 'Muar'), ('=', 'n-melaka')]),
+  'kukup':    dict(join=('on', 'n-pontian', 'pontian'), stops=[('permas', 'Permas Kecil', 103.4180, 1.4010, 'Johor', 'Pontian'), ('kukup', 'Kukup', 103.4500, 1.3270, 'Johor', 'Pontian')]),
+  'kotatinggi': dict(join=('station', 's186'), stops=[('ulutiram', 'Ulu Tiram', 103.8180, 1.6000, 'Johor', 'Johor Bahru'), ('kotatinggi', 'Kota Tinggi', 103.8990, 1.7290, 'Johor', 'Kota Tinggi')]),
+  'endau':    dict(join=('on', 'n-kotatinggi', 'kotatinggi'), stops=[('jemaluang', 'Jemaluang', 103.8640, 2.2700, 'Johor', 'Mersing'), ('=', 'n-mersing'), ('endau', 'Endau', 103.6210, 2.6520, 'Johor', 'Mersing')]),
+  'kuantan':  dict(join=('on', 'n-endau', 'endau'), stops=[('rompin', 'Kuala Rompin', 103.4830, 2.7980, 'Pahang', 'Rompin'), ('pekan', 'Pekan', 103.3920, 3.4870, 'Pahang', 'Pekan'), ('kuantan', 'Kuantan', 103.3200, 3.8060, 'Pahang', 'Kuantan')]),
+  'gerik':    dict(join=('station', 's8'), stops=[('kualaketil', 'Kuala Ketil', 100.6550, 5.6040, 'Kedah', 'Baling'), ('baling', 'Baling', 100.9170, 5.6770, 'Kedah', 'Baling'), ('gerik', 'Gerik', 101.1260, 5.4290, 'Perak', 'Hulu Perak')]),
+  'jeli':     dict(join=('on', 'n-gerik', 'gerik'), stops=[('jeli', 'Jeli', 101.8430, 5.7010, 'Kelantan', 'Jeli'), ('=', 's122')]),
+  'selangor': dict(join=('station', 's164'), stops=[('kapar', 'Kapar', 101.3770, 3.1400, 'Selangor', 'Klang'), ('kualaselangor', 'Kuala Selangor', 101.2560, 3.3390, 'Selangor', 'Kuala Selangor'), ('sekinchan', 'Sekinchan', 101.1040, 3.5050, 'Selangor', 'Sabak Bernam'), ('sabak', 'Sabak Bernam', 100.9880, 3.7690, 'Selangor', 'Sabak Bernam')]),
+  'telukintan': dict(join=('on', 'n-sabak', 'selangor'), stops=[('telukintan', 'Teluk Intan', 101.0210, 4.0260, 'Perak', 'Hilir Perak'), ('=', 'n-sitiawan')]),
+  'masjidtanah': dict(join=('on', 'n-portdickson', 'dickson'), stops=[('masjidtanah', 'Masjid Tanah', 102.1100, 2.3510, 'Melaka', 'Alor Gajah'), ('=', 'n-melaka')]),
+  'kulim':    dict(join=('station', 's189'), stops=[('kulim', 'Kulim', 100.5540, 5.3650, 'Kedah', 'Kulim')]),
+  'penawar':  dict(join=('on', 'n-kotatinggi', 'kotatinggi'), coach=True, stops=[('penawar', 'Bandar Penawar', 104.2300, 1.5570, 'Johor', 'Kota Tinggi'), ('sedili', 'Tanjung Sedili', 104.1200, 1.9270, 'Johor', 'Kota Tinggi')]),
+  'muadzam':  dict(join=('on', 'n-rompin', 'kuantan'), coach=True, stops=[('muadzam', 'Muadzam Shah', 103.0800, 3.0580, 'Pahang', 'Rompin')]),
   'serian':   dict(area='kch', join=('free', 'n-kuching'), stops=[('kuching', 'Kuching', 110.3480, 1.5220, 'Sarawak', 'Kuching'), ('siburan', 'Siburan', 110.4130, 1.3640, 'Sarawak', 'Kuching'), ('serian', 'Serian', 110.5680, 1.1690, 'Sarawak', 'Serian')]),
 }
 AREA = {'pen': 'peninsula', 'kk': 'sabah', 'btu': 'sarawak', 'kch': 'sarawak'}
 # Where trains or coaches start, and the coach route from there on ordinary roads.
-START = dict(cross='s181', mersing='s181', pontian='s186', dickson='s57', melaka='s61', sitiawan='s15', tuaran='s135', sipitang='s145', kidurong='n-bintulu', miri='n-samalaju', serian='n-kuching')
+START = dict(cross='s181', mersing='s181', pontian='s186', dickson='s57', melaka='s61', sitiawan='s15', tuaran='s135', sipitang='s145', kidurong='n-bintulu', miri='n-samalaju', serian='n-kuching', muar='n-batupahat', kukup='n-pontian', kotatinggi='s186', endau='n-kotatinggi', kuantan='n-endau', gerik='s8', jeli='n-gerik', selangor='s164', telukintan='n-sabak', masjidtanah='n-portdickson', kulim='s189', penawar='n-kotatinggi', muadzam='n-rompin')
 RANK = dict(motorway=6, trunk=5, primary=4, secondary=3, tertiary=2, unclassified=1)
 
 # ---- roads as a graph ----
@@ -117,8 +132,16 @@ def facts(c, kind):
     wet = round(float(np.sum((h < 5) & (np.array([people(a, b) for a, b in zip(x, y)]) < 60))) * 0.1, 1)   # low, empty ground near the coast: often peat or swamp
     return dict(**(dict(wet=wet) if AREA[area] != 'peninsula' else {}), km=round(length(c), 2), grade=round(float(np.percentile(up, 97)) * 1000, 1), dig=round(dig, 1), radius=round(min(radius, 5000)), kmh=int(max(50, min(120, 10 * round(3.6 * math.sqrt(min(radius, 5000) * 1.05) / 10)))), town=round(sum(people(a, b) > 350 for a, b in zip(x, y)) * 0.1, 1), homes=int(round(homes, -1)),
                 rivers=int(len({int(i) for i in rivers.query(line, 'intersects')})), roads=int(round(len(main.query(line, 'intersects')) * (0.5 if kind == 'road' else 0.7))))
-out = {}; new_stops = []; by_area = defaultdict(list); extra = []; have = {(c[0], c[1]) for c in cells}; area = ''
-for id_, L in LINES.items():
+ONLY = sys.argv[2:]; was = json.load(open('public/data/lines.json')) if ONLY else dict(lines={}, cells=[])
+out = was['lines']; new_stops = []; by_area = defaultdict(list); extra = was['cells']; have = {(c[0], c[1]) for c in cells + extra}; area = ''
+def known(i):
+    for l in out.values():
+        for s in l['stops']:
+            if s['id'] == i: return (i, s['name'], s['lon'], s['lat'], s['state'], s['district'])
+    s = next(s for s in net['stations'] if s['id'] == i); return (i, s['name'], s['lon'], s['lat'], s.get('state', ''), s.get('district', ''))
+for id_, L in sorted(LINES.items(), key=lambda x: x[1].get('area', 'pen') != 'pen'):
+    if ONLY and id_ not in ONLY: continue
+    L['stops'] = [known(s[1]) if s[0] == '=' else s for s in L['stops']]
     if L.get('area', 'pen') != area: area = L.get('area', 'pen'); enter(area)
     stops = [[s[2], s[3]] for s in L['stops']]; j = L['join']; first = dict(kind=j[0], at=j[1])
     if j[0] == 'free': pass
@@ -144,7 +167,7 @@ for id_, L in LINES.items():
     for k, r in routes.items():
         if 'km' not in r: r.update(facts([p for q in r['parts'] for p in q], k))
         r['parts_km'] = [round(length(q), 2) for q in r['parts']]
-    out[id_] = dict(**({} if AREA[area] == 'peninsula' else dict(region=AREA[area])), **(dict(needs=j[2]) if j[0] == 'on' else {}), join=dict(kind='station', at=j[1]) if j[0] == 'on' else first, start=START[id_], coach=bool(L.get('coach')), replaces=old or [], stops=[dict(id='n-' + s[0], name=s[1], lon=round(s[2], 5), lat=round(s[3], 5), state=s[4], district=s[5]) for s in L['stops']], routes=routes); new_stops += out[id_]['stops']; by_area[area] += out[id_]['stops']
+    out[id_] = dict(**({} if AREA[area] == 'peninsula' else dict(region=AREA[area])), **(dict(needs=j[2]) if j[0] == 'on' else {}), join=dict(kind='station', at=j[1]) if j[0] == 'on' else first, start=START[id_], coach=bool(L.get('coach')), replaces=old or [], stops=[dict(id=s[0] if s[0][:2] == 'n-' or s[0][1:].isdigit() else 'n-' + s[0], name=s[1], lon=round(s[2], 5), lat=round(s[3], 5), state=s[4], district=s[5]) for s in L['stops']], routes=routes); new_stops += out[id_]['stops']; by_area[area] += out[id_]['stops']
     print(id_, first, {k: {a: b for a, b in r.items() if a not in ('parts', 'parts_km')} for k, r in routes.items()}, flush=True)
 
 # ---- people around the new stops that the railway's own cells do not cover ----
@@ -172,7 +195,7 @@ os.makedirs('public/data/streets', exist_ok=True); R = 6.0; size = 0
 SITES = [('h-daya', 103.7645, 1.5427), ('h-alam', 103.8752, 1.4995), ('h-putih', 103.9288, 1.4802), ('h-abad', 103.7665, 1.4790), ('h-melayu', 103.7640, 1.4960), ('h-larkin', 103.7440, 1.4966)]
 todo = {'pen': [(s['id'], s['lon'], s['lat']) for s in net['stations'] if s['playable'] and s['region'] == 'peninsula'] + SITES, 'kk': [(s['id'], s['lon'], s['lat']) for s in net['stations'] if s['playable'] and s['region'] == 'sabah']}
 area = ''
-for area_, sid, lon, lat in [(a, *x) for a, stops_ in by_area.items() for x in todo.get(a, []) + [(s['id'], s['lon'], s['lat']) for s in stops_ if s['id'] not in ('n-mersing', 'n-kahang')]]:
+for area_, sid, lon, lat in [(a, *x) for a, stops_ in by_area.items() for x in ([] if ONLY else todo.get(a, [])) + [(s['id'], s['lon'], s['lat']) for s in stops_ if s['id'] not in ('n-mersing', 'n-kahang', 's122') and not (ONLY and os.path.exists(f"public/data/streets/{s['id']}.json"))]]:
     if area_ != area: area = area_; enter(area)
     kx = 111320 * math.cos(math.radians(4)); inside = {ids[i] for i in np.nonzero(np.hypot((XY[:, 0] - lon) * kx, (XY[:, 1] - lat) * KY * 1000) < R * 1000)[0]}; adj = defaultdict(dict)
     for u in inside:
@@ -205,6 +228,7 @@ for area_, sid, lon, lat in [(a, *x) for a, stops_ in by_area.items() for x in t
 print('streets', round(size / 1e6, 2), 'MB')
 
 # Three stations at Kota Kinabalu had no population figure, because their squares fell on the sea in the first count.
+if ONLY: sys.exit()
 enter('kk'); cells = json.load(open('public/data/cells.json')); fixed = 0
 for s in net['stations']:
     if s['region'] == 'sabah' and s['playable'] and s['pop8'] == 0:
