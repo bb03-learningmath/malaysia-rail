@@ -9,7 +9,7 @@ import { actNow, actRiders } from '../sim/acts';
 import { cityCost, cityLoad, cityShare, council, driversNeeded, localRiders, modeOf, reached, running, suggested } from '../sim/city';
 import { DEV_PLANS, homesYear, landValue, outYear } from '../sim/develop';
 import type { Game } from '../sim/game';
-import { builtAs, coachCost, govShare, LINE_IDS, lineCost, lineData, lineName, lineOpen, railRoutes, regionOfLine, reserveCost, waitsFor } from '../sim/lines';
+import { builtAs, coachCost, govShare, LINE_IDS, lineCost, lineData, lineName, lineOpen, railRoutes, regionOfLine, reserveCost, studyDays, waitsFor } from '../sim/lines';
 import { feederOf, loads } from '../sim/power';
 import { estimateOf, live } from '../sim/projects';
 import { fuelPrice, spotOf } from '../sim/roads';
@@ -46,7 +46,7 @@ function lineCard(v: View, id: LineId) {
   const run = built.length && !g.state.services.some((s) => s.stops.includes(ends.id)), form = r && !rail && !busy, cost = r ? lineCost(g, id, route, plan) : 0, found = x?.study?.find((o) => o.id === route), share = govShare(g, found?.riders ?? 0, l.stops[0].state, id, found?.goods);
   return `<details class="card" data-line="${id}" ${v.openLine === id ? 'open' : ''}><summary><b>${esc(lineName(g, id))}</b><br><small>${stateOf(g, id)}</small></summary><p>${t(K('nl.why.' + id))}</p>
     <table>${l.stops.map((s) => row(esc(s.name), int(s.pop[2]))).join('')}</table><p><small>${t('nl.pop')} ${t('nl.invented')}</small> ${tag('invented')}</p><div class="row">${btn(`plan|${id}`, t('nl.show'), { pressed: v.planOnMap === id })}</div>
-    ${x?.study ? caseTable(x.study) : ''}${x?.due !== undefined || !open || rail || busy ? '' : btn(`study|${id}`, t(x?.study ? 'nl.again' : 'nl.study', { n: rm(LINES.study.cost), d: LINES.study.days }), { main: !x?.study })}
+    ${x?.study ? caseTable(x.study) : ''}${x?.due !== undefined || !open || rail || busy ? '' : btn(`study|${id}`, t(x?.study ? 'nl.again' : 'nl.study', { n: rm(LINES.study.cost), d: studyDays(g) }), { main: !x?.study })}
     ${run ? btn(`lineRun|${id}|${built[built.length - 1].how}`, t('nl.run'), { main: true }) : ''}
     ${open && !built.length && !busy ? `<h4>${t('case.coach')}</h4><p>${t('nl.coachWhy')}</p>${btn(`coach|${id}|0`, t('nl.coachGo', { n: rm(coachCost(g, id, false)), d: COACH.days }))} ${g.has('transit') ? btn(`coach|${id}|1`, t('nl.lanesGo', { n: rm(coachCost(g, id, true) * (1 - COACH.lanes.share)), all: rm(coachCost(g, id, true)) })) : lock('transit')}` : ''}
     ${form ? `<h4>${t('nl.rail')}</h4><label class="inline">${t('nl.route')} <select data-s="lineRoute" data-k="lineRoute">${routes.map((q) => `<option value="${q}" ${q === route ? 'selected' : ''}>${t(K('route.' + q))}</option>`).join('')}</select></label>

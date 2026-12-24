@@ -12,6 +12,7 @@ export const TROUBLE = {                   // [I]
   extraRate: 0.015,                        // added to the loan rate during a squeeze and after
   smallWork: 1_000_000,                    // works up to this price may still start during a squeeze
   agreementMonths: 12, judgedOn: 3,        // a rescue is judged after a year, on the last three months
+  healMonths: 12,                          // months in good order that win back one cut of the grant
   takeoverMonths: 12, debtForgiven: 0.5, fareRise: 1.1,
 };
 /** Grants for one purpose only. They are paid out as the works are. */

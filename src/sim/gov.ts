@@ -2,6 +2,7 @@
 import { DEAL, GOV, LEADERS, SERVES } from '../config/m4b';
 import type { Game, Result } from './game';
 import { live, relOf } from './projects';
+import { big } from './mastery';
 import { rand } from './rng';
 import type { Deal, Gov, LineId, Project, RegionId, Want } from './types';
 
@@ -15,8 +16,9 @@ export const regionOfGov = (name: string): RegionId => (name === 'Sabah' ? 'saba
 export const fits = (g: Game, name: string, line: LineId) => (g.state.gov[name]?.wants ?? []).filter((w: Want) => SERVES[line].includes(w)).length;
 export const standing = (g: Game, name: string) => (name === 'federal' ? g.state.relations.federal : g.state.relations.state[name] ?? 50);
 
+export const briefGap = (g: Game) => GOV.brief.gap - big(g, 'access');
 export function brief(g: Game, name: string): Result {
-  const st = g.state, v = st.gov[name], r = regionOfGov(name); if (!v) return g.no('gone'); if (st.day - v.met < GOV.brief.gap) return g.no('briefed', { n: GOV.brief.gap - (st.day - v.met) });
+  const st = g.state, v = st.gov[name], r = regionOfGov(name); if (!v) return g.no('gone'); if (st.day - v.met < briefGap(g)) return g.no('briefed', { n: briefGap(g) - (st.day - v.met) });
   if (st.regions[r].cash < GOV.brief.cost) return g.no('noCash'); g.pay(r, 'changes', name, GOV.brief.cost); v.met = st.day; relOf(g, name, GOV.brief.gain + (st.day - v.since < 180 ? GOV.brief.fresh : 0)); g.choice(); return { ok: true };
 }
 
@@ -37,7 +39,7 @@ export function govDay(g: Game) {
   for (const [name, v] of Object.entries(st.gov)) {
     if (st.day < v.next) continue; const n = Math.floor(st.day / 7) + 1;
     Object.assign(v, draw(st.seed, name, n), { since: st.day, met: -999, next: st.day + GOV.years * 365 + Math.round((rand(st.seed, 'term', n, name) - 0.5) * 2 * GOV.wobble) });
-    relOf(g, name, (50 - standing(g, name)) * GOV.forget); const r = regionOfGov(name);
+    relOf(g, name, (50 - standing(g, name)) * (GOV.forget - big(g, 'lasting'))); const r = regionOfGov(name);
     g.alert(name === 'federal' || r !== 'peninsula' ? 'warning' : 'info', r, { key: 'alert.election', args: { who: name === 'federal' ? '@gov.federal' : name, a: '@want.' + v.wants[0], b: '@want.' + v.wants[1] } }, { kind: 'money', id: r });
     // An agreement that has not led to a building contract yet is looked at again.
     for (const p of live(g)) if (p.deal && ['submission', 'environment', 'land'].includes(p.stage) && (name === 'federal' || stateOf(g, p) === name) && !agreed(scoreDeal(g, p.at as LineId, stateOf(g, p), p.deal))) { p.ask = 'deal'; p.blocked = { key: 'block.dealAgain' }; g.alert('warning', p.region, { key: 'alert.dealAgain' }, { kind: 'project', id: p.id }); }

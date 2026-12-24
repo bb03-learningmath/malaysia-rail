@@ -64,6 +64,8 @@ export interface ServiceSpec {
   status: 'running' | 'paused';
   /** Extra trips each way at peak times. */
   peakExtra?: number;
+  /** The player keeps this timetable in their own hands when staff look after the others. */
+  hands?: boolean;
   /** Goes first at passing places, whatever its type. */
   priority?: boolean;
   /** A cheaper pass for regular riders. */
@@ -217,12 +219,12 @@ export interface FreightDeal { id: string; price: number; service: string; until
 // ---- Quests, levels ----
 
 export interface QuestRun { id: string; stage: string; since: number; ctx: Record<string, string>; result?: Msg }
-export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id: string; day: number; end: string }[]; flags: Record<string, number>; lastOffer: number }
+export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id: string; day: number; end: string; at?: string }[]; flags: Record<string, number>; lastOffer: number }
 /** A running cost the player has promised to pay, such as a crossing keeper. */
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 6; seed: number;
+  version: 7; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -253,7 +255,8 @@ export interface GameState {
   act: { done: string[]; streak: number; target: number; won: number | null; reviewed: boolean };
   player: { xp: number; skills: string[]; sandbox: boolean; best: Record<string, number>; lastChoice: number; punctual: number;
     /** Hard mode: a takeover ends the game. */ hard: boolean; over: number | null;
-    /** Sandbox: money never runs out. */ freeMoney: boolean; /** Delay mode: an ageing, crowded network. */ late?: boolean };
+    /** Sandbox: money never runs out. */ freeMoney: boolean; /** Delay mode: an ageing, crowded network. */ late?: boolean;
+    /** Ranks of the small gains beyond level 50, and the look of the trains. */ mastery: Record<string, number>; paint: number };
   tools: { fuelFixed: number; schoolAt: string; schoolUntil: number; pool: string; watch: string; cheapLoan: string[]; crewsDue: number; types: Record<string, number>; council: boolean; /** Day the supply contract ends, and the price level it fixed. */ supplyUntil: number; supplyPrice: number };
   /** Counted at the end of each month: people boarding, and the share of them who change trains. */
   flow: Record<string, { on: number; chg: number }>;
@@ -272,4 +275,7 @@ export interface GameState {
   /** Ways to a station besides walking and buses. */ last: Record<string, { bike?: true; hail?: true; vans?: number }>;
   /** 0 separate tickets, 1 one ticket for every train and bus, 2 with a promise to get people home. */ ticket: 0 | 1 | 2;
   /** Live times on phones and at stations. */ live: boolean;
+  /** Extra trains at long holidays: none, some, or all that can be found. */ rush: 0 | 1 | 2;
+  events: { active: { id: string; region: RegionId; until: number; fixed?: boolean }[]; last: Record<string, number>; count: Partial<Record<RegionId, { carried: number; away: number }>> };
+  /** Simple modes: what staff look after. */ help: { buses: boolean; timetable: boolean };
 }

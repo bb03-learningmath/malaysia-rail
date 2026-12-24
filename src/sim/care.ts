@@ -6,6 +6,7 @@ import { PIECE_EFFECT } from '../config/m3';
 import { runoffAt } from './develop';
 import { partsFactor } from './building';
 import { calendarMonth, dayOfMonth, weekday } from './calendar';
+import { less } from './mastery';
 import type { Game, Result } from './game';
 import { rand } from './rng';
 import type { Train } from './timetable';
@@ -161,7 +162,7 @@ export function endFault(g: Game, f: Fault) {
 export function quote(g: Game, edge: string, type: WorkType, method: WorkMethod): { days: number; cost: number; parts: number } {
   const w = WORKS[type], e = g.graph.edges.get(edge)!, m = w.track ? METHODS[method] : { days: 1, cost: 1 }, km = e.km * e.tracks;
   const late = method === 'night' && g.state.quests.flags.lateTrain && g.focus(edge) ? 1.5 : 1;
-  return { days: Math.max(1, Math.ceil((w.crewDays + km / w.kmPerDay) * m.days * late)), cost: Math.round((w.fixed + w.perKm * km) * m.cost / 1000) * 1000, parts: w.parts };
+  return { days: Math.max(1, Math.ceil((w.crewDays + km / w.kmPerDay) * m.days * late)), cost: Math.round((w.fixed + w.perKm * km) * m.cost * less(g, 'repair') / 1000) * 1000, parts: w.parts };
 }
 export function bookWork(g: Game, edge: string, type: WorkType, part: Part, method: WorkMethod, buses: boolean, auto = false): Result {
   const st = g.state, e = g.graph.edges.get(edge), c = st.edgeCondition[edge]; if (!e || !c || !c[part]) return g.no('gone');

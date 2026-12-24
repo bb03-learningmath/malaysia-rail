@@ -12,11 +12,12 @@ import { levelOf, lineRiders, majors, onOffer, pointsLeft } from '../sim/progres
 import { firmOf } from '../sim/building';
 import { edgeOf, guardOf, yearlyRisk } from '../sim/crossings';
 import { buildCost, estimateOf, live, measureCost, placeName, objectionRisk, siteOn } from '../sim/projects';
-import { questOf, test } from '../sim/quests';
+import { placeOf, questOf, test } from '../sim/quests';
 import { SKILLS } from '../data/skills';
 import type { Fault, MeasureId, Part, Project, WorkMethod, WorkType } from '../sim/types';
 import { esc, fixed, int, pct, rm, tag } from './dom';
 import { actNow } from '../sim/acts';
+import { masteryPart, seasonPart } from './season';
 import { farPart, renewPart } from './borneo';
 import { actPart, busMore, cityEditor, crewPart, modeName } from './south';
 import type { View } from './views';
@@ -37,13 +38,13 @@ export function storyTab(v: View) {
     <p>${t('act.now', { n: int(now), goal: st.act.target })}</p>${bar(now, st.act.target, t('top.goal', { n: int(now), goal: st.act.target }))}<p><small>${won ? '' : t('act.streak', { n: st.act.streak }) + ' '}${t('act.branch')}</small></p>`;
   return `${a > 1 ? `${a > 3 ? actPart(g, 4) : ''}${a === 3 ? actPart(g, 3) : a > 3 ? `<details><summary>${t('act.name3')}</summary>${actPart(g, 3).replace(/<h2>.*?<\/h2>/, '')}</details>` : ''}${a === 2 ? actPart(g, 2) : `<details><summary>${t('act.name2')}</summary>${actPart(g, 2).replace(/<h2>.*?<\/h2>/, '')}</details>`}<details><summary>${t('act.title')}</summary>${first}</details>` : `<h2>${t('act.title')}</h2>${first}`}
     ${q.active.length ? `<h3>${t('qs.active')}</h3>${q.active.map((r) => { const d = questOf(r.id), s = d.stages[r.stage]; return `<article class="card" data-quest="${r.id}"><h4>${t(K(`q.${r.id}.title`))}</h4>${r.result ? `<p>${say(r.result)}</p>` : ''}
-      ${s.type === 'wait' ? `<p>${t(K(`q.${r.id}.${r.stage}`))} <small>${t('days.left', { n: Math.max(0, s.days - (st.day - r.since)) })}</small></p>` : ''}
-      ${s.type === 'choice' ? `<p>${t(K(`q.${r.id}.${r.stage}`))}</p>${s.choices.filter((c) => !c.needs || test(g, c.needs, r)).map((c) => btn(`choose|${r.id}|${c.id}`, `<b>${t(K(`q.${r.id}.${r.stage}.${c.id}.label`))}</b><small>${t(K(`q.${r.id}.${r.stage}.${c.id}.cost`))}</small>`, { cls: 'choice' })).join('')}` : ''}</article>`; }).join('')}` : ''}
-    <h3>${t('qs.offers')}</h3>${q.offers.length ? q.offers.map((r) => `<article class="card" data-quest="${r.id}"><h4>${t(K(`q.${r.id}.title`))}</h4><p>${t(K(`q.${r.id}.offer`))}</p><p><small>${t('qs.cause', { why: t(K(`q.${r.id}.cause`), { station: r.ctx.station ? name(g, r.ctx.station) : '' }) })} ${t(K(`q.${r.id}.people`))} ${t('qs.until', { n: Math.max(0, (questOf(r.id).offerDays ?? 90) - (st.day - r.since)) })}</small></p>
+      ${s.type === 'wait' ? `<p>${t(K(`q.${r.id}.${r.stage}`), placeOf(g, r))} <small>${t('days.left', { n: Math.max(0, s.days - (st.day - r.since)) })}</small></p>` : ''}
+      ${s.type === 'choice' ? `<p>${t(K(`q.${r.id}.${r.stage}`), placeOf(g, r))}</p>${s.choices.filter((c) => !c.needs || test(g, c.needs, r)).map((c) => btn(`choose|${r.id}|${c.id}`, `<b>${t(K(`q.${r.id}.${r.stage}.${c.id}.label`), placeOf(g, r))}</b><small>${t(K(`q.${r.id}.${r.stage}.${c.id}.cost`), placeOf(g, r))}</small>`, { cls: 'choice' })).join('')}` : ''}</article>`; }).join('')}` : ''}
+    ${seasonPart(v)}<h3>${t('qs.offers')}</h3>${q.offers.length ? q.offers.map((r) => `<article class="card" data-quest="${r.id}"><h4>${t(K(`q.${r.id}.title`))}</h4><p>${t(K(`q.${r.id}.offer`), placeOf(g, r))}</p><p><small>${t('qs.cause', { why: t(K(`q.${r.id}.cause`), placeOf(g, r)) })} ${t(K(`q.${r.id}.people`), placeOf(g, r))} ${t('qs.until', { n: Math.max(0, (questOf(r.id).offerDays ?? 90) - (st.day - r.since)) })}</small></p>
       <div class="row">${btn(`accept|${r.id}`, t('qs.accept'), { main: true })}${btn(`decline|${r.id}`, t('qs.decline'))}${r.ctx.edge || r.ctx.station ? btn(`show|${r.ctx.edge ? 'edge' : 'station'}|${r.ctx.edge ?? r.ctx.station}`, t('qs.show')) : ''}</div></article>`).join('') : `<p>${t('qs.none')}</p>`}
-    ${st.standing.length ? `<h3>${t('qs.standing')}</h3><table>${st.standing.map((s) => `<tr><td>${say(s.name)}<br><small>${t('cost.month', { n: rm(s.perMonth) })}</small></td><td class="n">${btn(`standing|${s.id}`, t('qs.stop'))}</td></tr>`).join('')}</table>` : ''}
+    ${st.standing.length ? `<h3>${t('qs.standing')}</h3><table>${st.standing.map((s) => `<tr><td>${say(s.name)}<br><small>${t(s.perMonth < 0 ? 'income.month' : 'cost.month', { n: rm(Math.abs(s.perMonth)) })}</small></td><td class="n">${s.perMonth < 0 ? '' : btn(`standing|${s.id}`, t('qs.stop'))}</td></tr>`).join('')}</table>` : ''}
     ${board ? `<h3>${t('qs.board')}</h3><ul class="plain">${board}</ul>` : ''}
-    ${q.past.length ? `<h3>${t('qs.past')}</h3>${q.past.slice().reverse().map((p) => `<details><summary>${t(K(`q.${p.id}.title`))} <small>${dateName(p.day)}</small></summary><p>${p.end ? t(K(`q.${p.id}.${p.end}`)) : t('qs.declined')}</p></details>`).join('')}` : ''}
+    ${q.past.length ? `<h3>${t('qs.past')}</h3>${q.past.slice().reverse().map((p) => `<details><summary>${t(K(`q.${p.id}.title`))} <small>${dateName(p.day)}</small></summary><p>${p.end ? t(K(`q.${p.id}.${p.end}`), { station: p.at ? name(g, p.at) : '' }) : t('qs.declined')}</p></details>`).join('')}` : ''}
     <p>${t('qs.invented')} ${tag('invented')}</p>`;
 }
 
@@ -132,7 +133,7 @@ export function skillsTab(v: View) {
   return `<h2>${t('s.title', { n: l.level })}</h2>${bar(l.into, l.need, t('s.next', { have: int(l.into), need: int(l.need) }))}<p>${t('s.next', { have: int(l.into), need: int(l.need) })}</p><p>${t('s.intro')}</p>
     ${p.sandbox ? `<p class="note">${t('s.sandbox')}</p>` : `<p><b>${t('s.points', { n: points })}</b></p><h3>${t('s.offer')}</h3><table>${offers.map((s) => line(s, btn(`learn|${s.id}`, t('s.learn'), { off: points < 1 }))).join('')}</table>`}
     ${fuel || g.has('reserve') ? `<h3>${t('branch.finance')}</h3>${fuel}${g.has('reserve') ? `<div class="row">${btn('tool|reserveIn', t('tool.reserveIn'))}${st.regions.peninsula.reserve ? btn('tool|reserveOut', t('tool.reserveOut', { n: rm(st.regions.peninsula.reserve) })) : ''}</div>` : ''}` : ''}
-    <h3>${t('s.major')}</h3><table>${majors.map((s) => line(s, g.has(s.id) ? '✓' : '')).join('')}</table>
+    ${l.level >= 40 || p.sandbox ? masteryPart(g) : ''}<h3>${t('s.major')}</h3><table>${majors.filter((s) => s.level <= Math.max(50, l.level + 30) && (s.level > l.level - 30 || s.level <= 100)).map((s) => line(s, g.has(s.id) ? '✓' : '')).join('')}</table>
     ${p.sandbox ? '' : `<h3>${t('s.own')}</h3>${own.length ? `<table>${own.map((s) => line(s, '✓')).join('')}</table>` : `<p>${t('s.none')}</p>`}`}<p>${t('fallback.money', { f: Math.round(st.relations.federal), j: Math.round(st.relations.state.Johor ?? 50) })}</p><p>${t('s.invented')} ${tag('invented')}</p>`;
 }
 

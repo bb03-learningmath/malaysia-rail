@@ -37,7 +37,7 @@ paused or at Dispatcher speed, 45% Normal and 15% Fast.
 
 At the written speeds a three-year train order arrives after 37 minutes at Normal, and the campaign would end around the year 2840.
 **Decision:** 10 seconds and 2 seconds as defaults, with "skip to next event" for quiet stretches. Speeds stay in config either way.
-120 years is still long, so Milestone 5 should check pace again.
+120 years is still long. Milestone 5 measured it again: about 80 game years, see Part B.
 
 ## Cut or postponed
 
@@ -105,7 +105,18 @@ Simplified against the plan: trams do not have depots or conflicts at single jun
 6. The tools of D8 and D10 that 4a had left out (`src/sim/last.ts`): bicycles, booked cars and vans on demand; live times; a map of who can reach a station in 15, 30 and 45 minutes; the quests School Run, Clinic Day and Island Connection; ready-made hourly, half-hourly and quarter-hourly timetables; a check of ride times between meeting points; one ticket with a promise; and a score for people within 30 minutes of a useful train.
 
 Choices made while building: both governments pay a monthly sum towards trains on agreed lines and renewed track, because Sabah otherwise ran out of money after every improvement. Winning Act 3 also brings a building grant to Sabah and Sarawak. The scenario about the old line in Kuching was optional and is not built.
-**Milestones 5 to 7:** as in the table in D1.
+
+**Milestone 5, balance and content: done on 24 December 2026**
+1. Eight first steps for new players, in English and Malay (`src/ui/season.ts`).
+2. Long holidays with extra trains, and ten kinds of events (`src/sim/season.ts`).
+3. Twenty more written requests, 30 in all, and five kinds that repeat at different stations (`src/data/quests5.ts`).
+4. Staff who look after timetables or feeder buses for a wage (`src/sim/staff.ts`).
+5. Lasting small gains from level 51, large skills up to level 500, and train colours after that (`src/sim/mastery.ts`).
+6. Balance: XP for good months was cut after scripted players rose too fast, and a year of sound accounts wins back part of a grant that a rescue had cut. A test follows every land plan near a station for 15 years.
+
+Pace: the scripted players need about 15 game years for Acts 1 to 4 and end them near level 270. Steady play after that reaches level 500 after about 67 hours of running time, without the time a person needs to think at the speeds in Part A.
+
+**Milestones 6 and 7:** as in the table in D1.
 
 # Part C. Milestone 1 data model changes
 

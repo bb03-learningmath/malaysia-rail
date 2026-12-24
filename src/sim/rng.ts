@@ -11,5 +11,6 @@ export function rand(seed: number, stream: string, day: number, key = ''): numbe
   t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
+export const pick = <T>(list: T[], seed: number, stream: string, day: number, key = ''): T => list[Math.floor(rand(seed, stream, day, key) * list.length)];
 /** Uniform in [-1, 1). */
 export const signed = (seed: number, stream: string, day: number, key = '') => rand(seed, stream, day, key) * 2 - 1;

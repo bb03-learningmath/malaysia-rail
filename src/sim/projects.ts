@@ -9,6 +9,7 @@ import { SITES } from '../data/sites';
 import { buildFactor, drawBids, firmOf, onStep, soilAt, stepOf } from './building';
 import { calendarMonth } from './calendar';
 import type { Game, Result } from './game';
+import { gain, less } from './mastery';
 import { capitalStop, drawFund, fundFor, fundLeft } from './finance';
 import { haversineKm } from './graph';
 import { rand, signed } from './rng';
@@ -62,7 +63,7 @@ function daysFor(g: Game, p: Project, s: StageId): number {
   if (s === 'land') return Math.round(base * (1.4 - (rel.state.Johor ?? 50) / 125) * (g.has('relocation') ? 0.9 : 1) * (p.groups.some((x) => x.id === 'reserve' && x.support < -10) ? 1.6 : 1));
   return base;
 }
-function enter(g: Game, p: Project, s: StageId) { p.stage = s; p.days = p.left = daysFor(g, p, s); p.blocked = null; p.ask = null; }
+function enter(g: Game, p: Project, s: StageId) { p.stage = s; p.days = p.left = Math.round(daysFor(g, p, s) * (['study', 'talks', 'route', 'deal', 'submission', 'display', 'environment', 'land', 'permits'].includes(s) ? less(g, 'approvals') : 1)); p.blocked = null; p.ask = null; }
 
 export interface Plan { slot?: number; method?: 'night' | 'close'; guard?: 'barriers' | 'bridge'; route?: RouteId; wired?: boolean; tracks?: 1 | 2; lanes?: boolean; bus?: BusRoute; gauge?: 1000 | 1435 }
 const purposeOf = (u: string) => (isPiece(u as UpgradeId) ? PIECES[u as 'moto'].fund : u === 'busBay' || u === 'gate' ? 'access' : 'stations');
@@ -116,7 +117,7 @@ export function propose(g: Game, kind: Project['kind'], at: string[], upgrade?: 
 }
 /** Pays for a project: matching grants first, then cash. */
 export const payFor = (g: Game, p: Project, n: number) => pay(g, p, n);
-function pay(g: Game, p: Project, n: number) { p.paid += n; g.pay(p.region, 'projects', p.at, n); const from = drawFund(g, p.region, fundOf(p), n); if (from) g.pay(p.region, 'capitalGrant', p.at, -from); }
+function pay(g: Game, p: Project, n: number) { if (n > 0) n = Math.round(n * less(g, 'build')); p.paid += n; g.pay(p.region, 'projects', p.at, n); const from = drawFund(g, p.region, fundOf(p), n); if (from) g.pay(p.region, 'capitalGrant', p.at, -from); }
 
 const STEPS = BUILD.steps.map((x) => x[0]);
 const TALKABLE: StageId[] = ['study', 'talks', 'submission', 'display'];
@@ -162,7 +163,7 @@ const court = (g: Game, p: Project) => { p.ask = 'court'; p.blocked = { key: 'bl
 const stateFor = (g: Game, p: Project) => (p.kind === 'line' || p.kind === 'coach' ? lineData(g, p.at as LineId).stops[0].state : g.graph.stations.get(p.at)?.state ?? 'Johor');
 export const relOf = (g: Game, name: string, by: number) => (name === 'federal' ? rel(g, 'federal', by) : rel(g, 'state', by, name));
 export function rel(g: Game, who: 'federal' | 'state', by: number, state = 'Johor') { const r = g.state.relations; if (who === 'federal') r.federal = Math.max(0, Math.min(100, r.federal + by)); else r.state[state] = Math.max(0, Math.min(100, (r.state[state] ?? 50) + by)); }
-export function trust(g: Game, at: string, by: number) { g.state.trust[at] = Math.max(0, Math.min(100, (g.state.trust[at] ?? 50) + by)); g.bump(); }
+export function trust(g: Game, at: string, by: number) { if (by > 0) by *= 1 + gain(g, 'trust'); g.state.trust[at] = Math.max(0, Math.min(100, (g.state.trust[at] ?? 50) + by)); g.bump(); }
 
 /** Station whose neighbours notice the works. */
 const nearOf = (g: Game, p: Project) => (p.kind === 'renew' ? undefined : p.kind === 'line' || p.kind === 'coach' ? lineData(g, p.at as LineId).start : p.kind === 'double' || p.kind === 'wire' ? g.nearStation(g.graph.edges.get(p.at)!) : p.kind === 'crossing' ? g.nearStation(g.graph.edges.get(crossingEdge(g, p.at))!) : p.at) ?? p.at;

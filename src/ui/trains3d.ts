@@ -16,6 +16,8 @@ export class TrainLayer implements CustomLayerInterface {
   id = 'trains'; type = 'custom' as const; renderingMode = '3d' as const;
   minute = 480;
   selectedService: string | null = null;
+  /** A colour the player has chosen for all passenger trains; 0 keeps one colour for each type. */
+  paint = 0;
   private map!: MlMap; private renderer!: THREE.WebGLRenderer;
   private scene = new THREE.Scene(); private camera = new THREE.Camera();
   private body!: THREE.InstancedMesh; private trim!: THREE.InstancedMesh; private halls!: THREE.InstancedMesh; private roofs!: THREE.InstancedMesh;
@@ -104,7 +106,7 @@ export class TrainLayer implements CustomLayerInterface {
         const freightCar = st.freight && i > 0, front = i === 0;
         scl.set(t.stock === 'coach' ? scale * 0.55 : scale, wide, wide * (freightCar ? 0.8 : front ? 1.12 : 1)); mat.compose(pos, quat, scl);
         this.body.setMatrixAt(n, mat);
-        col.setHex(freightCar ? BOXES[(i + t.id.length) % BOXES.length] : LIVERY[t.stock]); if (dim) col.lerp(new THREE.Color(0xb9c0bd), 0.75);
+        col.setHex(freightCar ? BOXES[(i + t.id.length) % BOXES.length] : this.paint || LIVERY[t.stock]); if (dim) col.lerp(new THREE.Color(0xb9c0bd), 0.75);
         this.body.setColorAt(n, col); n++;
         if (!freightCar) this.trim.setMatrixAt(ntrim++, mat);
       }

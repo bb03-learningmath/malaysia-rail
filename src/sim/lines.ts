@@ -4,6 +4,7 @@ import { BORNEO, CUSTOMERS, freightStock, GOODS, GOV } from '../config/m4b';
 import { COACH, HUB, LINE_COST as C, LINES as L } from '../config/m4';
 import { fits } from './gov';
 import { priceOf, tonnesAt } from './freight';
+import { big } from './mastery';
 import type { Game, Result } from './game';
 import { levelOf } from './progress';
 import { setsNeeded } from './timetable';
@@ -67,9 +68,10 @@ function weigh(g: Game, id: LineId, o: ReturnType<typeof answers>[number]): Case
 /** Every answer side by side, on the same assumptions: today's timetable, one all-stops service, feeder buses at the new stops, settled ridership. */
 export const caseFor = (g: Game, id: LineId): CaseOption[] => [NOTHING, ...answers(g, id).map((o) => weigh(g, id, o)).filter((x) => !!x)];
 
+export const studyDays = (g: Game) => Math.round(L.study.days * (1 - big(g, 'study')));
 export function studyLine(g: Game, id: LineId): Result {
   const st = g.state, x = st.lines[id], r = regionOfLine(g, id); if (!lineOpen(g, id)) return g.no('actFirst', { n: L.act[id], level: r === 'sarawak' ? L.sarawakLevel : L.level[L.act[id]] }); if (waitsFor(g, id)) return g.no('lineFirst', { name: lineName(g, waitsFor(g, id)!) }); if (x?.due) return g.no('already');
-  if (st.regions[r].cash < L.study.cost) return g.no('noCash'); g.pay(r, 'projects', id, L.study.cost); st.lines[id] = { ...x, due: st.day + L.study.days }; g.choice(); return { ok: true };
+  if (st.regions[r].cash < L.study.cost) return g.no('noCash'); g.pay(r, 'projects', id, L.study.cost); st.lines[id] = { ...x, due: st.day + studyDays(g) }; g.choice(); return { ok: true };
 }
 /** Buys the right to a strip of land long before anything is built. It lapses after some years. */
 export function reserveLine(g: Game, id: LineId, route: RouteId): Result {

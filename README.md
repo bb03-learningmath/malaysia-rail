@@ -1,9 +1,9 @@
 # Restoring Malayan Rail
 
 A browser game about running a fictional rail agency in Peninsular Malaysia, Sabah and Sarawak.
-**Status:** the game is being built in seven stages, called milestones. Milestones 1 to 4 are playable. You run the
+**Status:** the game is being built in seven stages, called milestones. Milestones 1 to 5 are playable. You run the
 existing network, rebuild stations, add new lines and city routes, and play the first four chapters of the story, called
-acts. Still to come: a tutorial, more events and requests, train orders and local factories.
+acts. Still to come: train orders and local factories.
 [DESIGN.md](DESIGN.md) has the full plan.
 
 The agency, its budget and its decisions are fictional. The game has no link to any real operator or
@@ -34,6 +34,8 @@ npm test
 The map fills the screen. A panel with tabs stands on the left, the details of whatever you choose appear on the right, the
 calendar is at the bottom, and money, goal, level and Menu are at the top. Good results raise your level, and some tools open
 only at a certain level. A game year takes about an hour at Normal speed and about 12 minutes at Fast.
+
+The first game opens with eight short steps that point at the right buttons. You can close them, and the Menu shows them again.
 
 The calendar starts paused on 1 January 2027. A service is a train route with its own timetable and fares.
 Choose one in the left panel to change it, or start a new one between two stations on working track. Then pick a speed:
@@ -107,8 +109,10 @@ A railway usually loses more money each year than a coach. The Money and Service
 
 - **Repairs:** track, signals, wires, bridges and trains wear out and break down. The game plans the repairs for you unless you
   turn that off in the Repairs tab. To plan a job yourself, choose a piece of track on the map.
-- **Story:** people send requests for help. You can say no. Some promises cost money every month.
-- **Skills:** good results earn experience points (XP). Each level brings a point to spend in the Skills tab, and larger unlocks come at every tenth level up to 80 and at level 100. Levels go on after 100, but no skills exist beyond it yet.
+- **Story:** people send requests for help. There are 30 written ones, and five smaller kinds that come back at different stations. You can say no. Some promises cost money every month.
+- **Holidays and events:** the Story tab announces long holidays, when long-distance trains fill up, and you can plan extra trains for them. Haze, heat, a cup final and other events last some days, and most have an answer you can pay for.
+- **Let staff do it:** at the end of the Services tab. For a monthly wage, staff keep the timetables or the feeder buses in order. You can keep single services in your own hands.
+- **Skills:** good results earn experience points (XP). Each level brings a point to spend in the Skills tab, and larger unlocks come at every tenth level up to 80 and at level 100. From level 51, most levels bring a point for small lasting gains, such as track that wears more slowly. Larger skills go on up to level 500, and each level after that opens a colour for your trains.
 
 The Menu starts a sandbox game with every skill open, with or without money. It also holds hard mode, and a low-detail setting for slower computers.
 
@@ -133,7 +137,8 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - Scripted test players won Act 2 in about 3 game years and Act 3 in about 2, with coaches and rapid buses only. One scripted player won Act 4 in about 9 more, with both a railway in Sabah and goods in Sarawak. Nobody has played any of these acts by hand from start to finish.
 - In Sabah and Sarawak, goods customers, claims to land, leaders and elections are invented. The state governments there are judged by the same rules as every other government in the game.
 - Approvals are simplified, and the laws behind them were not read in full. See [APPROVALS.md](APPROVALS.md).
-- The game has 500 levels and aims for about 100 hours of play. A calculation from an assumed good year of play gave about 86 hours. That figure leaves out the new lines of Acts 2 and 3.
+- The game has 500 levels and aims for about 100 hours of play. A calculation from four scripted acts, followed by steady play, gives about 67 hours. It leaves out the time a person needs to read and decide, and nobody has played that far.
+- The dates of moving holidays such as Hari Raya and Chinese New Year are estimates and can be a day or two off. How many people travel then is invented.
 - An overnight train and an early train of the next day can overlap on single track, because each game day starts at 4 am.
 
 **The numbers**
@@ -158,6 +163,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 | `src/config/balance.ts` | Balance numbers for trains, riders and money, commented and tagged sourced, estimated or invented |
 | `src/config/works.ts` | The same for repairs, buses, projects, levels and Act 1 |
 | `src/config/m4.ts` | The same for roads, new lines, city routes, land, support, power and Acts 2 and 3 |
+| `src/config/m5.ts` | The same for holidays, events, staff help and levels beyond 50 |
 | `src/config/m4b.ts` | The same for Sabah and Sarawak, governments, goods, tickets and Act 4 |
 | `src/config/m3.ts` | The same for station works, builders, grants, second tracks and level crossings |
 | `src/data/` | Halt sites, skills, story steps and requests |

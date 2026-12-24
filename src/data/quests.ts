@@ -5,6 +5,7 @@
  * `branch` (first matching condition wins) and `end`. Conditions and effects are listed in src/sim/quests.ts.
  * `npm test` runs the validator over this file: unreachable stages, missing texts, unknown facts and impossible numbers.
  */
+import { QUESTS5 } from './quests5';
 export interface Tx { en: string; ms: string }
 export type Cond = [fact: string, op: '<' | '<=' | '>' | '>=' | '==', value: number] | { all: Cond[] } | { any: Cond[] } | { not: Cond };
 export interface Effect { do: string; n?: number; name?: string; text?: Tx; who?: string }
@@ -15,12 +16,12 @@ export type Stage =
   | { type: 'branch'; branches: { if: Cond; next: string }[]; else: string }
   | { type: 'end'; text: Tx; good: boolean; effects?: Effect[] };
 export interface Quest {
-  id: string; kind: 'community' | 'investigation' | 'people' | 'lastmile' | 'emergency' | 'main';
+  id: string; kind: 'community' | 'investigation' | 'people' | 'lastmile' | 'emergency' | 'heritage' | 'freight' | 'festive' | 'main'; /** Offered again, for other places. */ repeat?: true;
   title: Tx; people: Tx; cause: Tx; offer: Tx; find: string; when: Cond; urgent?: boolean; offerDays?: number; start: string; stages: Record<string, Stage>;
 }
 const x = (en: string, ms: string): Tx => ({ en, ms });
 
-export const QUESTS_DATA: Quest[] = [
+const FIRST: Quest[] = [
   {
     id: 'last25', kind: 'lastmile', find: 'newStop', when: ['day', '>=', 1], offerDays: 180,
     title: x('The Last 25 Kilometres', '25 Kilometer Terakhir'), people: x('Cik Suraya, a nurse. Encik Wong, who sells dried fish. Pak Din, who owns the only taxi.', 'Cik Suraya, jururawat. Encik Wong, penjual ikan kering. Pak Din, pemilik satu-satunya teksi.'),
@@ -252,6 +253,7 @@ export const QUESTS_DATA: Quest[] = [
     },
   },
 ];
+export const QUESTS_DATA: Quest[] = [...FIRST, ...QUESTS5];
 /** Every quest text under a key such as q.gap.title or q.gap.choose.bridge.label. */
 export function questTexts(lang: 'en' | 'ms'): Record<string, string> {
   const out: Record<string, string> = {};

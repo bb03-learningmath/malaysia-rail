@@ -92,6 +92,12 @@ opening condition of track, signals, wire, bridges and stations. No public data 
 Also invented: failure rates, repair times and costs, the number of crews, project costs and lengths,
 residents' views, XP and skill effects, building firms and their offers, soil, the price of steel and cement, the chance of winning a grant, bus firms, developers, what land plans do, public support, and the places where electric trains get their power, with their limits. All the people, villages and firms in the requests are made up.
 
+## Holidays and events
+
+The dates of Hari Raya Aidilfitri and Chinese New Year are worked out from the lunar calendar and can be a day or two off
+(estimated). The harvest festivals at the end of May and the start of June and the holidays at the end of the year have fixed dates. How many people travel, how often
+events such as haze or a closed highway happen, and what the answers cost are invented.
+
 ## New halts in southern Johor
 
 | Halt | Label | Basis |

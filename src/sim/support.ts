@@ -1,10 +1,12 @@
 /** Public money for services that lose money but matter to the people who use them. The budget is small, and there are conditions. */
 import { SUPPORT as S } from '../config/m4';
+import { big } from './mastery';
 import type { Game, Result } from './game';
 
 /** Average result of a service over the last three months, RM a month, and its riders a day. */
 export function resultOf(g: Game, id: string): { net: number; riders: number; months: number } { const r = g.state.regions[g.service(id)?.region ?? 'peninsula'].reports.slice(-3).map((m) => m.byService[id]).filter(Boolean); return { net: r.reduce((a, x) => a + x.fares - x.cost, 0) / Math.max(1, r.length), riders: r.reduce((a, x) => a + x.riders, 0) / Math.max(1, r.length), months: r.length }; }
-export const supportLeft = (g: Game) => S.perMonth * (0.7 + (g.state.relations.federal / 50) * 0.3) * (g.has('advocate') ? 1.15 : 1) - g.state.support.reduce((a, x) => a + x.perMonth, 0);
+const limitOf = (g: Game) => S.perMonth * (1 + big(g, 'support'));
+export const supportLeft = (g: Game) => limitOf(g) * (0.7 + (g.state.relations.federal / 50) * 0.3) * (g.has('advocate') ? 1.15 : 1) - g.state.support.reduce((a, x) => a + x.perMonth, 0);
 /** What the ministry would pay a month: part of the loss, up to a sum for each rider. Small places count for more. */
 export function supportFor(g: Game, id: string): { perMonth: number; small: number; loss: number } | null {
   const s = g.service(id), r = resultOf(g, id); if (!s || !s.fare || r.months < 1 || r.net >= 0) return null;

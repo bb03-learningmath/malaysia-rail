@@ -12,6 +12,7 @@ import { possibleStops } from './actions';
 import { bar, btn, busesTab, careTab, projectsTab, skillsTab, storyTab, trackForm, workForm } from './panels';
 import { powerOf } from '../sim/power';
 import { actNow } from '../sim/acts';
+import { helpPart } from './season';
 import { goodsTab, govPart, lastPart, patternPart, reachPart, ticketPart } from './borneo';
 import { fairPart, goalOf, linesTab, placePart, powerPart, quadPart, supportPart, type CityPlan, type LinePlan } from './south';
 import { dur, esc, fixed, hhmm, int, pct, riders, rm, signedRm, tag } from './dom';
@@ -58,7 +59,7 @@ function servicesTab(v: View) {
   if (v.region === 'sarawak' && !list.length) return `<h2>${t('sarawak.title')}</h2><p>${t('sarawak.p1')}</p><p>${t('sarawak.p2')}</p><p class="note">${t('sarawak.p3')}</p>`;
   return `<h2>${t('svc.title', { region: regionName(v.region) })}</h2><p>${t('svc.intro')}</p>
     ${list.map((s) => svcButton(v, s, s.status === 'paused' ? '&nbsp;' : STOCK[s.stock].freight ? t('svc.freight') : `${riders(now(v, s))}<br><small>${t('svc.perDay')}</small>`)).join('')}
-    <div class="row"><button class="main" data-a="new" data-k="new">${t('svc.new')}</button></div>`;
+    <div class="row"><button class="main" data-a="new" data-k="new">${t('svc.new')}</button></div>${helpPart(v)}`;
 }
 
 const conditionText = (c: Condition) => (c.known === null ? t('cond.never') : c.seen < 0 ? t('cond.before', { n: Math.round(c.known) }) : t('cond.value', { n: Math.round(c.known), date: dateName(c.seen) }));
@@ -85,7 +86,7 @@ function moneyTab(v: View) {
   for (const e of st.entries) soFar[e.cat] = (soFar[e.cat] ?? 0) + e.amount;
   return `<h2>${t('m.title', { region: regionName(r) })}</h2><p>${t('m.intro')}</p>
     <p class="note state${st.trouble}"><b>${['✓', '!', '!!', '!!!', '✕'][st.trouble]} ${t(K('m.state' + st.trouble))}</b><br>${t(K('m.stateD' + st.trouble), { date: dateName(Math.max(0, st.until)) })}</p>
-    <table>${row(t('m.cash'), rm(st.cash))}${row(t('m.loan'), rm(st.loan))}${row(t('m.limit'), rm(REGION_BUDGET[r].creditLimit))}${row(t('m.grant'), rm(REGION_BUDGET[r].grantPerMonth * (1 - RESCUE.grantCut * Math.min(RESCUE.maxCuts, st.rescues))), 'invented')}</table>
+    <table>${row(t('m.cash'), rm(st.cash))}${row(t('m.loan'), rm(st.loan))}${row(t('m.limit'), rm(v.game.creditOf(r)))}${row(t('m.grant'), rm(REGION_BUDGET[r].grantPerMonth * (1 - RESCUE.grantCut * Math.min(RESCUE.maxCuts, st.rescues))), 'invented')}</table>
     <h3>${t('m.ahead')}</h3>${last ? `<table>${row(t('m.aheadRun'), signedRm(o.running))}${o.building ? row(t('m.aheadBuild'), signedRm(o.building)) : ''}</table><p>${Number.isFinite(o.months) ? t('m.aheadMonths', { n: Math.floor(o.months), all: Number.isFinite(o.withLoan) ? Math.floor(o.withLoan) : '–' }) : t('m.aheadUp')} ${tag('estimated')}</p>` : `<p>${t('m.aheadNone')}</p>`}
     ${ledger(t('m.soFar'), soFar)}
     <h3>${t('m.funds')}</h3><p>${t('m.fundsWhy')}</p>${st.funds.map((f) => `<p>${t('m.fundLeft', { purpose: t(K('fund.' + f.purpose)), n: rm(f.left), date: dateName(f.until) })}</p>`).join('')}${st.bid ? `<p>${t('m.fundWait', { purpose: t(K('fund.' + st.bid.purpose)), date: dateName(st.bid.day) })}</p>` : day - st.lastBid < FUND_RULES.gap ? `<p>${t('why.fundWait', { n: FUND_RULES.gap - (day - st.lastBid) })}</p>` : `<p>${t('m.fundChance', { n: pct(fundChance(g, r)) })} ${tag('invented')}</p><div class="row col">${(Object.keys(FUNDS) as FundId[]).map((f) => btn(`fund|${f}`, t('m.fundAsk', { purpose: t(K('fund.' + f)), n: rm(FUNDS[f].amount[r]) }))).join('')}</div>`}
@@ -193,6 +194,6 @@ function serviceView(v: View, s: ServiceSpec, err: string) {
       ${fr ? '' : `<label>${t('e.cars')}<input name="cars" type="number" min="2" max="12" value="${s.cars ?? STOCK[s.stock].cars}" required></label>`}${!fr && g.has('peak') ? `<label>${t('e.peak')}<input name="peak" type="number" min="0" max="20" value="${s.peakExtra ?? 0}"></label>` : ''}${fare && g.has('offPeak') ? `<label>${t('e.offPeak')}<input name="offpeak" type="number" min="0" max="50" value="${Math.round((fare.offPeak ?? 0) * 100)}"></label>` : ''}
       ${!fr && g.has('pass') ? `<label class="check wide"><input name="pass" type="checkbox" ${s.pass ? 'checked' : ''}> ${t('e.pass')}</label>` : ''}${g.has('priority') ? `<label class="check wide"><input name="priority" type="checkbox" ${s.priority ? 'checked' : ''}> ${t('e.priority')}</label>` : ''}
       <div class="wide row"><button class="main">${t('e.save')}</button><button type="button" data-a="toggle">${t(on ? 'e.pause' : 'e.restart')}</button>${s.category === 'own' ? `<button type="button" data-a="delete">${t('e.delete')}</button>` : ''}</div></form>
-    <p>${t('e.cost', { cost: rm(COSTS.changeServiceFee) })}</p>${supportPart(g, s)}${patternPart(g, s)}
+    <p>${t('e.cost', { cost: rm(COSTS.changeServiceFee) })}</p>${supportPart(g, s)}${patternPart(g, s)}${s.fare ? `<label class="check"><input type="checkbox" data-s="mine" data-id="${s.id}" data-k="mine" ${s.hands ? 'checked' : ''}> ${t('hp.mine')}</label>` : ''}
     <h3>${t('d.stops')}</h3>${fr ? `<p>${s.stops.map((x) => esc(stationName(g, x))).join(', ')}</p>` : stopsForm(g, s)}`;
 }

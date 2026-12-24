@@ -2,9 +2,10 @@ import { m2en } from './m2';
 import { m3en } from './m3';
 import { m4en } from './m4';
 import { m4ben } from './m4b';
+import { m5en } from './m5';
 /** English text. Every key here must also be in ms.ts; a test checks this. {name} marks a value filled in by the game. */
 export const en = {
-  ...m2en, ...m3en, ...m4en, ...m4ben,
+  ...m2en, ...m3en, ...m4en, ...m4ben, ...m5en,
   'app.title': 'Restoring Malayan Rail', 'app.loading': 'Loading the network…', 'app.failed': 'The game could not start. {why}', 'app.skip': 'Skip to services',
   'app.map': 'Map of the railway. Use Find or the panels to reach lines and stations by keyboard.', 'app.panel': 'Region management', 'app.details': 'Details of the selected item',
   'region.peninsula': 'Peninsula', 'region.sabah': 'Sabah', 'region.sarawak': 'Sarawak', 'region.group': 'Region',

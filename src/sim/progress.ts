@@ -14,6 +14,7 @@ export function levelOf(xp: number): { level: number; into: number; need: number
 }
 export const hoursTo = (level: number) => { let m = 0; for (let l = 1; l <= level; l++) m += xpForLevel(l) / XP.perMinute; return m / 60; };
 
+export { masteryLeft } from './mastery';
 export const majors = SKILLS.filter((s) => s.branch === 'major');
 export const pointsLeft = (g: Game) => { const l = levelOf(g.state.player.xp).level; return SKILLS.filter((s) => s.branch !== 'major' && s.level <= l).length - g.state.player.skills.length; };
 export const onOffer = (g: Game) => { const l = levelOf(g.state.player.xp).level; return SKILLS.filter((s) => s.branch !== 'major' && s.level <= l + LOOK_AHEAD && !g.has(s.id)); };

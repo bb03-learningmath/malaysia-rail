@@ -5,7 +5,7 @@ import type { TextKey } from '../i18n/en';
 import { claimPay, renewCost, renewed, renewKm, renewOpen, renewShare } from '../sim/borneo';
 import { offerFor, roadPrice, tonnesIn } from '../sim/freight';
 import type { Game } from '../sim/game';
-import { FIRST_DEAL, regionOfGov, scoreDeal, standing, stateOf } from '../sim/gov';
+import { briefGap, FIRST_DEAL, regionOfGov, scoreDeal, standing, stateOf } from '../sim/gov';
 import { hubFits, lastGain, reachScore, rings } from '../sim/last';
 import { buildCost, live } from '../sim/projects';
 import type { CareId, Deal, LineId, Project, RegionId, ServiceSpec } from '../sim/types';
@@ -57,7 +57,7 @@ export const tonnesPart = (g: Game) => { const n = tonnesIn(g, 'sarawak'), s = t
 // ---- governments ----
 export function govPart(v: View) {
   const g = v.game, st = g.state, list = ['federal', ...GOV.names.filter((n) => n !== 'federal' && regionOfGov(n) === v.region)];
-  return `<h3>${t('gov.title')}</h3>${list.map((n) => { const x = st.gov[n], wait = GOV.brief.gap - (st.day - x.met); return `<article class="card"><h4>${n === 'federal' ? t('gov.federal') : esc(n)}</h4><p>${t('gov.lead', { name: LEADERS[x.leader], a: t(K('want.' + x.wants[0])), b: t(K('want.' + x.wants[1])), year: 2027 + Math.floor(x.next / 365.25) })}<br>${t('gov.trust', { n: Math.round(standing(g, n)) })}</p>${bar(standing(g, n), 100, t('gov.trust', { n: Math.round(standing(g, n)) }))}${wait > 0 ? `<p><small>${t('gov.wait', { n: wait })}</small></p>` : btn(`brief|${n}`, t('gov.brief', { n: rm(GOV.brief.cost) }))}</article>`; }).join('')}<p>${t('gov.note')} ${tag('invented')}</p>`;
+  return `<h3>${t('gov.title')}</h3>${list.map((n) => { const x = st.gov[n], wait = briefGap(g) - (st.day - x.met); return `<article class="card"><h4>${n === 'federal' ? t('gov.federal') : esc(n)}</h4><p>${t('gov.lead', { name: LEADERS[x.leader], a: t(K('want.' + x.wants[0])), b: t(K('want.' + x.wants[1])), year: 2027 + Math.floor(x.next / 365.25) })}<br>${t('gov.trust', { n: Math.round(standing(g, n)) })}</p>${bar(standing(g, n), 100, t('gov.trust', { n: Math.round(standing(g, n)) }))}${wait > 0 ? `<p><small>${t('gov.wait', { n: wait })}</small></p>` : btn(`brief|${n}`, t('gov.brief', { n: rm(GOV.brief.cost) }))}</article>`; }).join('')}<p>${t('gov.note')} ${tag('invented')}</p>`;
 }
 
 // ---- the way to a station ----

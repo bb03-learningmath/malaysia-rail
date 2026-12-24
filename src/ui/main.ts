@@ -2,6 +2,9 @@ import '@fontsource/barlow/400.css'; import '@fontsource/barlow/600.css';
 import '@fontsource/barlow-semi-condensed/400.css'; import '@fontsource/barlow-semi-condensed/600.css';
 import './style.css';
 import { CALENDAR, COSTS, FARE_LIMITS, SAMPLE_MINUTES_PER_SECOND, SPEEDS, STOCK, TIMETABLE, wayOf } from '../config/balance';
+import { drawGuide, startGuide } from './season';
+import { setHelp } from '../sim/staff';
+import { PAINT } from '../config/m5';
 import { rings } from '../sim/last';
 import { dealOf } from './borneo';
 import { dateName, getLang, say, setLang, t, type Lang } from '../i18n';
@@ -63,7 +66,7 @@ async function boot() {
     map.onPick = (kind, id) => select({ kind, id }, false); map.onPlace = (lon, lat) => { if (!city) return false; addStop([lon, lat]); return true; };
     map.update(game.graph.net); frame(); setTrains(); render();
     load.remove(); requestAnimationFrame(tick); keys();
-    if (!restored) intro();
+    if (!restored) { startGuide(); drawGuide(game, ''); intro(); }
     addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
     Object.assign(window, { __game: game, __map: map }); // for browser tests
   } catch (e) { load.textContent = t('app.failed', { why: (e as Error).message }); throw e; }
@@ -83,7 +86,7 @@ function frame() {
 
 // ---- calendar and map time ----
 function setTrains() {
-  map.update(game.graph.net); const today = game.trainsToday(region), cut = game.disrupted(region);
+  map.trains.paint = game.state.player.paint ? parseInt(PAINT[game.state.player.paint].slice(1), 16) : 0; map.update(game.graph.net); const today = game.trainsToday(region), cut = game.disrupted(region);
   map.extras({
     buses: game.state.buses.filter((b) => b.status === 'running').map((b) => { const s = game.graph.stations.get(b.station)!; return { mode: b.mode ?? 'bus', path: b.path ?? [[s.lon, s.lat] as [number, number], ...b.stops], stops: b.stops }; }), plan: planned(), shut: [...cut.blocked.keys()],
     sites: live(game).filter((p) => p.kind === 'halt').map((p) => { const s = siteOn(game, p.at)!; return { n: SITES.find((x) => x.id === p.at)!.name, at: [s.lon, s.lat] as [number, number] }; }),
@@ -190,7 +193,7 @@ function render(daily = false) {
 let pressed = false, edited = false;
 addEventListener('pointerdown', () => (pressed = true), true); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => (pressed = false)), true);
 const panel = () => redraw($('#panel'), V.panel(view(), tab));
-function inspect(err = '') { const el = $('#inspect'); el.hidden = !sel; edited = false; if (sel) redraw(el, V.inspect(view(), err)); }
+function inspect(err = '') { const el = $('#inspect'); el.hidden = !sel; edited = false; if (sel) redraw(el, V.inspect(view(), err)); drawGuide(game, sel?.kind === 'service' ? sel.id : ''); }
 
 function setTab(x: V.Tab, focus = false) { tab = x; render(); $('#panel').scrollTop = 0; $('#panel').classList.remove('closed'); if (focus) $(`#tab-${x}`).focus(); }
 function setRegion(r: RegionId, fly = true) {
@@ -229,6 +232,7 @@ $('#panel').addEventListener('change', (e) => {
   const x = e.target as HTMLSelectElement;
   if (x.dataset.s === 'fleet') { fleetType = x.value; panel(); } if (x.dataset.s === 'busAt') { busAt = x.value; busGain = busAt ? busEffects() : []; panel(); } if (x.dataset.s === 'autoCare') { game.state.regions[region].autoCare = (e.target as HTMLInputElement).checked; save(); } if (x.dataset.s === 'pool') { const r = game.useTool('pool', x.value); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (x.dataset.s === 'lineRoute') { linePlan.route = x.value as 'new'; setTrains(); panel(); } if (x.dataset.s === 'lineWired') { linePlan.wired = (e.target as HTMLInputElement).checked; panel(); } if (x.dataset.s === 'lineDouble') { linePlan.tracks = (e.target as HTMLInputElement).checked ? 2 : 1; panel(); }
+  if (x.dataset.s === 'help') { setHelp(game, x.dataset.id as 'buses', (e.target as HTMLInputElement).checked); save(); setTrains(); render(); }
   if (x.dataset.s === 'lineGauge') { linePlan.gauge = x.value === '1435' ? 1435 : 1000; panel(); }
   if (x.dataset.s === 'deal') { const p = game.state.projects.find((q) => q.stage === 'deal' || q.ask === 'deal'); if (p) { deal = { ...dealOf(view(), p), [x.dataset.f!]: ['owner', 'operator', 'over'].includes(x.dataset.f!) ? x.value : Number(x.value) }; panel(); } }
   if (x.dataset.s === 'operator' || x.dataset.s === 'hands') { openBus = x.dataset.id!; const r = x.dataset.s === 'operator' ? act(game, region, ['operator', x.dataset.id!, x.value]) : game.editBus(x.dataset.id!, { hands: (e.target as HTMLInputElement).checked }); if (!r.ok) toast(say(r.why)); save(); render(); }
@@ -326,7 +330,7 @@ function won() {
 }
 
 $('#inspect').addEventListener('input', (e) => { if ((e.target as HTMLElement).closest('#edit')) edited = true; });
-$('#inspect').addEventListener('change', (e) => { const x = e.target as HTMLSelectElement; if (x.dataset.s === 'tripTo') { tripTo = x.value; inspect(); } if (x.dataset.s === 'work') { (work as Record<string, string>)[x.name] = x.value as WorkType; inspect(); } });
+$('#inspect').addEventListener('change', (e) => { const x = e.target as HTMLSelectElement; if (x.dataset.s === 'mine') { const s = game.service(x.dataset.id!)!; if ((e.target as HTMLInputElement).checked) s.hands = true; else delete s.hands; save(); } if (x.dataset.s === 'tripTo') { tripTo = x.value; inspect(); } if (x.dataset.s === 'work') { (work as Record<string, string>)[x.name] = x.value as WorkType; inspect(); } });
 $('#inspect').addEventListener('submit', (e) => {
   e.preventDefault(); const form = e.target as HTMLFormElement, d = new FormData(form), [kind, id] = (form.dataset.form ?? '').split('|');
   if (kind === 'work') { const r = bookWork(game, id, work.type, (d.get('part') as 'track') ?? 'track', work.method, d.has('buses')); if (r.ok) { game.choice(); save(); setTrains(); render(); toast(t('c.booked')); } else toast(say(r.why)); return; }
@@ -363,6 +367,7 @@ function menu() {
   const d = dialog(`<h2>${t('top.menu')}</h2><h3>${t('menu.lang')}</h3>${langButtons()}<p>${t('menu.saves')}</p>
     <div class="row"><button data-m="export">${t('menu.export')}</button><button data-m="import">${t('menu.import')}</button><button data-m="new">${t('menu.new')}</button><button data-m="sandbox">${t('menu.sandbox')}</button></div>
     <label class="check"><input type="checkbox" id="hard"> ${t('menu.hard')}</label><label class="check"><input type="checkbox" id="late"> ${t('opt.late')}: ${t('opt.lateD')}</label><label class="check"><input type="checkbox" id="free"> ${t('menu.free')}</label><label class="check"><input type="checkbox" id="low" ${map.low ? 'checked' : ''}> ${t('menu.low')}</label><p><small>${t('menu.lowWhy')}</small></p><p class="error" id="merr" role="alert"></p>
+    <div class="row"><button data-m="guide">${t('tu.again')}</button></div>
     <h3>${t('menu.keys')}</h3><table>${key('1, 2, 3', 'key.regions')}${key(t('key.spaceName'), 'key.space')}${key('D, N, F', 'key.speeds')}${key('E', 'key.next')}${key('/', 'key.find')}${key('S', 'key.story')}${key('P', 'key.panel')}${key('Esc', 'key.esc')}</table>
     <h3>${t('menu.data')}</h3><p>${t('menu.osm', { link: osm })} ${t('menu.dataText')}</p>
     <div class="row"><button class="main" data-a="x" autofocus>${t('d.close')}</button></div><input type="file" id="file" accept=".json,application/json" hidden>`);
@@ -370,9 +375,9 @@ function menu() {
   const start = (state: Game['state'], r: RegionId) => { game.load(state); picked.clear(); deal = null; ringAt = ''; planOnMap = ''; busAt = ''; seen = state.alerts.at(-1); part = Math.max(0, (state.minute - CALENDAR.dayStart) / DAY); watched = false; pause(true); save(); d.close(); setRegion(r); };
   d.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => {
     if (b.dataset.m === 'export') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([serialize(game.state)], { type: 'application/json' })); a.download = `malayan-rail-${new Date(Date.UTC(2027, 0, 1 + game.state.day)).toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
-    if (b.dataset.m === 'import') $('#file').click();
+    if (b.dataset.m === 'import') $('#file').click(); if (b.dataset.m === 'guide') { startGuide(true); d.close(); render(); }
     if (b.dataset.m === 'new' || b.dataset.m === 'sandbox') {
-      if (b.dataset.sure) { const fresh = newGame((Date.now() % 1e9) | 0, game.net, opening); fresh.player.sandbox = b.dataset.m === 'sandbox'; fresh.player.freeMoney = fresh.player.sandbox && $<HTMLInputElement>('#free').checked; fresh.player.hard = !fresh.player.sandbox && $<HTMLInputElement>('#hard').checked; fresh.player.late = $<HTMLInputElement>('#late').checked; tab = 'story'; start(fresh, 'peninsula'); toast(t('menu.newDone')); }
+      if (b.dataset.sure) { const fresh = newGame((Date.now() % 1e9) | 0, game.net, opening); fresh.player.sandbox = b.dataset.m === 'sandbox'; fresh.player.freeMoney = fresh.player.sandbox && $<HTMLInputElement>('#free').checked; fresh.player.hard = !fresh.player.sandbox && $<HTMLInputElement>('#hard').checked; fresh.player.late = $<HTMLInputElement>('#late').checked; tab = 'story'; startGuide(); start(fresh, 'peninsula'); toast(t('menu.newDone')); }
       else { b.dataset.sure = '1'; b.textContent = t('menu.sure'); }
     }
   }));

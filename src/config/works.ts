@@ -112,14 +112,14 @@ export const XP = {
   perMinute: 100, baseMin: 5, growMin: 14, levels: 500,       // minutes for level L = 5 + 14 L / 500, which adds up to 100 hours
   playMix: { dispatcher: 0.40, normal: 0.45, fast: 0.15 },    // [I] how a normal hour of play is split between speeds
   /** Monthly awards. */
-  riders: 110, ridersAt: 45_000, ridersMax: 1.6,              // 110 for 45,000 riders a day, rising with the square root
-  punctual: 90, punctualFrom: 0.75, punctualFull: 0.92,
-  safe: 60,                                                    // a month without a line blocked for neglect
+  riders: 85, ridersAt: 45_000, ridersMax: 1.6,              // 85 for 45,000 riders a day, rising with the square root
+  punctual: 70, punctualFrom: 0.75, punctualFull: 0.92,
+  safe: 45,                                                    // a month without a line blocked for neglect
   idleDays: 120,                                               // no monthly awards after this long without a decision
   growth: 160,                                                 // for each doubling of a service's best month
   growthFrom: 5,                                               // riders a day a new service is measured from
   project: 350, upgrade: 60, promise: 120, quest: 400,
 };
 export const ACT1 = { target: 500, months: 3, reviewYears: 4, trimmedTarget: 320 }; // [I] target approved with the Milestone 2 previews
-export const QUESTS = { maxOffers: 5, offerDays: 90, cooldownYears: 10, gapDays: 21 }; // [I]
+export const QUESTS = { maxOffers: 5, offerDays: 90, cooldownYears: 10, gapDays: 21, repeatGap: 500 }; // [I]
 export const DIESEL = { swing: 0.12, share: 0.35 }; // [I] yearly swing of the diesel price; share of diesel running cost that is fuel
