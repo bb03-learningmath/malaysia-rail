@@ -23,7 +23,7 @@ const toRanau = (g: G) => { for (const l of ['tuaran', 'tamparuli', 'ranau'] as 
 
 describe('the extra lines', () => {
   it('belong to exactly one corridor, have texts, and are in no act', () => {
-    expect(NEW).toHaveLength(23); expect(Object.values(CORRIDORS).flat().sort()).toEqual([...LINE_IDS].sort()); for (const l of NEW) { expect(isKey('nl.why.' + l), l).toBe(true); expect(SERVES[l], l).toBeTruthy(); }
+    expect(NEW).toHaveLength(29); expect(Object.values(CORRIDORS).flat().sort()).toEqual([...LINE_IDS].sort()); for (const l of NEW) { expect(isKey('nl.why.' + l), l).toBe(true); expect(SERVES[l], l).toBeTruthy(); }
     const g = fresh(1), t = new Set(towns(g).map((x) => x.id)); for (const l of NEW) for (const s of lineData(g, l).stops) if (!STORY_IDS.some((q) => lineData(g, q).stops.some((x) => x.id === s.id))) expect(t.has(s.id), s.id).toBe(false);
   });
   it('can each carry a train or a coach over their whole length', () => {
@@ -54,7 +54,7 @@ describe('cableways', () => {
     for (let i = 0; i < 4000 && p.stage !== 'done'; i++) { tend(g); if (p.stage === 'submission' && !p.deal) negotiate(g, p.id); g.endDay(false); } expect(p.stage).toBe('done'); expect(builtAs(g, 'kundasang')[0].how).toBe('cable'); expect(cableEdges(g, 'sabah')).toHaveLength(1); expect(Object.keys(g.state.edgeCondition).some((e) => e.startsWith('K-'))).toBe(false);
     const s = firstService(g, 'kundasang', 'cable'); expect(s.stock).toBe('cabin'); const r = g.addService({ region: 'sabah', stock: s.stock, stops: s.stops, tripsPerDay: s.tripsPerDay, base: 1.5, perKm: 0.2 }); expect(r).toMatchObject({ ok: true }); const rid = g.state.services.at(-1)!.id; run(g, 200); expect(g.state.regions.sabah.riders[rid]).toBeGreaterThan(50);
     expect(g.graph.routeVia(s.stops)).toBeNull(); expect(g.graph.routeVia(s.stops, 'road')).toBeNull();
-    const back = deserialize(serialize(g.state), net); expect(back.version).toBe(12); expect(back.changes.some((c) => c.kind === 'addLine' && c.how === 'cable')).toBe(true);
+    const back = deserialize(serialize(g.state), net); expect(back.version).toBe(13); expect(back.changes.some((c) => c.kind === 'addLine' && c.how === 'cable')).toBe(true);
   }, 400_000);
   it('stands still on the same days for the same seed, more in wet months, and less with better gear', () => {
     const g = lay(toRanau(east(6)), 'kundasang', 'cable'), days = () => [...Array(3650).keys()].filter((d) => cableStops(g, 'kundasang', d) === 'weather').length, a = days(); expect(days()).toBe(a); expect(a).toBeGreaterThan(80); expect(stopChance(g, 'kundasang', 320)).toBeGreaterThan(stopChance(g, 'kundasang', 90)); expect(cableStops(g, 'kundasang', CABLE.service.from)).toBe('check');

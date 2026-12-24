@@ -156,13 +156,14 @@ people near a station. The game counts the 242,000 travellers a day at Woodlands
 
 ## New lines
 
-`scripts/data/9_build_lines.py` works out the routes. All 47 lines and all their stops are **invented**; none is an official plan. 24 belong to the acts of the story, and 23 are extra. Eleven belong to Acts 2, 3, 4 and 6. In the Peninsula they run from Kluang to Batu Pahat, Kluang to Mersing, Kempas Baru to Pontian, Seremban to Port Dickson, Tampin to Melaka, and Taiping to Sitiawan. In Sabah they run from Sembulan through Kota Kinabalu to Tuaran, and from Beaufort to Sindumin. In Sarawak they run from Bintulu to Samalaju, from Samalaju to Miri, and from Kuching to Serian.
+`scripts/data/9_build_lines.py` works out the routes. All 53 lines and all their stops are **invented**; none is an official plan. 24 belong to the acts of the story, and 29 are extra. Eleven belong to Acts 2, 3, 4 and 6. In the Peninsula they run from Kluang to Batu Pahat, Kluang to Mersing, Kempas Baru to Pontian, Seremban to Port Dickson, Tampin to Melaka, and Taiping to Sitiawan. In Sabah they run from Sembulan through Kota Kinabalu to Tuaran, and from Beaufort to Sindumin. In Sarawak they run from Bintulu to Samalaju, from Samalaju to Miri, and from Kuching to Serian.
 
 Thirteen more belong to Act 7, and some of the lines serve two or more of the towns named next. On the west coast they add Muar, Kukup, Masjid Tanah, Teluk Intan, and Kapar to Sabak Bernam by way of Kuala Selangor. In Johor and along the east coast they add Kota Tinggi, Bandar Penawar, Endau, Pekan and Kuantan, and a coach to Muadzam Shah. Across the north they add Kulim, Gerik and Jeli. The coaches to Bandar Penawar and Muadzam Shah have no railway option. 
 
-The other 23 are extra lines, not needed for any act:
+The other 29 are extra lines, not needed for any act:
 
 - **Johor:** Pontian to Batu Pahat along the coast; Kempas Baru to Senai Airport; Skudai to Tanjung Pelepas; Johor Jaya to Kota Tinggi; Kota Tinggi to Mersing along the sea; Plentong to Desaru and on to Bandar Penawar; Desaru to Pengerang and Tanjung Belungkor.
+- **Added after the owner's decisions on lines 1 to 6:** Ayer Hitam to Yong Peng, Yong Peng to Muar, Muar to Tangkak, Kota Tinggi to Desaru, Teluk Intan to Tapah Road, and Jeli to Tanah Merah.
 - **Elsewhere in the Peninsula:** Shah Alam to Kapar, and Pasir Mas to Rantau Panjang. The second follows a track that carries only freight today.
 - **Sarawak:** Kuching to Sematan; Kuching to Kota Samarahan and Serian; Serian to Sarikei; Sarikei to Sibu; Sibu to Bintulu.
 - **Sabah:** Sindumin to Lawas, which lies in Sarawak; Tuaran to Kota Belud and on to Kudat; Tuaran to Tamparuli, Ranau, Sandakan, Tawau and Semporna; the cableway from Ranau to Kundasang.

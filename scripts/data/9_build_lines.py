@@ -55,6 +55,13 @@ LINES = {
   'coast':    dict(area='joh', join=('on', 'n-kotatinggi', 'kotatinggi'), hard=True, stops=[('=', 'n-penawar'), ('=', 'n-sedili'), ('=', 'n-mersing')]),
   'desaru':   dict(area='joh', join=('edge', 'e307', 'plentong', 'Plentong', 'Johor', 'Johor Bahru'), at=(103.8330, 1.5340), hard=True, stops=[('desaru', 'Desaru', 104.2560, 1.5520, 'Johor', 'Kota Tinggi'), ('=', 'n-penawar')]),
   'pengerang': dict(area='joh', join=('on', 'n-desaru', 'desaru'), hard=True, stops=[('sungairengit', 'Sungai Rengit', 104.2250, 1.3530, 'Johor', 'Kota Tinggi'), ('pengerang', 'Pengerang', 104.1100, 1.3750, 'Johor', 'Kota Tinggi'), ('belungkor', 'Tanjung Belungkor', 104.0700, 1.4500, 'Johor', 'Kota Tinggi')]),
+  # The owner's decisions of 24 December 2026, see docs/proposed-lines.
+  'yongpeng': dict(join=('on', 'n-ayerhitam', 'cross'), hard=True, stops=[('yongpeng', 'Yong Peng', 103.0660, 2.0130, 'Johor', 'Batu Pahat')]),
+  'yongmuar': dict(join=('on', 'n-yongpeng', 'yongpeng'), hard=True, stops=[('=', 'n-muar')]),
+  'tangkak':  dict(join=('on', 'n-muar', 'muar'), hard=True, stops=[('tangkak', 'Tangkak', 102.5450, 2.2670, 'Johor', 'Tangkak')]),
+  'tanahmerah': dict(join=('station', 's122'), hard=True, stops=[('=', 'n-jeli')]),
+  'tapah':    dict(join=('node', 'n58'), old=['e451'], hard=True, stops=[('=', 'n-telukintan')]),
+  'resort':   dict(area='joh', join=('on', 'n-kotatinggi', 'kotatinggi'), hard=True, stops=[('=', 'n-penawar'), ('=', 'n-desaru')]),
   'sematan':  dict(area='swk', join=('free', 'n-kuching'), hard=True, stops=[('=', 'n-kuching'), ('siniawan', 'Siniawan', 110.2150, 1.4430, 'Sarawak', 'Bau'), ('bau', 'Bau', 110.1520, 1.4170, 'Sarawak', 'Bau'), ('lundu', 'Lundu', 109.8500, 1.6670, 'Sarawak', 'Lundu'), ('sematan', 'Sematan', 109.7670, 1.8000, 'Sarawak', 'Lundu')]),
   'samarahan': dict(area='swk', join=('free', 'n-kuching'), hard=True, stops=[('=', 'n-kuching'), ('samarahan', 'Kota Samarahan', 110.4900, 1.4590, 'Sarawak', 'Samarahan'), ('=', 'n-serian')]),
   'sibu':     dict(area='swk', join=('free', 'n-sarikei'), hard=True, stops=[('sarikei', 'Sarikei', 111.5220, 2.1200, 'Sarawak', 'Sarikei'), ('sibu', 'Sibu', 111.8400, 2.2870, 'Sarawak', 'Sibu')]),
@@ -74,6 +81,7 @@ LINES = {
 AREA = {'joh': 'peninsula', 'sab': 'sabah', 'swk': 'sarawak', 'pen': 'peninsula', 'kk': 'sabah', 'btu': 'sarawak', 'kch': 'sarawak'}
 # Where trains or coaches start, and the coach route from there on ordinary roads.
 START = dict(cross='s181', mersing='s181', pontian='s186', dickson='s57', melaka='s61', sitiawan='s15', tuaran='s135', sipitang='s145', kidurong='n-bintulu', miri='n-samalaju', serian='n-kuching', muar='n-batupahat', kukup='n-pontian', kotatinggi='s186', endau='n-kotatinggi', kuantan='n-endau', gerik='s8', jeli='n-gerik', selangor='s164', telukintan='n-sabak', masjidtanah='n-portdickson', kulim='s189', penawar='n-kotatinggi', muadzam='n-rompin',
+  yongpeng='n-ayerhitam', yongmuar='n-yongpeng', tangkak='n-muar', tanahmerah='s122', tapah='s25', resort='n-kotatinggi',
   rengit='n-pontian', senai='s186', pelepas='n-skudaitown', rantau='s127', tebrau='s186', setia='s161', coast='n-kotatinggi', desaru='s186', pengerang='n-desaru', sematan='n-kuching', samarahan='n-kuching', sibu='n-sarikei', betong='n-serian', selangau='n-sibu', lawas='n-sindumin', belud='n-tuaran', kudat='n-kotabelud', tamparuli='n-tuaran', ranau='n-tamparuli', kundasang='n-ranau', sandakan='n-ranau', tawau='n-telupid', semporna='n-kunak')
 RANK = dict(motorway=6, trunk=5, primary=4, secondary=3, tertiary=2, unclassified=1)
 
@@ -196,9 +204,9 @@ for id_, L in sorted(LINES.items(), key=lambda x: AREA[x[1].get('area', 'pen')] 
     routes = {}
     old = L.get('old')
     if old:
-        c = [stops[0]]
+        c = [stops[0]]; town = [] if L['stops'][-1][0][:2] != 'n-' else [stops[-1]]   # a stop that another line has already keeps its place, and the old bed is led on to it
         for e in old: q = EDGE[e]['coords']; c += q if km(q[0], c[-1]) < km(q[-1], c[-1]) else q[::-1]
-        line = shapely.LineString(c); cut = [0] + [line.project(shapely.Point(p)) for p in stops[1:-1]] + [line.length]; parts = [[[round(x, 5), round(y, 5)] for x, y in shapely.get_coordinates(shapely.simplify(shapely.ops.substring(line, a, b), 0.00004))] for a, b in zip(cut, cut[1:])]
+        line = shapely.LineString(c + town); cut = [0] + [line.project(shapely.Point(p)) for p in stops[1:-1]] + [line.length]; parts = [[[round(x, 5), round(y, 5)] for x, y in shapely.get_coordinates(shapely.simplify(shapely.ops.substring(line, a, b), 0.00004))] for a, b in zip(cut, cut[1:])]
         routes['old'] = dict(parts=parts, **facts([p for q in parts for p in q], 'old', bool(L.get('hard')))); stops = [parts[0][0]] + [p[-1] for p in parts]
         L['stops'] = [(*s[:2], *q, *s[4:]) for s, q in zip(L['stops'], stops[1:])]
     routes['road'] = dict(parts=[smooth(drive(a, b, MAIN), 0.0011 ) for a, b in zip(stops, stops[1:])])

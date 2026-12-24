@@ -71,6 +71,10 @@ export const MAKER_CAST: Record<string, Role> = {
   own: GANG,
 };
 /** The managers a player can appoint, by the ids in src/config/m6.ts. */
+/** The building workers with a story of their own. */
+export const CREW_CAST: Record<string, Look> = {
+  gurung: L(3, 'bun', 'vest', '#365a86'), gimbad: L(4, 'helmet:#e8663c', 'vest', '#4a5568'), myat: L(3, 'cap:#2f6f4f', 'vest', '#6b4c8a', { glasses: true }), osman: L(4, 'helmet:#f4c430', 'vest', '#1d5a57'),
+};
 export const STAFF_CAST: Record<string, Look> = {
   farid: L(4, 'crop', 'overall', '#365a86', { beard: 'full' }), meiling: L(1, 'pony', 'overall', '#2f7f79', { glasses: true }), suresh: L(5, 'side', 'suit', '#2b3a4a', { beard: 'moustache' }), dayang: L(3, 'long', 'suit', '#6a4a7c'),
   jackson: L(4, 'short', 'shirt', '#5f8a4d'), aminah: L(3, 'tudung:#7ea9c4', 'kurung', '#4a6fa5', { old: true }), weijie: L(1, 'crop', 'vest', '#365a86'), kavitha: L(5, 'bob', 'shirt', '#c2792f', { glasses: true }),

@@ -7,7 +7,10 @@ import { signSupply } from '../sim/building';
 import { askFund } from '../sim/finance';
 import { hireDrivers, setCare, setOperator } from '../sim/city';
 import { develop } from '../sim/develop';
-import { firstService, reserveLine, setHub, studyLine } from '../sim/lines';
+import { answerEcon, setCalmEcon } from '../sim/economy';
+import { buildWalls, setPath } from '../sim/homes';
+import { recruit, release, setHomes, setRule, takeApprentices } from '../sim/workers';
+import { buildLoops, setWinter, firstService, reserveLine, setHub, studyLine } from '../sim/lines';
 import { askSupport } from '../sim/support';
 import { answer, offer, propose, setMethod, skipTalks, survey } from '../sim/projects';
 import { accept, cancelStanding, choose, decline } from '../sim/quests';
@@ -56,6 +59,11 @@ export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d 
     case 'ticket': return setTicket(g, +a as 0);
     case 'live': return setLive(g, a === '1');
     case 'pattern': return g.editService(a, patternOf(+b as 60));
+    case 'econ': return answerEcon(g, a); case 'econCalm': return setCalmEcon(g, a === '1');
+    case 'gpath': return setPath(g, a, b as 'night'); case 'walls': return buildWalls(g, a);
+    case 'labour': return a === 'rule' ? setRule(g, b as 'check') : a === 'homes' ? setHomes(g, b as 'good') : a === 'recruit' ? recruit(g, b as 'fair') : a === 'learn' ? takeApprentices(g) : release(g);
+    case 'winter': return setWinter(g, a as LineId, b === '1');
+    case 'loops': return buildLoops(g, a);
     case 'cableGear': return cableGear(g, a as LineId); case 'border': return setBorder(g, a === '1');
     case 'coach': return propose(g, 'coach', [a], undefined, { lanes: b === '1' });
     case 'lineRun': { const s = firstService(g, a as LineId, b as 'rail'); return g.addService({ region: s.region, stock: s.stock, stops: s.stops, tripsPerDay: s.tripsPerDay, base: 1.5, perKm: 0.11 }); }

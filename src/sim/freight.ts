@@ -2,6 +2,7 @@
 import { STOCK } from '../config/balance';
 import { CUSTOMERS, freightStock, GOODS as G, type Customer } from '../config/m4b';
 import { renewed } from './borneo';
+import { econ } from './economy';
 import type { Game, Result } from './game';
 import type { LineId, ServiceSpec } from './types';
 
@@ -44,7 +45,7 @@ export function freightDay(g: Game, s: ServiceSpec, runs: number, week: number):
 export function freightMonth(g: Game, days: number) {
   const st = g.state;
   for (const d of [...st.freight.deals]) {
-    const c = CUSTOMERS.find((x) => x.id === d.id)!, due = (d.tonnes / 365) * days, first = d.last === 0 && d.misses === 0; d.last = Math.round(d.moved); d.moved = 0; if (first && d.last < due * 0.9) { d.last = Math.max(1, d.last); continue; }
+    const c = CUSTOMERS.find((x) => x.id === d.id)!, due = (d.tonnes / 365) * days * Math.min(1, econ(g).goods), first = d.last === 0 && d.misses === 0; d.last = Math.round(d.moved); d.moved = 0; if (first && d.last < due * 0.9) { d.last = Math.max(1, d.last); continue; }
     if (d.last < due * G.keep) { d.misses++; g.pay(c.region, 'freight', d.service, (due - d.last) * d.price * G.penalty); g.alert('warning', c.region, { key: 'alert.goodsLate', args: { name: c.name } }, { kind: 'service', id: d.service }); }
     if (d.misses > G.maxMisses || st.day >= d.until) { st.freight.deals = st.freight.deals.filter((x) => x !== d); if (!st.freight.deals.some((x) => x.service === d.service)) { const s = g.service(d.service); if (s) g.editService(s.id, { status: 'paused' }); } g.alert('warning', c.region, { key: d.misses > G.maxMisses ? 'alert.goodsLost' : 'alert.goodsEnd', args: { name: c.name } }, { kind: 'money', id: c.region }); }
   }

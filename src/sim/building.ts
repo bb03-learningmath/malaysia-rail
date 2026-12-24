@@ -1,6 +1,8 @@
 /** Contracts and worksites: tenders, bad ground, late deliveries and the price of materials. */
 import { BUILD, DOUBLE, FIRMS, MATERIALS, SOIL, STATION_METHOD } from '../config/m3';
+import { econ } from './economy';
 import type { Game, Result } from './game';
+import { labourCost } from './workers';
 import { rand, signed } from './rng';
 import type { Bid, Project, SoilId } from './types';
 
@@ -18,7 +20,7 @@ export const buildFactor = (p: Project) => (p.method === 'close' ? (p.kind === '
 /** Three offers. They differ in price, time and how far the firm can be relied on. */
 export function drawBids(g: Game, p: Project, days: number): Bid[] {
   const st = g.state, order = FIRMS.map((f) => ({ f, u: rand(st.seed, 'bidder', st.day, p.id + f.id) })).sort((a, b) => a.u - b.u).slice(0, BUILD.bids), ground = p.surveyed && SOIL[p.soil!].bad ? 1 + BUILD.survey.priced + BUILD.pile.cost : 1;
-  const base = p.estimate * (1 + MATERIALS.share * (materialPrice(g) - 1)) * ground;
+  const base = p.estimate * econ(g).build * labourCost(g) * (1 + MATERIALS.share * (materialPrice(g) - 1)) * ground;
   return order.map(({ f }) => ({ firm: f.id, price: Math.round((base * f.price * (1 + signed(st.seed, 'bid', st.day, p.id + f.id) * BUILD.spread)) / 1000) * 1000, days: Math.round(days * f.speed * (1 + signed(st.seed, 'pace', st.day, p.id + f.id) * 0.04)) })).sort((a, b) => a.price - b.price);
 }
 /** The step a site is at, by the share of the time that has passed. */

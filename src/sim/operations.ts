@@ -39,13 +39,14 @@ export function runDay(tt: Timetable, seed: number, day: number, extraChance: nu
     if (j.a === 0 && stuck.has(run.train.id)) { go += stuck.get(run.train.id)!; run.cause = stuck.get(run.train.id)!; }
     if (bad?.slow.size) for (let i = j.a; i <= j.b; i++) { const m = bad.slow.get(legs[i].step.edge.id); if (m) { const x = m * (0.4 + 0.6 * rand(seed, 'slow', day, run.train.id + legs[i].step.edge.id)); go += x; run.cause += x; } }
     const key = first.step.edge.id + (first.step.forward ? '>' : '<');
-    if (single) for (let i = j.a; i <= j.b; i++) go = Math.max(go, free.get(legs[i].step.edge.id) ?? 0);
+    if (first.own) { /* a track of its own */ } else if (single) for (let i = j.a; i <= j.b; i++) go = Math.max(go, free.get(legs[i].step.edge.id) ?? 0);
     else go = Math.max(go, (lane.get(key)?.[0] ?? -99) + TIMETABLE.headwayMin * 0.75);
     const late = go - first.enter, slack = planned * (1 - 1 / TIMETABLE.runningAllowance) * DELAY.recovery;
     let took = planned - Math.min(late, slack);
-    if (!single) took = Math.max(took, (lane.get(key)?.[1] ?? -99) + TIMETABLE.headwayMin * 0.75 - go);
+    if (!single && !first.own) took = Math.max(took, (lane.get(key)?.[1] ?? -99) + TIMETABLE.headwayMin * 0.75 - go);
     const f = took / planned;
     for (let i = j.a; i <= j.b; i++) { run.enter[i] = go + (legs[i].enter - first.enter) * f; run.leave[i] = go + (legs[i].leave - first.enter) * f; }
+    if (first.own) continue;
     if (single) for (let i = j.a; i <= j.b; i++) free.set(legs[i].step.edge.id, go + took + TIMETABLE.singleClearMin * 0.5);
     else lane.set(key, [go, go + took]);
   }

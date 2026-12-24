@@ -3,8 +3,8 @@ import type { LineId } from '../sim/types';
 
 /** The eleven invented lines of the design file and the parts that each is built in. `act: 8` in LINES marks parts that no act asks for. */
 export const CORRIDORS: Record<number, LineId[]> = {
-  1: ['cross', 'mersing'], 2: ['senai', 'pontian', 'rengit', 'muar', 'melaka', 'masjidtanah', 'dickson'], 3: ['gerik', 'jeli', 'kulim', 'rantau'],
-  4: ['tebrau', 'kotatinggi', 'endau', 'coast', 'kuantan', 'penawar', 'muadzam'], 5: ['kukup', 'pelepas', 'desaru', 'pengerang'], 6: ['selangor', 'setia', 'telukintan', 'sitiawan'],
+  1: ['cross', 'mersing', 'yongpeng', 'yongmuar', 'tangkak'], 2: ['senai', 'pontian', 'rengit', 'muar', 'melaka', 'masjidtanah', 'dickson'], 3: ['gerik', 'jeli', 'tanahmerah', 'kulim', 'rantau'],
+  4: ['tebrau', 'kotatinggi', 'endau', 'coast', 'kuantan', 'penawar', 'muadzam'], 5: ['kukup', 'pelepas', 'resort', 'desaru', 'pengerang'], 6: ['selangor', 'setia', 'telukintan', 'tapah', 'sitiawan'],
   7: ['sematan'], 8: ['serian', 'samarahan', 'betong', 'sibu', 'selangau', 'kidurong', 'miri'], 9: ['sipitang', 'lawas'], 10: ['tuaran', 'belud', 'kudat'], 11: ['tamparuli', 'ranau', 'kundasang', 'sandakan', 'tawau', 'semporna'],
 };
 export const corridorOf = (id: LineId) => +Object.keys(CORRIDORS).find((n) => CORRIDORS[+n].includes(id))!;
@@ -37,3 +37,19 @@ export const CABLE = {
 export const MOUNTAIN = { kmh: 34, slide: 0.35 }; // [E] km/h; [I] a month's monsoon figure (DELAY.monsoon) times this is the chance a day
 /** The steepest slope that a railway is built with, per mille. */
 export const RAIL_CLIMB = 25;                // [E]
+
+// ---- the owner's decisions for lines 1 to 6, docs/proposed-lines, 24 December 2026 ----
+/** Where a study found that a railway makes no sense. The bus is the lasting answer. km and top in metres from the study; hard: the part that needs tunnels or high viaducts. [E] */
+export const BUS_ONLY: Partial<Record<LineId, { km: number; top: number; hard: number }>> = { jeli: { km: 95.3, top: 1030, hard: 0.95 } };
+/** Here a bus runs first, and can stay. A railway can only follow it. */
+export const BUS_FIRST: LineId[] = ['endau', 'kuantan', 'tapah'];
+/** A dearer answer that is kept for later: another line has to be open first, in any form. */
+export const AFTER: Partial<Record<LineId, LineId>> = { desaru: 'resort' };
+/** Other lines that do as well as the one in lines.json to start from. */
+export const ALSO: Partial<Record<LineId, LineId[]>> = { tangkak: ['yongmuar'], endau: ['tebrau'], coast: ['tebrau'], resort: ['tebrau'], penawar: ['tebrau'], pengerang: ['resort'] };
+/** A sensible place to begin in a corridor. The player may start elsewhere. */
+export const START_HERE: LineId[] = ['melaka', 'kotatinggi'];
+/** Lines that lose much of their reason when another is there already. */
+export const OVERLAP: Partial<Record<LineId, LineId>> = { yongpeng: 'muar', yongmuar: 'muar' };
+/** Loops where a fast train can overtake a slow one, and passing loops on the goods line to the port. */
+export const LOOPS = { cost: 36_000_000, days: 240, port: { edge: 'e345', at: [10, 21], cost: 36_000_000 } }; // [I] two loops, at the price of one loop in works.ts each; km along the section

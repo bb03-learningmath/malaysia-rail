@@ -4,7 +4,8 @@ import { levelOf } from '../sim/progress';
 import { ACT2, ACT3, CITY, COACH, DELEGATE, DEV, DEVELOP, DEVELOPERS, DRIVERS, HUB, LINE_COST, LINES, OPERATORS, POWER, QUAD, SUPPORT, URBAN } from '../config/m4';
 import { ACT4, ACT6 } from '../config/m4b';
 import { DEMAND, STOCK } from '../config/balance';
-import { BORDER, CABLE, CORRIDORS, RAIL_CLIMB } from '../config/m9';
+import { BORDER, BUS_ONLY, CABLE, CORRIDORS, LOOPS, OVERLAP, RAIL_CLIMB, START_HERE } from '../config/m9';
+import { WINTER } from '../config/m11';
 import { cableStops, slideDays, stopChance } from '../sim/cable';
 import { ACT2_STEPS, ACT3_STEPS, ACT4_STEPS, ACT6_STEPS } from '../data/acts';
 import { tonnesPart } from './borneo';
@@ -18,7 +19,7 @@ import { networkPart } from './network';
 import { cityCost, cityLoad, cityShare, council, driversNeeded, localRiders, modeOf, reached, running, suggested } from '../sim/city';
 import { DEV_PLANS, homesYear, landValue, outYear } from '../sim/develop';
 import type { Game } from '../sim/game';
-import { builtAs, coachCost, govShare, gaugeFor, lineCost, lineData, lineName, lineOpen, notOpen, railRoutes, regionOfLine, reserveCost, studyDays, waitsFor } from '../sim/lines';
+import { builtAs, coachCost, govShare, gaugeFor, lineCost, lineData, lineName, lineOpen, loopsReady, noRail, notOpen, railRoutes, ruledOut, sharedKm, regionOfLine, reserveCost, studyDays, waitsFor } from '../sim/lines';
 import { feederOf, loads } from '../sim/power';
 import { estimateOf, live, metroOpen } from '../sim/projects';
 import { fuelPrice, spotOf } from '../sim/roads';
@@ -53,17 +54,29 @@ function caseTable(list: CaseOption[]) {
 function lineCard(v: View, id: LineId) {
   const g = v.game, l = lineData(g, id), x = g.state.lines[id], open = lineOpen(g, id) && !waitsFor(g, id), cable = !!l.climb, border = BORDER[id], far = !!l.region, built = builtAs(g, id), rail = built.some((c) => c.how === 'rail' || c.how === 'cable'), busy = live(g).some((p) => p.at === id), routes = railRoutes(g, id), plan = { ...v.linePlan, gauge: gaugeFor(g, id) }, route = routes.includes(plan.route) ? plan.route : routes[routes.length - 1], r = route && l.routes[route], ends = l.stops[l.stops.length - 1];
   const run = built.length && !g.state.services.some((s) => s.stops.includes(ends.id)), form = r && !rail && !busy, cost = r ? lineCost(g, id, route, plan) : 0, found = x?.study?.find((o) => o.id === route), share = govShare(g, found?.riders ?? 0, l.stops[0].state, id, found?.goods);
-  return `<details class="card" data-line="${id}" ${v.openLine === id ? 'open' : ''}><summary><b>${esc(lineName(g, id))}</b> <small class="act">${LINES.act[id] === 8 ? t('nl.extra') : t('nl.act', { n: LINES.act[id] })}</small><br><small>${stateOf(g, id)}</small></summary><p>${t(K('nl.why.' + id))}</p>
+  return `<details class="card" data-line="${id}" ${v.openLine === id ? 'open' : ''}><summary><b>${esc(lineName(g, id))}</b> <small class="act">${LINES.act[id] === 8 ? t('nl.extra') : t('nl.act', { n: LINES.act[id] })}${START_HERE.includes(id) && !built.length ? ` · ${t('nl.startHere')}` : ''}</small><br><small>${stateOf(g, id)}</small></summary><p>${t(K('nl.why.' + id))}</p>
     <table data-short="2">${l.stops.map((s) => row(esc(s.name), int(s.pop[2]))).join('')}</table><p class="why"><small>${t('nl.pop')} ${t('nl.invented')}</small> ${tag('invented')}</p><div class="row">${btn(`plan|${id}`, t('nl.show'), { pressed: v.planOnMap === id })}</div>
     ${x?.study ? caseTable(x.study) : ''}${x?.due !== undefined || !open || rail || busy ? '' : btn(`study|${id}`, t(x?.study ? 'nl.again' : 'nl.study', { n: rm(LINES.study.cost), d: studyDays(g) }), { main: !x?.study })}
     ${run ? btn(`lineRun|${id}|${built[built.length - 1].how}`, t('nl.run'), { main: true }) : ''}
     ${open && !built.length && !busy ? `<h4>${t('case.coach')}</h4><p class="why">${t('nl.coachWhy')}</p>${btn(`coach|${id}|0`, t('nl.coachGo', { n: rm(coachCost(g, id, false)), d: COACH.days }))} ${g.has('transit') ? btn(`coach|${id}|1`, t('nl.lanesGo', { n: rm(coachCost(g, id, true) * (1 - COACH.lanes.share)), all: rm(coachCost(g, id, true)) })) : lock('transit')}` : ''}
+    ${decided(g, id)}
     ${cable ? cablePart(v, id, !!form && open) : ''}${border && !built.length ? `<p>${t('bd.two', { name: border.state })}</p>` : ''}${built.length ? borderPart(g, id) : ''}
     ${form && !cable ? `<h4>${t('nl.rail')}</h4><label class="inline">${t('nl.route')} <select data-s="lineRoute" data-k="lineRoute">${routes.map((q) => `<option value="${q}" ${q === route ? 'selected' : ''}>${t(K('route.' + q))}</option>`).join('')}</select></label>
       <table data-short="3">${row(t('line.length'), t('u.km', { n: fixed(r.km, 1) }))}${row(t('nl.grade'), t('nl.permille', { n: fixed(r.grade, 1) }))}${row(t('nl.radius'), `${int(r.radius)} m`)}${row(t('nl.speed'), t('u.kmh', { n: r.kmh }))}${row(t('nl.dig'), `${fixed(r.dig, 1)} m`)}${row(t('nl.town'), t('u.km', { n: fixed(r.town, 1) }))}${row(t('nl.homes'), int(r.homes))}${row(t('nl.rivers'), int(r.rivers))}${row(t('nl.roads'), int(r.roads))}${r.wet !== undefined ? row(t('nl.wet'), t('u.km', { n: fixed(r.wet, 1) })) : ''}${([['nl.tunnel', r.tunnel], ['nl.bridge', r.bridge], ['nl.park', r.park]] as const).map(([k, n]) => (n ? row(t(k), t('u.km', { n: fixed(n, 1) })) : '')).join('')}</table>${r.park ? `<p class="why"><small>${t('nl.parkWhy')}</small></p>` : ''}<p><small>${t(K('route.d.' + route))}</small> ${tag('estimated')}</p>
       ${open ? `<p>${t(plan.gauge === 1435 ? 'nl.ruleWide' : 'nl.rule', { n: rm(LINE_COST.wirePerKm) })}</p><label class="check"><input type="checkbox" data-s="lineDouble" data-k="lineDouble" ${plan.tracks === 2 ? 'checked' : ''}> ${t('nl.double')}</label>
-      <p>${t('nl.price', { lo: costRange(g, cost).lo, hi: costRange(g, cost).hi, own: rm(cost * (1 - share)), share: pct(share) })} ${far ? t('nl.afterDeal') : ''} ${tag('estimated')}</p>${x?.study ? btn(`line|${id}|${route}|${plan.tracks}`, t('nl.propose'), { main: true }) : `<p><small>${t('why.studyFirst')}</small></p>`}` : ''}
+      <p>${t('nl.price', { lo: costRange(g, cost).lo, hi: costRange(g, cost).hi, own: rm(cost * (1 - share)), share: pct(share) })} ${far ? t('nl.afterDeal') : ''} ${tag('estimated')}</p>${noRail(g, id) ? `<p>${t('why.busFirst')}</p>` : x?.study ? btn(`line|${id}|${route}|${plan.tracks}`, t('nl.propose'), { main: true }) : `<p><small>${t('why.studyFirst')}</small></p>`}` : ''}
       ${x?.reserved ? `<p>✓ ${t('nl.reserved', { route: t(K('route.' + x.reserved.route)), date: dateName(x.reserved.day + LINES.reserve.years * 365) })}</p>` : `<p class="why">${t('nl.reserveWhy', { n: LINES.reserve.years })}</p>${btn(`reserve|${id}|${route}`, t('nl.reserve', { n: rm(reserveCost(g, id, route)) }))}`}` : ''}</details>`;
+}
+/** What earlier studies settled about a line, and the loops that some lines need. */
+function decided(g: Game, id: LineId) {
+  const out: string[] = [], b = BUS_ONLY[id], o = OVERLAP[id], done = builtAs(g, id), rail = done.some((c) => c.how === 'rail'), loops = (key: string, n: number) => { const d = g.state.loops[key]; return d === undefined ? btn(`loops|${key}`, t('nl.loopsGo', { n: rm(n), d: LOOPS.days })) : `<p>${loopsReady(g, key) ? `✓ ${t('nl.loopsOn')}` : t('nl.loopsSoon', { date: dateName(d) })}</p>`; };
+  if (b && !rail) out.push(`<h4>${t('nl.ruledOut')}</h4><p>${t('nl.ruledOutP', { km: fixed(b.km, 0), top: int(b.top), hard: pct(b.hard), n: rm(ruledOut(id)) })} ${tag('estimated')}</p>`);
+  if (o && !done.length && builtAs(g, o).length) out.push(`<p>! ${t('nl.overlap', { name: lineName(g, o) })}</p>`);
+  const r = railRoutes(g, id)[0], km = r && r !== 'cable' && !rail ? sharedKm(g, id, r) : 0; if (km > 0) out.push(`<p>${t('nl.shared', { n: fixed(km, 1) })}</p>`);
+  if (rail && CORRIDORS[2].includes(id)) out.push(`<h4>${t('nl.loops')}</h4><p class="why">${t('nl.loopsWhy')}</p>${loops(id, LOOPS.cost)}`);
+  if (id === 'pelepas') out.push(`<h4>${t('nl.port')}</h4><p class="why">${t('nl.portWhy')}</p>${loops('port', LOOPS.port.cost)}`);
+  if (rail && WINTER.lines.includes(id)) { const on = !!g.state.winter[id]; out.push(`<h4>${t('nl.winter')}</h4><p class="why">${t('nl.winterWhy')}</p>${btn(`winter|${id}|${on ? 0 : 1}`, t(on ? 'nl.winterOff' : 'nl.winterOn'), { pressed: on })}`); }
+  return out.join('');
 }
 /** A cableway: why no railway, what it is like, and what can be added to it. */
 function cablePart(v: View, id: LineId, form: boolean) {

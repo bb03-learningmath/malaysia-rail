@@ -6,6 +6,7 @@ import { designOf, fitUsed, fitWork, jointShare, mixOf, partnerOf, partnersFor, 
 import { firstCondition } from './assets';
 import { renewed } from './borneo';
 import { isMonthEnd } from './calendar';
+import { econ } from './economy';
 import { dropJob, ownBid, payIn, shopFree, shopTrain, addJob } from './factory';
 import type { Game, Result } from './game';
 import { levelOf } from './progress';
@@ -28,7 +29,7 @@ export function appoint(g: Game, post: Post, id: string): Result { if (id && !PE
 
 // ---- prices over time ----
 /** A foreign currency against its average: above 1 it is dear. */
-export function fx(g: Game, cur: Currency, day = g.state.day): number { if (cur === 'MYR') return 1; const y = day / YEAR, ph = rand(g.state.seed, 'fx', 0, cur) * 6.28; return 1 + ORDER.fxSwing * (0.65 * Math.sin(y * 1.7 + ph) + 0.35 * Math.sin(y * 4.3 + 2 * ph)); }
+export function fx(g: Game, cur: Currency, day = g.state.day): number { if (cur === 'MYR') return 1; const y = day / YEAR, ph = rand(g.state.seed, 'fx', 0, cur) * 6.28; return econ(g).abroad * (1 + ORDER.fxSwing * (0.65 * Math.sin(y * 1.7 + ph) + 0.35 * Math.sin(y * 4.3 + 2 * ph))); }
 /** Trains get dearer faster than other things. */
 export const dearer = (g: Game) => (1 + ORDER.rises) ** (g.state.day / YEAR);
 
@@ -227,7 +228,7 @@ export function fleetDay(g: Game) {
   if (!isMonthEnd(st.day)) return;
   f.options = f.options.filter((o) => o.until > st.day);
   for (const r of REGS) {
-    const c = f.crew[r], need = crewNeed(g, r), techs = techsNeeded(g, r), quit = (CREW.quitYear / 12) * (1 - holds(g, 'stay')); if (!need && !techs) continue;
+    const c = f.crew[r], need = crewNeed(g, r), techs = techsNeeded(g, r), quit = econ(g).quit * (CREW.quitYear / 12) * (1 - holds(g, 'stay')); if (!need && !techs) continue;
     c.drivers = Math.max(0, Math.round((c.drivers - Math.min(c.drivers, need) * quit) * 10) / 10); c.techs = Math.max(0, Math.round((c.techs - Math.min(c.techs, techs) * quit) * 10) / 10);
     if (f.hire) { const soon = sum(f.orders.filter((o) => o.region === r && ['ship', 'build', 'test'].includes(o.stage) && o.left < CREW.driver.days).map((o) => o.n)); hireUp(g, r, 'driver', need * CREW.spare + soon * CREW.perSet * 0.5 - c.drivers); hireUp(g, r, 'tech', (techs + soon) * CREW.spare - c.techs); }
     else if (!f.agency && c.drivers < need && !training(g, r, 'driver')) g.alert('warning', r, { key: 'alert.noDrivers', args: { n: Math.ceil(need - c.drivers) } }, { kind: 'fleet', id: '' });
