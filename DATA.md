@@ -2,7 +2,7 @@
 
 Checked on 24 December 2026.
 
-Every value in the game carries one of three labels, shown beside it in the inspector:
+Every value in the game carries one of three labels, shown beside it in the details panel on the right:
 
 - **Sourced**: taken from a named source below.
 - **Estimated**: worked out or judged from sourced facts. It could be wrong.
@@ -23,7 +23,7 @@ Every value in the game carries one of three labels, shown beside it in the insp
 [ODbL](https://opendatacommons.org/licenses/odbl/1-0/): if you publish a changed version of that data,
 you must share it under the same licence and credit "© OpenStreetMap contributors".
 
-## Blocked while building Milestone 1
+## Official data still missing
 
 The build machine could not reach these, so **their data is not in the game yet**:
 
@@ -54,16 +54,17 @@ full pages.
 | Kuching's urban transit is a trackless ART system, about 38% built in April 2026, with full service expected in 2027 | sourced | [Sarawak Ministry of Transport](https://mot.sarawak.gov.my/web/subpage/news_view/750), [The Star](https://www.thestar.com.my/business/business-news/2026/12/14/kuchings-first-hydrogen-powered-art-vehicle-begins-on-site-testing) |
 | Sarawak had a railway of about 16 km from Kuching. Closure is given as 1931 or 1947 | sourced, disputed | [Wikipedia](https://en.wikipedia.org/wiki/Sarawak_Railway_Line), [borneohistory.net](https://borneohistory.net/rail-roads-coal-and-infrastructure-in-kuching/) |
 
-### Corrections to the brief
+### Where sources disagree or were not found
 
 - **Pasir Gudang line length.** The fact sheet says 25 km. Several news reports say about 40 km. Measured on the map, Kempas Baru to Pasir Gudang is 28.6 km, and the game uses that.
 - **Taman Abad, Kampung Melayu Majidee and Larkin.** No source was found for a station proposal at any of them. They will be offered as the player's own ideas and labelled invented. Whether the line passes close enough to each will be checked in Milestone 2.
 - **Tanjung Pelepas passenger service.** Only an outside suggestion to serve Skudai, Bukit Indah, Iskandar Puteri and Gelang Patah was found, not an approved plan.
 - **Kuching.** The urban transit project runs on rubber tyres, so it is not rail.
 
-## How the opening state compares with real figures
+## How the game's starting position compares with real figures
 
-`tests/calibration.test.ts` checks these ranges.
+`tests/calibration.test.ts` checks that the game stays near these figures. Two of them, commuter riders and
+freight income, were used to tune the model, so their match is not independent evidence.
 
 | Figure | Game | Reality | Note |
 |---|---|---|---|
@@ -71,7 +72,7 @@ full pages.
 | Express riders a day | about 9,900 | about 17,000 | Too low, see README |
 | Kempas Baru - Pasir Gudang, 2 trips each way | about 7 a day | no more than 6 | Not tuned directly |
 | Sabah riders a day | about 780 | about 1,385 in 2015 | No newer figure found, and today's timetable is uncertain |
-| Freight income a month | about RM10.7 million | RM10.7 million | The rate per train-km was set to match |
+| Freight income a month | about RM10.7 million | about RM10.7 million (RM96 million over nine months) | The rate per train-km was set to match |
 
 The 44,000 and 17,000 are daily averages worked out from reported totals for the first half of 2026.
 The model has separate settings for the Peninsula and Sabah, because one setting could not match both.
