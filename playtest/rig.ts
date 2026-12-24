@@ -6,18 +6,30 @@ import { propose } from '../src/sim/projects';
 import { deserialize, serialize } from '../src/sim/save';
 import { Game, newGame, REGIONS, type Result } from '../src/sim/game';
 import { Streets } from '../src/sim/streets';
-import type { AlertLevel, GameState, RegionId } from '../src/sim/types';
+import type { AlertLevel, Deal, GameState, RegionId, StockId } from '../src/sim/types';
 import { act, possibleStops } from '../src/ui/actions';
+import { dealOf } from '../src/ui/borneo';
+import { firstPlan, fleetSwitch } from '../src/ui/fleet';
+import { firstWorks } from '../src/ui/factory';
+import { appoint } from '../src/sim/fleet';
+import { designOf } from '../src/sim/museum';
+import { museumHtml } from '../src/ui/museum';
+import { setHelp } from '../src/sim/staff';
+import { setCare } from '../src/sim/city';
 import { cityRoute } from '../src/ui/south';
 import { stationSide, WORKS_LIST } from '../src/ui/station';
 import * as V from '../src/ui/views';
 import { dateName, say, t } from '../src/i18n';
+import { after } from '../tests/play2';
+import { after5 } from '../tests/play5';
+import { after7 } from '../tests/play7';
 
 const read = (f: string) => JSON.parse(readFileSync(`public/data/${f}.json`, 'utf8'));
 const lines = read('lines'), net = { ...read('network'), lines: lines.lines }, cells = [...read('cells'), ...lines.cells], opening = read('services');
 const places = read('places').features.map((f: any) => ({ n: f.properties.n, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
 const detail = { crossings: read('crossings'), around: read('around') };
-export type Mode = 'normal' | 'hard' | 'sandbox' | 'free';
+/** act2 to act7 start a game as it stands when that act opens. */
+export type Mode = 'normal' | 'hard' | 'sandbox' | 'free' | 'act2' | 'act3' | 'act4' | 'act5' | 'act6' | 'act7';
 const build = (s: GameState) => new Game(net, cells, s, places, detail);
 const mins = (x: string) => { const m = /^(\d+):(\d\d)$/.exec(x); return m ? +m[1] * 60 + +m[2] : Number(x); };
 const unesc = (s: string) => s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -25,30 +37,32 @@ const attr = (tag: string, k: string) => { const m = new RegExp(`\\s${k}="([^"]*
 
 /** Screen HTML as plain text. Buttons show the command that presses them. */
 export function plain(html: string): string {
-  return unesc(html.replace(/<option value="([^"]*)"([^>]*)>([^<]*)<\/option>/g, (_, v, a, l) => ` ${/selected/.test(a) ? '*' : ''}${l}(${v});`)
-    .replace(/<input([^>]*)>/g, (_, a) => ` <${attr(a, 'name') ?? attr(a, 'data-s') ?? 'box'}=${/checkbox|radio/.test(a) ? (/\schecked/.test(a) ? 'on ' : 'off ') + (attr(a, 'value') ?? '') : attr(a, 'value') ?? ''}>`.replace(/</g, '‹').replace(/>/g, '›'))
+  return unesc(html.replace(/<h3>/g, '\n[section, folded until clicked] ').replace(/<(p|div|small|span) class="why">/g, '<$1>(hidden until ? is pressed) ').replace(/<select([^>]*)>/g, (_, a) => ` {choice ${attr(a, 'name') ?? [attr(a, 'data-s'), attr(a, 'data-f') ?? attr(a, 'data-id')].filter(Boolean).join('.')}:`).replace(/<\/select>/g, '} ').replace(/<option value="([^"]*)"([^>]*)>([^<]*)<\/option>/g, (_, v, a, l) => ` ${/selected/.test(a) ? '*' : ''}${l}(${v});`)
+    .replace(/<input([^>]*)>/g, (_, a) => ` <${attr(a, 'name') ?? ([attr(a, 'data-s'), attr(a, 'data-f') ?? attr(a, 'data-id')].filter(Boolean).join('.') || 'box')}=${/checkbox|radio/.test(a) ? (/\schecked/.test(a) ? 'on ' : 'off ') + (attr(a, 'value') ?? '') : attr(a, 'value') ?? ''}>`.replace(/</g, '‹').replace(/>/g, '›'))
     .replace(/<button([^>]*)>([\s\S]*?)<\/button>/g, (_, a, l) => {
-      const c = attr(a, 'data-do') ? 'do ' + attr(a, 'data-do') : attr(a, 'data-svc') ? 'look ' + attr(a, 'data-svc') : attr(a, 'data-loan') ? 'loan ' + attr(a, 'data-loan') : attr(a, 'data-upkeep') ? 'upkeep ' + attr(a, 'data-upkeep') : attr(a, 'data-tab') || attr(a, 'data-region') ? '' : attr(a, 'data-a') === 'new' ? 'new …' : '';
+      const c = attr(a, 'data-do') ? 'do ' + attr(a, 'data-do') : attr(a, 'data-svc') ? 'look ' + attr(a, 'data-svc') : attr(a, 'data-loan') ? 'loan ' + attr(a, 'data-loan') : attr(a, 'data-upkeep') ? 'upkeep ' + attr(a, 'data-upkeep') : attr(a, 'data-tab') || attr(a, 'data-region') ? '' : attr(a, 'data-a') === 'new' ? 'new …' : attr(a, 'data-design') ? 'design ' + attr(a, 'data-design') : '';
       return ` [${l.replace(/<br>/g, ' ').replace(/<[^>]*>/g, ' ').trim()}${/\sdisabled/.test(a) ? ' (greyed out)' : c ? ' => ' + c : ''}] `; })
     .replace(/<\/(p|h2|h3|tr|div|li|label|table|summary|details)>|<br>/g, '\n').replace(/<\/t[dh]>/g, ' | ').replace(/<[^>]*>/g, ' ')).replace(/[ \t]+/g, ' ').replace(/ ?\n[\s]*/g, '\n').trim();
 }
 
 export class Rig {
-  g: Game; region: RegionId = 'peninsula'; picked = new Set<string>(); log: string[] = []; problems: { day: number; what: string; after: string }[] = [];
+  g: Game; region: RegionId = 'peninsula'; picked = new Set<string>(); form = { fleet: firstPlan(), works: firstWorks(), line: { route: 'new', tracks: 1 } as V.View['linePlan'], deal: null as Deal | null, openLine: '' }; log: string[] = []; problems: { day: number; what: string; after: string }[] = [];
   /** Work out the riders each new bus route would bring. Slow, so the scripted bots leave it out. */ exact = true;
   private known = new Set<string>();
   constructor(readonly seed: number, readonly mode: Mode = 'normal') {
-    const s = newGame(seed, net, opening); s.player.sandbox = mode === 'sandbox' || mode === 'free'; s.player.freeMoney = mode === 'free'; s.player.hard = mode === 'hard'; this.g = build(s);
+    const s = newGame(seed, net, opening); s.player.sandbox = mode === 'sandbox' || mode === 'free'; s.player.freeMoney = mode === 'free'; s.player.hard = mode === 'hard'; this.g = build(s); const a = /^act(\d)$/.exec(mode)?.[1];
+    if (a) { if (a === '7') after7(this.g); else if (a === '5') after5(this.g); else after(this.g, Math.min(3, +a - 1) as 3); if (a === '6') { this.g.state.acts.won4 = 1; this.g.state.acts.won5 = 1; this.g.state.player.xp = 300_000; } this.g.bump(); this.region = a === '4' ? 'sabah' : a === '6' ? 'sarawak' : 'peninsula'; }
   }
-  static load(text: string): Rig { const o = JSON.parse(text), r = new Rig(o.seed, o.mode); r.g = build(deserialize(o.save, net)); r.region = o.region; r.picked = new Set(o.picked); r.log = o.log; r.problems = o.problems; for (const p of r.problems) r.known.add(p.what); return r; }
-  save() { return JSON.stringify({ seed: this.seed, mode: this.mode, region: this.region, picked: [...this.picked], log: this.log, problems: this.problems, save: serialize(this.g.state) }); }
+  static load(text: string): Rig { const o = JSON.parse(text), r = new Rig(o.seed, o.mode); r.g = build(deserialize(o.save, net)); r.region = o.region; r.picked = new Set(o.picked); r.form = o.form; r.log = o.log; r.problems = o.problems; for (const p of r.problems) r.known.add(p.what); return r; }
+  save() { return JSON.stringify({ seed: this.seed, mode: this.mode, region: this.region, picked: [...this.picked], form: this.form, log: this.log, problems: this.problems, save: serialize(this.g.state) }); }
   /** One of each kind is enough: numbers and ids are blanked for the comparison. */
   problem(what: string) { const k = what.replace(/[\d.-]+/g, '#'); if (this.known.has(k)) return; this.known.add(k); this.problems.push({ day: this.g.state.day, what, after: this.log.at(-1) ?? 'start' }); }
 
-  view(sel: V.Sel = null): V.View { return { game: this.g, region: this.region, sel, fleetType: '', tripTo: '', picked: this.picked, busAt: '', busGain: [], openBus: '', openLine: '', planOnMap: '', linePlan: { route: 'old', wired: false, tracks: 1 }, city: null, work: { type: 'inspect', part: 'track', method: 'night' }, live: null }; }
+  view(sel: V.Sel = null): V.View { return { game: this.g, region: this.region, sel, fleetType: '', tripTo: '', picked: this.picked, busAt: '', busGain: [], openBus: '', openLine: this.form.openLine as 'cross', planOnMap: '', linePlan: this.form.line, fleetPlan: this.form.fleet, worksPlan: this.form.works, city: null, deal: this.form.deal, ringAt: '', work: { type: 'inspect', part: 'track', method: 'night' }, live: null }; }
   html(what: string, arg = '', works = WORKS_LIST): string {
     const g = this.g;
-    if ((V.TABS as string[]).includes(what)) { const v = this.view(); if (what === 'buses' && arg) { v.busAt = arg; if (this.exact) v.busGain = this.busGain(arg); } if (what === 'lines' && arg) v.openLine = arg as 'cross'; return V.panel(v, what as V.Tab).replace(/^<div class="tabs"[\s\S]*?<\/div>/, ''); }
+    if ((V.TABS as string[]).includes(what)) { const v = this.view(); if (what === 'buses' && arg) { v.busAt = arg; if (this.exact) v.busGain = this.busGain(arg); } if (what === 'lines' && arg) { if (arg !== this.form.openLine && g.net.lines && arg in g.net.lines) this.form.openLine = arg; v.openLine = arg as 'cross'; } return V.panel(v, what as V.Tab, true).replace(/^<div class="tabs"[\s\S]*?<\/div><button[\s\S]*?<\/button><\/div>/, ''); }
+    if (what === 'museum') return museumHtml(g, this.region, 'metre');
     if (what === 'top') return V.top(this.view(), 0);
     if (what === 'plan') return stationSide(g, { id: arg, plan: false, work: null, method: 'night', err: '' }) + works.map((w) => { try { return `<details>${stationSide(g, { id: arg, plan: true, work: w, method: 'night', err: '' })}</details>`; } catch (e) { this.problem(`crash: plan ${w}: ${(e as Error).message}`); return ''; } }).join('');
     if (g.service(what)) return V.inspect(this.view({ kind: 'service', id: what }), '');
@@ -82,7 +96,7 @@ export class Rig {
   }
   /** Draws every tab, and a save must load and carry on exactly the same. */
   deep(days = 3) {
-    for (const r of REGIONS) { const was = this.region; this.region = r; for (const x of ['top', ...V.TABS]) this.guard(`screen ${x} (${r})`, () => this.look(x)); this.region = was; }
+    for (const r of REGIONS) { const was = this.region; this.region = r; for (const x of ['top', 'museum', ...V.TABS]) this.guard(`screen ${x} (${r})`, () => this.look(x)); this.region = was; }
     for (const s of this.g.state.services) this.guard('service screen', () => this.look(s.id));
     this.guard('save and load', () => { const a = serialize(this.g.state), h = build(deserialize(a, net)); if (serialize(h.state) !== a) this.problem('save changes when loaded'); const k = build(deserialize(a, net)); const was = this.g; for (let i = 0; i < days; i++) { h.endDay(false); k.endDay(false); was.endDay(false); } const x = serialize(was.state), y = serialize(h.state); if (y !== serialize(k.state)) this.problem('two loads of one save differ'); if (x !== y) { const A = JSON.parse(x), B = JSON.parse(y); const key = Object.keys(A).find((q) => JSON.stringify(A[q]) !== JSON.stringify(B[q])); this.problem(`game goes on differently after loading (${key})`); } });
   }
@@ -97,7 +111,9 @@ export class Rig {
       case 'find': { const q = a.join(' ').toLowerCase(); return [...g.graph.stations.values()].filter((s) => s.playable && s.name.toLowerCase().includes(q)).slice(0, 15).map((s) => `${s.id} ${s.name} (${s.region}, ${s.status}) track: ${(g.graph.adj.get(s.node) ?? []).map((e: any) => e.edge.id).slice(0, 3).join(' ')}`).join('\n') || 'none'; }
       case 'stops': { const s = g.service(a[0]); return s ? possibleStops(g, s.stops).map((x) => `${x} ${g.graph.stations.get(x)!.name}${s.stops.includes(x) ? ' (stops)' : ''}`).join('\n') : 'no such service'; }
       case 'region': if (!REGIONS.includes(a[0] as RegionId)) return 'peninsula, sabah or sarawak'; this.region = a[0] as RegionId; return this.look('top');
-      case 'do': { const p = a.join(' ').split('|'); if (p[0] === 'propose' && !p[2]) return 'No such button. Copy one from a screen.'; if (p[0] === 'pick') { if (!this.picked.delete(p[1])) this.picked.add(p[1]); return 'OK'; } if (['show', 'site', 'plan', 'city'].includes(p[0])) return 'That button only moves the map. Use look.'; const r = act(g, this.region, p); if (r.ok && p[0] === 'propose') this.picked.clear(); return res(r); }
+      case 'do': { const p = a.join(' ').split('|'); if (p[0] === 'propose' && !p[2]) return 'No such button. Copy one from a screen.'; if (p[0] === 'pick') { if (!this.picked.delete(p[1])) this.picked.add(p[1]); return 'OK'; } if (['show', 'site', 'plan', 'city'].includes(p[0])) return 'That button only moves the map. Use look.'; if (p[0] === 'museum') return this.look('museum'); const pr = p[0] === 'signDeal' ? st.projects.find((x) => x.id === p[1]) : undefined, r = act(g, this.region, p, pr ? dealOf(this.view(), pr) : undefined, this.form.fleet, this.form.works); if (r.ok && p[0] === 'propose') this.picked.clear(); if (r.ok && p[0] === 'signDeal') this.form.deal = null; return res(r); }
+      case 'design': { const x = designOf(a[0]); if (!x) return 'no such design'; this.form.fleet.type = x.type; this.form.fleet.model = x.id; return 'OK. The order form in the Trains tab is filled in.'; }
+      case 'set': return a.map((x) => this.set(x)).join('\n');
       case 'loan': { const n = +a[0]; return res(n > 0 ? g.borrow(this.region, n) : g.repay(this.region, -n)); }
       case 'upkeep': if (!['low', 'normal', 'high'].includes(a[0])) return 'low, normal or high'; g.setUpkeep(this.region, a[0] as 'low'); return 'OK';
       case 'autocare': st.regions[this.region].autoCare = a[0] === 'on'; return 'OK';
@@ -114,6 +130,25 @@ export class Rig {
       default: return `Unknown command. ${t('app.title')}`;
     } });
     return out ?? `THE GAME CRASHED: ${this.problems.at(-1)?.what}`;
+  }
+  /** Changes one field of a form outside the service and bus forms: set fplan.n=6 fterm.warranty=off deal.fed=0.7 */
+  set(x: string): string {
+    const m = /^([a-zA-Z]+)(?:\.([^=]+))?=(.*)$/.exec(x); if (!m) return 'Use: set <name shown on the screen>=<value>';
+    const [, k, f = '', val] = m, on = val === 'on', g = this.g, F = this.form, list = (l: string[]) => (on ? [...new Set([...l, f])] : l.filter((y) => y !== f)), res = (r: Result) => (r.ok ? 'OK' : 'REFUSED: ' + say(r.why));
+    const shown = this.html(k === 'deal' ? 'projects' : k === 'fplan' || k[0] === 'f' ? 'trains' : k[0] === 'w' ? 'works' : k.startsWith('line') ? 'lines' : k === 'help' ? 'services' : k === 'careBudget' || k === 'operator' || k === 'hands' ? 'buses' : 'care', k.startsWith('line') ? F.openLine : '');
+    const box = [...shown.matchAll(/<(select|input)([^>]*)>([\s\S]*?)(?=<\/select>|<(?:input|select|\/label|\/td))/g)].find((q) => attr(q[2], 'data-s') === k && (!f || (attr(q[2], 'data-f') ?? attr(q[2], 'data-id')) === f)); if (!box || /\sdisabled/.test(box[2])) return `No field "${k}${f ? '.' + f : ''}" can be changed on the screen now.`;
+    if (box[1] === 'select' && ![...box[3].matchAll(/<option value="([^"]*)"/g)].some((o) => unesc(o[1]) === val)) return `"${val}" is not in that list.`;
+    switch (k) {
+      case 'fplan': if (f === 'n') F.fleet.n = Math.min(30, Math.max(1, Math.round(+val) || 1)); else if (f === 'type') F.fleet.type = val as StockId; else F.fleet[f as 'model'] = val || undefined; return 'OK';
+      case 'fspec': F.fleet.options = list(F.fleet.options); return 'OK'; case 'fterm': F.fleet.terms = list(F.fleet.terms); return 'OK';
+      case 'wtype': F.works.type = val as StockId; return 'OK'; case 'wfocus': F.works.focus = list(F.works.focus).slice(-2); return 'OK';
+      case 'whelp': return res(act(g, this.region, ['wk', 'help', on ? '1' : '0'], undefined, F.fleet, F.works));
+      case 'fswitch': fleetSwitch(g, f, on); return 'OK'; case 'fpost': return res(appoint(g, f as 'fleet', val)); case 'help': setHelp(g, f as 'buses', on); return 'OK';
+      case 'lineRoute': F.line.route = val as 'new'; return 'OK'; case 'lineDouble': F.line.tracks = on ? 2 : 1; return 'OK';
+      case 'deal': { const p = g.state.projects.find((q) => q.stage === 'deal' || q.ask === 'deal'); if (!p) return 'no agreement is open'; F.deal = { ...dealOf(this.view(), p), [f]: ['owner', 'operator', 'over'].includes(f) ? val : Number(val) }; return 'OK'; }
+      case 'operator': return res(act(g, this.region, ['operator', f, val])); case 'hands': return res(g.editBus(f, { hands: on })); case 'careBudget': return res(setCare(g, g.state.buses2.care, Number(val) * 1e6)); case 'pool': return res(g.useTool('pool', val)); case 'autoCare': g.state.regions[this.region].autoCare = on; return 'OK';
+      default: return `Unknown field ${k}`;
+    }
   }
   head() { const x = this.g.state.regions[this.region]; return `== ${dateName(this.g.state.day)} | ${plain(V.top(this.view(), 0)).replace(/\n/g, ' | ').slice(0, 420)} | loan ${Math.round(x.loan / 1e6)}m`; }
 }

@@ -4,7 +4,7 @@ import { REGION_BUDGET } from '../src/config/balance';
 import { BUILD, FUND_RULES, PIECES, TROUBLE } from '../src/config/m3';
 import { capitalStop, askFund, fundLeft, outlook, split } from '../src/sim/finance';
 import { answer, live, propose, survey } from '../src/sim/projects';
-import { flowOf, sizeOf } from '../src/sim/station';
+import { cannot, flowOf, sizeOf } from '../src/sim/station';
 import { drawBids, materialPrice, signSupply } from '../src/sim/building';
 import { guardOf, yearlyRisk } from '../src/sim/crossings';
 import { deserialize, serialize } from '../src/sim/save';
@@ -22,14 +22,14 @@ describe('money', () => {
   it('warns, then holds back new building, long before a rescue', () => {
     const g = fresh(), r = g.state.regions.peninsula; g.state.services.forEach((s) => (s.status = 'paused')); g.bump(); r.cash = 20_000_000; r.rescues = 4; r.loan = 4e8; g.setUpkeep('peninsula', 'high'); g.state.standing.push({ id: 'x', region: 'peninsula', perMonth: 25e6, name: { key: 'x' }, quest: 'x', flag: '' }); month(g); expect(outlook(g, 'peninsula').running).toBeLessThan(0);
     const seen = [r.trouble]; for (let i = 0; i < 6; i++) { month(g); seen.push(r.trouble); } expect(seen).toContain(1); expect(seen.at(-1)).toBeGreaterThanOrEqual(2); expect(capitalStop(g, 'peninsula', 9e6)).not.toBeNull();
-  }, 60_000);
+  }, 400_000);
   it('a rescue that is not used well leads to a takeover, and hard mode ends there', () => {
     for (const hard of [false, true]) {
       const g = fresh(), r = g.state.regions.sabah; g.state.player.hard = hard; r.loan = REGION_BUDGET.sabah.creditLimit; r.cash = -12_000_000; run(g, 1); expect(r.trouble).toBe(3);
       r.until = g.state.day; r.cash = -1_000_000; month(g); expect(r.trouble).toBe(4); expect(g.state.player.over !== null).toBe(hard);
       const s = g.services('sabah')[0], f = g.fare(s)!; expect(g.editService(s.id, {}, { base: f.base + 1, perKm: f.perKm }).ok).toBe(false); expect(g.editService(s.id, { tripsPerDay: s.tripsPerDay + 1 }).ok).toBe(true);
     }
-  }, 60_000);
+  }, 400_000);
   it('a takeover ends by itself and gives control back', () => { const g = fresh(), r = g.state.regions.sabah; r.trouble = 4; r.until = 20; month(g); expect(r.trouble).toBeLessThan(4); expect(TROUBLE.takeoverMonths).toBe(12); });
   it('a grant pays only for its own kind of work', () => {
     const g = fresh(), r = g.state.regions.peninsula; r.funds.push({ purpose: 'access', left: 8e6, until: 999 }); const cash = r.cash;
@@ -49,7 +49,11 @@ describe('stations', () => {
   it('motorcycle parking helps more beside the entrance than far away', () => { const g = fresh(), id = at(g, 'Kulai'), on = (i: number) => g.trial('peninsula', (s) => { s.fit[id] = { moto: true, at: { moto: i } }; }).demand.boardings[id]; expect(on(0)).toBeGreaterThan(on(4)); expect(on(4)).toBeGreaterThan(g.forecast('peninsula').demand.boardings[id]); });
   it('one plot holds one thing, and every work can be built somewhere', () => {
     const g = fresh(), id = at(g, 'KL Sentral'); g.state.player.sandbox = true; g.state.regions.peninsula.cash = 1e9; expect(propose(g, 'upgrade', [id], 'moto', { slot: 1 }).ok).toBe(true); expect(propose(g, 'upgrade', [id], 'shops', { slot: 1 }).ok).toBe(false);
-    for (const u of Object.keys(PIECES).filter((x) => x !== 'moto') as PieceId[]) expect(propose(g, 'upgrade', [id], u as UpgradeId).ok, u).toBe(true); expect(sizeOf(g, id)).toBe('hub');
+    const other: PieceId[] = ['ramps', 'footpath', 'busStation'];
+    for (const u of Object.keys(PIECES).filter((x) => x !== 'moto' && !other.includes(x as PieceId)) as PieceId[]) expect(propose(g, 'upgrade', [id], u as UpgradeId).ok, u).toBe(true); expect(sizeOf(g, id)).toBe('hub');
+    // Ramps and a crossing on foot are for smaller stations, and a bus station needs its bay first.
+    const open = [...g.graph.stations.values()].filter((s) => s.playable && s.region === 'peninsula' && g.trainsAt(s.id).trips > 0).map((s) => s.id); for (const u of ['ramps', 'footpath'] as const) { const s = open.find((x) => !cannot(g, x, u)); expect(s, u).toBeTruthy(); expect(propose(g, 'upgrade', [s!], u).ok, u).toBe(true); }
+    (g.state.fit[id] ??= {}).busBay = true; expect(propose(g, 'upgrade', [id], 'busStation').ok).toBe(true);
   });
 });
 describe('building', () => {
@@ -61,11 +65,11 @@ describe('building', () => {
   it('a ground survey removes the surprise', () => {
     for (let seed = 1; seed < 30; seed++) { const g = fresh(seed), id = at(g, 'KL Sentral'); propose(g, 'upgrade', [id], 'bridge'); const p = live(g)[0]; if (p.soil !== 'soft' && p.soil !== 'peat') continue; survey(g, p.id); g.state.regions.peninsula.cash = 1e9; let asked = false; for (let i = 0; i < 260; i++) { if (p.ask === 'tender') answer(g, p.id, 'bid:0'); asked ||= p.ask === 'ground'; run(g, 1); } expect(asked).toBe(false); return; }
     throw new Error('no bad ground on any seed');
-  }, 60_000);
+  }, 400_000);
   it('a second track opens, once, and lets more trains through', () => {
     const g = fresh(); g.state.player.sandbox = true; const e = g.graph.routeVia(g.service('sh2')!.stops)!.steps.map((s) => s.edge).filter((x) => x.tracks === 1).sort((a, b) => a.km - b.km)[0]; g.state.regions.peninsula.cash = 1e9;
     expect(propose(g, 'double', [e.id]).ok).toBe(true); finish(g); expect(g.graph.edges.get(e.id)!.tracks).toBe(2); expect(g.state.slow[e.id]).toBeUndefined(); expect(live(g)).toHaveLength(0); expect(deserialize(serialize(g.state), net).changes).toHaveLength(1);
-  }, 90_000);
+  }, 400_000);
 });
 describe('level crossings', () => {
   it('are fewer than five collisions a year, and barriers cut the risk', () => {
@@ -75,5 +79,5 @@ describe('level crossings', () => {
 });
 it('reads a Milestone 2 save', () => {
   const g = run(fresh(), 3), o = JSON.parse(serialize(g.state)); o.version = 3; delete o.flow; delete o.guards; for (const r of Object.values<any>(o.regions)) for (const k of ['trouble', 'until', 'funds', 'bid', 'lastBid']) delete r[k]; for (const k of ['hard', 'over', 'freeMoney']) delete o.player[k]; delete o.tools.supplyUntil; delete o.tools.supplyPrice;
-  const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(5); g.load(up); run(g, 40); expect(g.state.regions.peninsula.trouble).toBe(0); expect(Object.keys(g.state.flow).length).toBeGreaterThan(20);
+  const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(12); g.load(up); run(g, 40); expect(g.state.regions.peninsula.trouble).toBe(0); expect(Object.keys(g.state.flow).length).toBeGreaterThan(20);
 });

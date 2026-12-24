@@ -1,9 +1,11 @@
 /** Bus rapid transit, trams, ring routes, operators and drivers, and the managers who can run them for the player. */
 import { DEMAND as D } from '../config/balance';
 import { BUS } from '../config/works';
-import { CITY, DELEGATE, DRIVERS, OPERATORS, URBAN, URBAN_SHARE } from '../config/m4';
+import { CITY, DELEGATE, DRIVERS, METRO, OPERATORS, URBAN, URBAN_SHARE } from '../config/m4';
 import { isMonthEnd } from './calendar';
 import type { Game, Result } from './game';
+import { feederAt } from './power';
+import { outageOf } from './volt';
 import { haversineKm } from './graph';
 import type { BusRoute, UrbanMode } from './types';
 
@@ -32,16 +34,18 @@ export function localRiders(g: Game, b: BusRoute): number { return b.stops.lengt
 /** Demand in the busiest hour one way against what the route can carry, with the range the estimate allows. */
 export function cityLoad(g: Game, b: BusRoute, feeder: number) { const day = localRiders(g, b) + feeder, peak = (day * CITY.peakShare) / 2 / Math.max(1, b.stops.length > 6 ? 1.5 : 1.1), cap = ((b.trips * running(g, b)) / (D.operatingMinutes / 60)) * 1.6 * modeOf(b).capacity; return { day, lo: peak * 0.7, hi: peak * 1.4, cap }; }
 /** What the size of a town suggests. Peak demand and street space decide in the end. */
-export const suggested = (people: number): UrbanMode => (people < CITY.busBelow ? 'bus' : people < CITY.tramBelow ? 'tram' : 'tram');
+export const suggested = (people: number): UrbanMode => (people < CITY.busBelow ? 'bus' : people < METRO.from ? 'tram' : 'metro');
 
 // ---- drivers ----
 export const vehiclesOf = (b: BusRoute, jam = 0.3) => Math.max(1, Math.ceil((((roundKm(b) / speedOf(b, jam)) * 60 + 2 * BUS.layoverMin) * b.trips) / D.operatingMinutes));
 export const driversNeeded = (g: Game) => Math.ceil(g.state.buses.filter((b) => b.status === 'running' && (b.operator ?? 'own') === 'own').reduce((a, b) => a + vehiclesOf(b) * DRIVERS.perVehicle, 0));
 /** Share of the trips that really run: the operator's record, and a driver for every bus. */
-export const running = (g: Game, b: BusRoute) => operatorOf(b).reliable * ((b.operator ?? 'own') === 'own' ? Math.min(1, g.state.buses2.drivers / Math.max(1, driversNeeded(g))) : 1);
+export const running = (g: Game, b: BusRoute) => operatorOf(b).reliable * ((b.operator ?? 'own') === 'own' ? Math.min(1, g.state.buses2.drivers / Math.max(1, driversNeeded(g))) : 1) * tramPower(g, b);
+/** Trams stand still where the feeding point of their 750 V is out. */
+const tramPower = (g: Game, b: BusRoute) => (b.mode === 'tram' && Object.keys(g.state.fleet.volt.out).length ? outageOf(g, feederAt(g, b.station)) : 1);
 export function hireDrivers(g: Game, n: number): Result { const cost = n * DRIVERS.cost; if (!(n > 0 && n <= 400)) return g.no('amount'); if (g.state.regions.peninsula.cash < cost) return g.no('noCash'); g.pay('peninsula', 'buses', 'drivers', cost); g.state.buses2.training.push({ day: g.state.day + DRIVERS.train, n }); g.choice(); return { ok: true }; }
 
-export function setOperator(g: Game, id: string, op: string): Result { const b = g.state.buses.find((x) => x.id === id); if (!b || !OPERATORS[op]) return g.no('gone'); if (b.mode === 'tram' && op !== 'own') return g.no('tramOwn'); const spare = g.state.buses2.drivers - driversNeeded(g); b.operator = op; g.crewUp(spare); if (OPERATORS[op].local) relCouncil(g, g.graph.stations.get(b.station)?.district, 2); g.bump(); g.choice(); return { ok: true }; }
+export function setOperator(g: Game, id: string, op: string): Result { const b = g.state.buses.find((x) => x.id === id); if (!b || !OPERATORS[op]) return g.no('gone'); if ((b.mode === 'tram' || b.mode === 'metro') && op !== 'own') return g.no('tramOwn'); const spare = g.state.buses2.drivers - driversNeeded(g); b.operator = op; g.crewUp(spare); if (OPERATORS[op].local) relCouncil(g, g.graph.stations.get(b.station)?.district, 2); g.bump(); g.choice(); return { ok: true }; }
 export function setCare(g: Game, level: 0 | 1 | 2, budget = g.state.buses2.budget): Result { if (level > 0 && !g.has('depotManager') || level > 1 && !g.has('networkTargets')) return g.no('skill'); if (!(budget >= 0 && budget <= 20e6)) return g.no('amount'); g.state.buses2.care = level; g.state.buses2.budget = budget; g.choice(); return { ok: true }; }
 
 export function cityDay(g: Game) {

@@ -25,7 +25,7 @@ export const SAMPLE_MINUTES_PER_SECOND = 4;
 export const STOCK: Record<StockId, {
   maxKmh: number; stopPenaltyMin: number; capacity: number; seats: number; costPerTrainKm: number;
   leasePerMonth: number; keepPerMonth: number; electric: boolean; freight: boolean; cars: number; carM: number; axleLoadT: number;
-  wearPer100k: number; builtFrom: number; builtTo: number;
+  wearPer100k: number; builtFrom: number; builtTo: number; /** Track gauge in mm; 1000 if left out. */ gauge?: 1435;
 }> = {
   // stopPenaltyMin = time lost braking, standing and accelerating at one stop. [E]
   // capacity 400 for the diesel shuttle is [S] (press report of up to 400 a train); others [E].
@@ -37,7 +37,15 @@ export const STOCK: Record<StockId, {
   shuttleDmu:  { maxKmh: 90,  stopPenaltyMin: 2.2, capacity: 400, seats: 220, costPerTrainKm: 20, leasePerMonth: 170_000, keepPerMonth: 50_000,  electric: false, freight: false, cars: 4, carM: 20, axleLoadT: 14, wearPer100k: 6, builtFrom: 2019, builtTo: 2021 },
   ruralRailcar:{ maxKmh: 60,  stopPenaltyMin: 2.0, capacity: 140, seats: 90,  costPerTrainKm: 11, leasePerMonth: 70_000,  keepPerMonth: 22_000,  electric: false, freight: false, cars: 2, carM: 18, axleLoadT: 11, wearPer100k: 9, builtFrom: 2005, builtTo: 2016 },
   coach:       { maxKmh: 90,  stopPenaltyMin: 2.0, capacity: 44, seats: 44, costPerTrainKm: 3.4, leasePerMonth: 17_000, keepPerMonth: 9_000, electric: false, freight: false, cars: 1, carM: 12, axleLoadT: 6, wearPer100k: 9, builtFrom: 2022, builtTo: 2026 },
+  // A group of cableway cabins that leave together. [I]
+  cabin:       { maxKmh: 22,  stopPenaltyMin: 0.5, capacity: 110, seats: 110, costPerTrainKm: 7, leasePerMonth: 26_000, keepPerMonth: 9_000, electric: false, freight: false, cars: 1, carM: 4, axleLoadT: 1, wearPer100k: 3, builtFrom: 2026, builtTo: 2027 },
+  // For lines the agency builds itself, which are electric from the day they open. [E]
+  regionalEmu: { maxKmh: 110, stopPenaltyMin: 1.7, capacity: 330, seats: 190, costPerTrainKm: 16, leasePerMonth: 185_000, keepPerMonth: 50_000, electric: true,  freight: false, cars: 3, carM: 21, axleLoadT: 13, wearPer100k: 5, builtFrom: 2016, builtTo: 2024 },
+  electricLoco:{ maxKmh: 80,  stopPenaltyMin: 5.0, capacity: 0,   seats: 0,   costPerTrainKm: 18, leasePerMonth: 255_000, keepPerMonth: 68_000,  electric: true,  freight: true,  cars: 12, carM: 15, axleLoadT: 20, wearPer100k: 7, builtFrom: 2012, builtTo: 2022 },
   freightLoco: { maxKmh: 70,  stopPenaltyMin: 6.0, capacity: 0,   seats: 0,   costPerTrainKm: 21, leasePerMonth: 230_000, keepPerMonth: 70_000,  electric: false, freight: true,  cars: 12, carM: 15, axleLoadT: 20, wearPer100k: 7, builtFrom: 2003, builtTo: 2014 },
+  // Only for a new standard-gauge line. [E]
+  stdDmu:      { maxKmh: 160, stopPenaltyMin: 2.4, capacity: 420, seats: 260, costPerTrainKm: 25, leasePerMonth: 290_000, keepPerMonth: 80_000, electric: false, freight: false, cars: 4, carM: 24, axleLoadT: 17, wearPer100k: 5, builtFrom: 2024, builtTo: 2026, gauge: 1435 },
+  stdFreight:  { maxKmh: 90,  stopPenaltyMin: 6.0, capacity: 0,   seats: 0,   costPerTrainKm: 27, leasePerMonth: 340_000, keepPerMonth: 90_000, electric: false, freight: true, cars: 16, carM: 16, axleLoadT: 25, wearPer100k: 6, builtFrom: 2024, builtTo: 2026, gauge: 1435 },
 };
 
 export const TIMETABLE = {
@@ -73,7 +81,7 @@ export const DEMAND = {
   /** Total travel between two places = gravityK * Pa^a * Pb^a / (km + kmOffset)^b */
   gravityK: 0.086,            // calibrated; see tests/calibration.test.ts
   /** travel: how much people travel compared with the Peninsula. railBias: built-in preference for road, in logit units. Calibrated. */
-  region: { peninsula: { travel: 1, railBias: 1.9 }, sabah: { travel: 1.9, railBias: -2.45 }, sarawak: { travel: 1, railBias: 1.5 } } as Record<RegionId, { travel: number; railBias: number }>,
+  region: { peninsula: { travel: 1, railBias: 1.9 }, sabah: { travel: 1.9, railBias: -2.45 }, sarawak: { travel: 1.9, railBias: -1.2 } } as Record<RegionId, { travel: number; railBias: number }>,
   gravityA: 0.5,              // [E]
   gravityB: 0.9,              // [E]
   kmOffset: 6,                // [E]
@@ -95,7 +103,7 @@ export const ATTRACTION: Record<string, number> = {
   'KL Sentral': 5, 'Kuala Lumpur': 3, 'Bandar Tasik Selatan': 2.5, 'Mid Valley': 2.5, 'JB Sentral': 1.2,
   'Butterworth': 2.6, 'Ipoh': 1.8, 'Padang Besar': 1.8, 'Bukit Mertajam': 1.4, 'Alor Setar': 1.5,
   'Sungai Petani': 1.3, 'Seremban': 1.6, 'Gemas': 1.4, 'Tanjung Aru': 2.2, 'Beaufort': 1.8, 'Tenom': 1.5,
-  'Pelabuhan Klang': 1.2, 'Klang': 1.3, 'Shah Alam': 1.3, 'Subang Jaya': 1.5, 'Kempas Baru': 0.5,
+  'Pelabuhan Klang': 1.2, Kundasang: 4, 'Senai Airport': 1.7, Desaru: 1.6, 'Klang': 1.3, 'Shah Alam': 1.3, 'Subang Jaya': 1.5, 'Kempas Baru': 0.5,
 };
 
 export const COSTS = {
@@ -161,4 +169,6 @@ export const LOAN = { annualRate: 0.048, step: 10_000_000, minStep: 1_000_000 };
 export const FARE_LIMITS = { baseMax: 20, perKmMax: 1 };
 
 /** What each type can run on: any track, only track with wire, or ordinary roads. */
-export const wayOf = (s: StockId): boolean | 'road' => (s === 'coach' ? 'road' : STOCK[s].electric);
+export const wayOf = (s: StockId): boolean | 'road' | 'cable' => (s === 'coach' ? 'road' : s === 'cabin' ? 'cable' : STOCK[s].electric);
+/** Trains, as against coaches and cableways. */
+export const onRails = (s: StockId) => s !== 'coach' && s !== 'cabin';

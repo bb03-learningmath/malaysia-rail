@@ -4,14 +4,15 @@ import type { Category, PieceId, RegionId, SoilId } from '../sim/types';
 // ---- money ----
 /** Running the railway, building things, or loans and rescues. */
 export const PURSE: Record<Category, 'running' | 'building' | 'finance'> = {
-  fares: 'running', support: 'running', land: 'running', freight: 'running', shops: 'running', grant: 'running', trains: 'running', leases: 'running', stations: 'running', track: 'running', overhead: 'running', changes: 'running', repairs: 'running', works: 'running', buses: 'running', quests: 'running', interest: 'running',
-  projects: 'building', capitalGrant: 'building', loan: 'finance', repayment: 'finance', rescue: 'finance', reserve: 'finance', sandbox: 'finance',
+  fares: 'running', support: 'running', share: 'running', land: 'running', freight: 'running', shops: 'running', grant: 'running', trains: 'running', leases: 'running', stations: 'running', track: 'running', overhead: 'running', changes: 'running', repairs: 'running', works: 'running', buses: 'running', quests: 'running', interest: 'running',
+  projects: 'building', capitalGrant: 'building', loan: 'finance', repayment: 'finance', rescue: 'finance', reserve: 'finance', sandbox: 'finance', factory: 'finance',
 };
 export const TROUBLE = {                   // [I]
   warnMonths: 6,                           // a warning comes when cash would run out this soon
   extraRate: 0.015,                        // added to the loan rate during a squeeze and after
   smallWork: 1_000_000,                    // works up to this price may still start during a squeeze
   agreementMonths: 12, judgedOn: 3,        // a rescue is judged after a year, on the last three months
+  healMonths: 12,                          // months in good order that win back one cut of the grant
   takeoverMonths: 12, debtForgiven: 0.5, fareRise: 1.1,
 };
 /** Grants for one purpose only. They are paid out as the works are. */
@@ -34,6 +35,16 @@ export const PIECES: Record<PieceId, { cost: number; days: number; upkeep: numbe
   comfort:  { cost: 3_000_000,  days: 80,  upkeep: 16_000, place: 'hall',  fund: 'stations' },
   shops:    { cost: 4_000_000,  days: 90,  upkeep: 5_000,  place: 'plot',  fund: 'stations' },
   drainage: { cost: 5_000_000,  days: 100, upkeep: 4_000,  place: 'hall',  fund: 'stations' },
+  // Small works. A halt pays about an eighth of these prices.
+  sheet:      { cost: 160_000,   days: 21,  upkeep: 1_500,  place: 'hall', fund: 'access' },
+  helpPoint:  { cost: 650_000,   days: 35,  upkeep: 9_000,  place: 'hall', fund: 'access' },
+  boards:     { cost: 900_000,   days: 40,  upkeep: 3_000,  place: 'hall', fund: 'stations' },
+  walks:      { cost: 3_200_000, days: 75,  upkeep: 4_000,  place: 'hall', fund: 'access' },
+  cool:       { cost: 1_400_000, days: 45,  upkeep: 14_000, place: 'hall', fund: 'stations' },
+  ramps:      { cost: 6_000_000, days: 130, upkeep: 3_000,  place: 'hall', fund: 'access', twoSides: true },
+  passage:    { cost: 9_500_000, days: 210, upkeep: 12_000, place: 'hall', fund: 'access', twoSides: true },
+  footpath:   { cost: 700_000,   days: 50,  upkeep: 6_000,  place: 'hall', fund: 'access', twoSides: true },
+  busStation: { cost: 14_000_000, days: 240, upkeep: 26_000, place: 'hall', fund: 'access' },
 };
 export const SIZES = { halt: 0.12, local: 0.3, hub: 1 };                 // [I] share of the hub price
 /** Land beside the station. Distances are along the platform, as a share of its length from the middle. */

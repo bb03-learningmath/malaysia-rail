@@ -1,6 +1,7 @@
 /** Running money and building money, the look ahead, grants for one purpose, and what happens when a region runs out of cash. */
 import { REGION_BUDGET, RESCUE } from '../config/balance';
 import { FUND_RULES, FUNDS, PURSE, TROUBLE } from '../config/m3';
+import { big } from './mastery';
 import type { Game, Result } from './game';
 import { live, rel } from './projects';
 import { rand } from './rng';
@@ -11,7 +12,7 @@ export interface Outlook { /** Average month over the last three, before buildin
   /** Months until the cash is gone; Infinity when it is not falling. */ months: number; /** The same, with everything that can still be borrowed. */ withLoan: number }
 export function outlook(g: Game, r: RegionId): Outlook {
   const rs = g.state.regions[r], last = rs.reports.slice(-3), running = last.length ? last.reduce((a, m) => a + split(m.totals).running, 0) / last.length : 0;
-  const building = live(g).filter((p) => p.region === r && p.stage === 'build' && p.staged && p.days).reduce((a, p) => a - (p.final / p.days) * 30.4, 0), net = running + building, room = Math.max(0, REGION_BUDGET[r].creditLimit - rs.loan);
+  const building = live(g).filter((p) => p.region === r && p.stage === 'build' && p.staged && p.days).reduce((a, p) => a - (p.final / p.days) * 30.4, 0), net = running + building, room = Math.max(0, g.creditOf(r) - rs.loan);
   return { running, building, months: net >= -1 ? Infinity : Math.max(0, rs.cash / -net), withLoan: net >= -1 ? Infinity : Math.max(0, (rs.cash + room) / -net) };
 }
 const tell = (g: Game, r: RegionId, key: string, level: 'info' | 'warning' | 'critical', args?: Record<string, string | number>) => g.alert(level, r, { key, args }, { kind: 'money', id: r });
@@ -26,6 +27,8 @@ export function moneyMonth(g: Game, r: RegionId, rep: MonthReport) {
   }
   if (rs.trouble === 4 && st.day >= rs.until) { rs.trouble = 1; tell(g, r, 'alert.takeoverEnds', 'warning'); return; }
   if (rs.trouble > 2) return;
+  // A good year wins back part of the grant that a rescue cost.
+  if (rs.rescues > 0 && rs.trouble === 0 && st.day - rs.until >= TROUBLE.healMonths * 30.4) { rs.rescues--; rs.until = st.day; tell(g, r, 'alert.grantBack', 'info', { n: Math.round(RESCUE.grantCut * 100) }); }
   const was = rs.trouble, poor = o.months < TROUBLE.warnMonths || rs.cash < 0;
   rs.trouble = rs.cash < 0 && rep.cashEnd < 0 && was > 0 ? 2 : poor ? (was === 2 && rs.cash >= 0 ? 1 : Math.max(1, was === 2 ? 2 : 1) as 1 | 2) : 0;
   if (rs.trouble > was) tell(g, r, rs.trouble === 1 ? 'alert.trouble1' : 'alert.trouble2', 'warning', { n: Math.max(0, Math.floor(Number.isFinite(o.months) ? o.months : 0)) });
@@ -33,7 +36,7 @@ export function moneyMonth(g: Game, r: RegionId, rep: MonthReport) {
 }
 /** Every day: out of cash and out of credit means help with conditions, and then a takeover. */
 export function moneyDay(g: Game, r: RegionId) {
-  const rs = g.state.regions[r], limit = REGION_BUDGET[r].creditLimit;
+  const rs = g.state.regions[r], limit = g.creditOf(r);
   if (g.state.player.freeMoney) { const low = REGION_BUDGET[r].cash; if (rs.cash < low) { rs.entries.push({ day: g.state.day, cat: 'sandbox', ref: r, amount: low - rs.cash }); rs.cash = low; } return; }
   if (!(rs.cash < 0 && rs.loan >= limit && rs.cash < -limit * RESCUE.overdraftShare)) return;
   if (rs.trouble >= 3) { if (rs.trouble === 3) takeover(g, r); else top(g, r); return; }
@@ -52,10 +55,12 @@ export function capitalStop(g: Game, r: RegionId, price: number): string | null 
 
 // ---- grants for one purpose ----
 export function askFund(g: Game, r: RegionId, purpose: FundId): Result {
-  const st = g.state, rs = st.regions[r]; if (rs.bid) return g.no('already'); if (st.day - rs.lastBid < FUND_RULES.gap) return g.no('fundWait', { n: FUND_RULES.gap - (st.day - rs.lastBid) }); if (rs.trouble === 4) return g.no('takeover');
+  const st = g.state, rs = st.regions[r]; if (rs.bid) return g.no('already'); if (st.day - rs.lastBid < gapOf(g)) return g.no('fundWait', { n: gapOf(g) - (st.day - rs.lastBid) }); if (rs.trouble === 4) return g.no('takeover');
   rs.bid = { purpose, day: st.day + FUNDS[purpose].days }; rs.lastBid = st.day; g.choice(); return { ok: true };
 }
 /** Chance that an application succeeds: relations with the ministry, and whether the region keeps its house in order. */
+/** Days between two applications. */
+export const gapOf = (g: Game) => FUND_RULES.gap - big(g, 'funds');
 export function fundChance(g: Game, r: RegionId): number { const rs = g.state.regions[r]; return Math.min(0.95, Math.max(0.1, 0.25 + g.state.relations.federal / 125 - rs.trouble * 0.12 + ((rs.reports.at(-1)?.onTime ?? 0.8) - 0.8) * 0.5)); }
 export function fundsDay(g: Game) {
   const st = g.state; for (const r of ['peninsula', 'sabah', 'sarawak'] as RegionId[]) {

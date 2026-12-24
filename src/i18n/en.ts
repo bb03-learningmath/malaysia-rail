@@ -1,9 +1,16 @@
 import { m2en } from './m2';
 import { m3en } from './m3';
 import { m4en } from './m4';
+import { m4ben } from './m4b';
+import { m5en } from './m5';
+import { m6en } from './m6';
+import { m7en } from './m7';
+import { m8en } from './m8';
+import { m9en } from './m9';
+import { m10en } from './m10';
 /** English text. Every key here must also be in ms.ts; a test checks this. {name} marks a value filled in by the game. */
 export const en = {
-  ...m2en, ...m3en, ...m4en,
+  ...m2en, ...m3en, ...m4en, ...m4ben, ...m5en, ...m6en, ...m7en, ...m8en, ...m9en, ...m10en,
   'app.title': 'Restoring Malayan Rail', 'app.loading': 'Loading the network…', 'app.failed': 'The game could not start. {why}', 'app.skip': 'Skip to services',
   'app.map': 'Map of the railway. Use Find or the panels to reach lines and stations by keyboard.', 'app.panel': 'Region management', 'app.details': 'Details of the selected item',
   'region.peninsula': 'Peninsula', 'region.sabah': 'Sabah', 'region.sarawak': 'Sarawak', 'region.group': 'Region',
@@ -15,11 +22,11 @@ export const en = {
   'clock.pauseTip': 'Stop the calendar', 'clock.dispatcherTip': 'One day takes 5 minutes. Every train is simulated, delays included', 'clock.normalTip': 'One day takes 10 seconds', 'clock.fastTip': 'One day takes 2 seconds', 'clock.skipTip': 'Run until an alert or the end of the month',
   'clock.live': '{n} trains out, {late} late', 'clock.sample': 'Map shows a sample day: {n} trains out', 'clock.scrub': 'Time of day on the map',
 
-  'svc.title': '{region} services', 'svc.intro': 'Choose a service to change its trains, times or fares.', 'svc.each': '{n} each way a day, {stock}', 'svc.eachShort': '{n} each way a day', 'svc.perDay': 'riders a day', 'svc.freight': 'freight', 'svc.paused': 'paused', 'svc.new': 'Start a new service',
+  'svc.title': '{region} services', 'svc.intro': 'Choose a service to change its trains, times or fares.', 'svc.eachShort': '{n} each way a day', 'svc.perDay': 'riders a day', 'svc.freight': 'freight', 'svc.paused': 'paused', 'svc.new': 'Start a new service',
   'svc.under1': 'under 1',
-  'sarawak.title': 'No trains run in Sarawak', 'sarawak.p1': 'Sarawak has no working railway. The old line south from Kuching, about 16 km long, closed in the last century, with sources giving 1931 or 1947.', 'sarawak.p2': 'Kuching is building an urban transit system, but its vehicles run on rubber tyres, so it is not shown as rail.', 'sarawak.p3': 'New lines here come in a later part of the game. Until then this region only collects its small planning grant.',
+  'sarawak.title': 'No trains run in Sarawak', 'sarawak.p1': 'Sarawak has no working railway. The old line south from Kuching, about 16 km long, closed in the last century, with sources giving 1931 or 1947.', 'sarawak.p2': 'Kuching is building an urban transit system, but its vehicles run on rubber tyres, so it is not shown as rail.', 'sarawak.p3': 'New lines can be planned on the Lines tab once Act 4 is under way. Until then this region only collects its small planning grant.',
   'cat.klang': 'Klang Valley', 'cat.north': 'North', 'cat.south': 'South', 'cat.eastcoast': 'East Coast', 'cat.night': 'Night train', 'cat.express': 'Express', 'cat.freight': 'Freight', 'cat.sabah': 'Sabah', 'cat.own': 'New',
-  'svc.name': '{cat}: {from} – {to}',
+  'svc.name': '{cat}: {from} – {to}', 's.more': '{n} more on offer', 'svc.route': '{from} – {to}', 'tab.more': 'More', 'tab.fewer': 'Fewer', 'help.explain': 'Show or hide explanations',
   'stock.commuterEmu': 'commuter electric train', 'stock.expressEmu': 'express electric train', 'stock.dieselLoco': 'diesel locomotive and coaches', 'stock.shuttleDmu': 'diesel shuttle train', 'stock.ruralRailcar': 'light railcar', 'stock.freightLoco': 'freight locomotive and wagons',
   'note.kv1': 'Thinned out during track works. The count is estimated from reports of peak trains and a midday gap.', 'note.kv2': 'Every 30 to 60 minutes.', 'note.kv3': 'Every 30 minutes at peak times. Off-peak is estimated.',
   'note.nk1': 'Part of the 62 northern trains a day from 24 July 2026.', 'note.nk2': 'Part of the 62 northern trains a day from 24 July 2026.', 'note.ex1': 'Eight trains a day in all during 2026.', 'note.ex2': '44 express trains a day in all is sourced. The split between routes is estimated.', 'note.ex3': 'The split between routes is estimated.', 'note.ex4': 'The split between routes is estimated.',
@@ -36,11 +43,11 @@ export const en = {
   'st.station': 'Station', 'st.halt': 'Halt', 'st.in': '{kind} in {district}, {state}', 'st.boardings': 'Boardings a day', 'st.none': 'none', 'st.pop': 'People within {km} km', 'st.pass': 'Trains can pass here', 'st.condition': 'Building condition', 'st.services': 'Services here', 'st.noTrains': 'No trains call here.', 'st.other': 'Part of a metro or other railway that your agency does not run.', 'yes': 'Yes', 'no': 'No',
   'trip.title': 'Plan a trip from here', 'trip.to': 'To', 'trip.choose': 'Choose a station', 'trip.none': 'No trains go there.', 'trip.total': '{time} door to door with an average wait, RM{fare}', 'trip.share': '{share} of travellers between these two places take the train.', 'trip.why': 'The train feels like {rail} and the road like {road}, counting waiting, changes and cost.',
   'leg.access': 'Get to {from}', 'leg.wait': 'Wait at {from}, on average', 'leg.ride': 'Train to {to}', 'leg.change': 'Change trains at {from}', 'leg.onward': 'Go on from {from}', 'leg.h1': 'Part of the trip', 'leg.h2': 'Time', 'leg.h3': 'Feels like',
-  'line.unnamed': 'Railway line', 'line.some': 'railway', 'line.between': 'Between {a} and {b}', 'line.next': 'Section next to {a}', 'line.junctions': 'Section between junctions', 'line.length': 'Length', 'line.track': 'Track', 'line.double': 'Double', 'line.single': 'Single', 'line.wire': 'Overhead wire', 'line.gauge': 'Gauge', 'line.unknown': 'Not known', 'line.limit': 'Speed limit', 'line.noLimit': 'Not on the map', 'line.use': 'Use', 'line.passenger': 'Passenger', 'line.freight': 'Freight only', 'line.none': 'Siding or spare track', 'line.other': 'Run by another railway. It is shown for reference.', 'line.later': 'This track is closed. The Lines tab shows which old routes can be used again.', 'line.services': 'Services using this track', 'line.condition': 'Condition at last inspection',
+  'line.unnamed': 'Railway line', 'line.some': 'railway', 'line.between': 'Between {a} and {b}', 'line.next': 'Section next to {a}', 'line.junctions': 'Section between junctions', 'line.length': 'Length', 'line.track': 'Track', 'line.double': 'Double', 'line.single': 'Single', 'line.wire': 'Power', 'line.gauge': 'Gauge', 'line.unknown': 'Not known', 'line.limit': 'Speed limit', 'line.noLimit': 'Not on the map', 'line.use': 'Use', 'line.passenger': 'Passenger', 'line.freight': 'Freight only', 'line.none': 'Siding or spare track', 'line.other': 'Run by another railway. It is shown for reference.', 'line.later': 'This track is closed. The Lines tab shows which old routes can be used again.', 'line.services': 'Services using this track', 'line.condition': 'Condition at last inspection',
   'part.track': 'Track', 'part.signals': 'Signals', 'part.wire': 'Overhead wire', 'part.bridges': 'Bridges and culverts', 'cond.never': 'never inspected', 'cond.value': '{n} of 100<br><small>{date}</small>', 'cond.before': '{n} of 100<br><small>before you took over</small>',
   'status.open': 'Open', 'status.disused': 'Disused: track in place, no trains', 'status.abandoned': 'Abandoned: closed, track mostly gone', 'status.construction': 'Under construction', 'status.proposed': 'Proposed',
 
-  't.title': '{region} trains', 't.intro': '{n} trains: {active} at work, {spare} spare, {leased} of them leased. Extra trains are leased when a timetable needs them.', 't.none': 'There are no trains here.', 't.id': 'Train', 't.work': 'Work', 't.age': 'Built', 't.cond': 'Condition', 't.spare': 'Spare at {depot}', 't.leased': 'leased', 't.km': '{n} km run', 't.src': 'Build years, distances and depots are', 't.filter': 'Show', 't.all': 'All types', 't.leaseCost': 'Lease: {n} a month each',
+  't.title': '{region} trains', 't.intro': '{n} trains: {active} at work, {spare} spare, {leased} leased.', 't.none': 'There are no trains here.', 't.id': 'Train', 't.work': 'Work', 't.age': 'Built', 't.cond': 'Condition', 't.spare': 'Spare at {depot}', 't.leased': 'leased', 't.km': '{n} km run', 't.src': 'Build years, distances and depots are', 't.filter': 'Show', 't.all': 'All types', 't.leaseCost': 'Lease: {n} a month each',
   'm.title': '{region} money', 'm.intro': 'Each region has its own account. Money cannot move between them.', 'm.cash': 'Cash', 'm.loan': 'Loans owed', 'm.limit': 'Credit limit', 'm.grant': 'Grant each month', 'm.loans': 'Loans', 'm.interest': 'Interest is {n}% a year', 'm.borrow': 'Borrow {n}', 'm.repay': 'Repay {n}',
   'm.upkeep': 'Track upkeep', 'm.trackKnown': 'Average track condition at the last inspections: {n} of 100. {u} of the track has never been inspected.', 'm.trackSlow': 'Trains slow down on track below 60.', 'm.upkeepGroup': 'Track upkeep level', 'upkeep.low': 'Low', 'upkeep.normal': 'Normal', 'upkeep.high': 'High', 'm.aMonth': '{level}: {n} a month',
   'm.soFar': 'This month so far', 'm.accounts': 'Accounts for {month}', 'm.change': 'Change in cash', 'm.empty': 'No entries yet this month.',

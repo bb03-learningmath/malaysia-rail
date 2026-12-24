@@ -30,5 +30,5 @@ describe('playtest', () => {
   });
   it('every station that trains can use has people around it', () => { const g = fresh(); for (const s of g.net.stations) if (s.playable && ['Butterworth', 'Padang Besar', 'Sembulan', 'Tanjung Aru', 'Putatan'].includes(s.name)) { expect(s.pop8, s.name).toBeGreaterThan(5000); expect(s.state, s.name).toBeTruthy(); } });
   it('the opening note goes when the player changes the service', () => { const g = fresh(), sel = { kind: 'service', id: 'sh2' } as const, note = t('note.sh2' as 'app.title'); expect(V.inspect(view(g, sel), '')).toContain(note); g.editService('sh2', { status: 'running', tripsPerDay: 8 }); expect(V.inspect(view(g, sel), '')).not.toContain(note); });
-  it('a paused bus route says so', () => { const g = run(fresh(), 1), i = g.ideas('s186')[0], r = g.addBus('s186', i, 8, true) as { id: string }; expect(V.panel(view(g), 'buses')).not.toContain('! Paused'); g.editBus(r.id, { status: 'paused' }); expect(V.panel(view(g), 'buses')).toContain('! Paused'); });
+  it('a paused bus route says so', () => { const g = run(fresh(), 1), i = g.ideas('s186')[0], r = g.addBus('s186', i, 8, true) as { id: string }; expect(V.panel(view(g), 'buses', true)).not.toContain('! Paused'); g.editBus(r.id, { status: 'paused' }); expect(V.panel(view(g), 'buses', true)).toContain('! Paused'); });
 });

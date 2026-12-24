@@ -43,7 +43,7 @@ export function makeTrain(st: Pick<GameState, 'seed' | 'day'>, n: number, type: 
 }
 
 /** One day of wear, upkeep and routine inspection. Calls back when an inspection finds something in poor shape. */
-export function ageAssets(st: GameState, kmToday: Record<string, number>, poor: (kind: 'edge' | 'train', id: string, part: string, value: number, region: RegionId) => void, regionOf: (edge: string) => RegionId, wearOf: (edge: string) => number = () => 0, miss = 0) {
+export function ageAssets(st: GameState, kmToday: Record<string, number>, poor: (kind: 'edge' | 'train', id: string, part: string, value: number, region: RegionId) => void, regionOf: (edge: string) => RegionId, wearOf: (edge: string) => number = () => 0, miss = 0, careOf: (t: TrainUnit) => number = () => 0) {
   const step = (c: Condition, id: string, settle: number, wear: number): boolean => {
     c.now = Math.min(99, Math.max(1, c.now + (settle - c.now) * K.driftPerDay - wear));
     if ((st.day + Math.floor(rand(st.seed, 'inspect-slot', 0, id) * K.inspectEvery)) % K.inspectEvery !== 0) return false;
@@ -59,6 +59,6 @@ export function ageAssets(st: GameState, kmToday: Record<string, number>, poor: 
     if (t.status === 'retired') continue;
     const km = kmToday[t.id] ?? 0; t.km += km;
     // Workshops make good most wear as it happens; the settling point follows the region's upkeep level.
-    if (step(t.condition, t.id, MAINTENANCE[st.regions[t.region].upkeep].settle, (km / 100_000) * STOCK[t.type].wearPer100k * 0.25)) poor('train', t.id, 'train', t.condition.known!, t.region);
+    if (step(t.condition, t.id, MAINTENANCE[st.regions[t.region].upkeep].settle + careOf(t), (km / 100_000) * STOCK[t.type].wearPer100k * 0.25)) poor('train', t.id, 'train', t.condition.known!, t.region);
   }
 }

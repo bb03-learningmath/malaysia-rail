@@ -1,5 +1,5 @@
 /** Levels, skills and Act 1. XP comes from results only: never from clicking, waiting or building for its own sake. */
-import { ACT1, XP } from '../config/works';
+import { ACT1, REGION_LEVEL, XP } from '../config/works';
 import { ACT1_STEPS, type Act1Step } from '../data/act1';
 import { SITES } from '../data/sites';
 import { LOOK_AHEAD, SKILLS } from '../data/skills';
@@ -7,13 +7,16 @@ import type { Game, Result } from './game';
 import type { MonthReport, RegionId, ServiceSpec } from './types';
 
 /** XP needed to pass from level L to the next. */
-export const xpForLevel = (l: number) => Math.round(XP.perMinute * (XP.baseMin + (XP.growMin * Math.min(l, XP.levels)) / XP.levels));
+export const xpForLevel = (l: number) => { const m = XP.minutes, x = (Math.min(l, XP.levels) / XP.levels) * (m.length - 1), i = Math.min(m.length - 2, Math.floor(x)); return Math.round(XP.perMinute * (m[i] + (m[i + 1] - m[i]) * (x - i))); };
+/** Whether large projects can start in a region. */
+export const regionOpen = (g: Game, r: RegionId) => g.state.player.sandbox || levelOf(g.state.player.xp).level >= REGION_LEVEL[r];
 export function levelOf(xp: number): { level: number; into: number; need: number } {
   let level = 1; while (xp >= xpForLevel(level)) { xp -= xpForLevel(level); level++; if (level > 5000) break; }
   return { level, into: xp, need: xpForLevel(level) };
 }
 export const hoursTo = (level: number) => { let m = 0; for (let l = 1; l <= level; l++) m += xpForLevel(l) / XP.perMinute; return m / 60; };
 
+export { masteryLeft } from './mastery';
 export const majors = SKILLS.filter((s) => s.branch === 'major');
 export const pointsLeft = (g: Game) => { const l = levelOf(g.state.player.xp).level; return SKILLS.filter((s) => s.branch !== 'major' && s.level <= l).length - g.state.player.skills.length; };
 export const onOffer = (g: Game) => { const l = levelOf(g.state.player.xp).level; return SKILLS.filter((s) => s.branch !== 'major' && s.level <= l + LOOK_AHEAD && !g.has(s.id)); };

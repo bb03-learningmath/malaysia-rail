@@ -2,7 +2,10 @@
 import { ATTRACTION, DEMAND, STOCK } from '../config/balance';
 import { CROSSINGS_AT, FLOW, MOTO, PIECE_EFFECT, PIECES, PLOTS, SIZES, STATION_METHOD } from '../config/m3';
 import { UPGRADES } from '../config/works';
+import { LIFT, SMALL } from '../config/m8';
 import type { Game } from './game';
+import { trust } from './projects';
+import { rand } from './rng';
 import type { OwnCell } from './buses';
 import type { PieceId, StationFit, UpgradeId } from './types';
 
@@ -25,8 +28,25 @@ export function pieceCost(g: Game, id: string, u: UpgradeId): { cost: number; da
 /** Why this work cannot be built here, or null. */
 export function cannot(g: Game, id: string, u: UpgradeId, slot?: number): string | null {
   const f = g.state.fit[id] ?? {}; if (u === 'platform') return null; if (f[u]) return 'already'; if (!isPiece(u)) return slot !== undefined && !freeSlots(g, id, u).includes(slot) ? 'plotTaken' : null;
+  if (u === 'busStation' && !f.busBay) return 'needBay'; if (u === 'busStation' && sizeOf(g, id) === 'halt') return 'needStation';
+  if ((u === 'ramps' || u === 'footpath') && twoSides(g, id) && sizeOf(g, id) === 'hub') return 'noSpace'; if (u === 'footpath' && f.gate) return 'already'; if (u === 'footpath' && !quietEnough(g, id)) return 'tooBusy';
   if (PIECES[u].hubOnly && sizeOf(g, id) !== 'hub') return 'hubOnly'; if (PIECES[u].twoSides && !twoSides(g, id)) return 'onePlatform';
   const free = freeSlots(g, id, u); return PIECES[u].place !== 'hall' && (!free.length || slot !== undefined && !free.includes(slot)) ? 'plotTaken' : null;
+}
+/** People may cross the track on foot only where few trains pass. With more trains the crossing is closed. */
+export const quietEnough = (g: Game, id: string) => g.trainsAt(id).trips <= SMALL.crossTrips;
+/** A way to every platform without stairs: ramps, or lifts that are working. */
+export const stepFree = (f: StationFit | undefined) => !!f && (!!f.ramps || !!f.lifts && f.liftOut === undefined);
+/** Lifts fail now and then, and come back when they are mended. */
+export function liftsDay(g: Game) {
+  const st = g.state;
+  for (const [id, f] of Object.entries(st.fit)) {
+    if (!f.lifts) continue; const s = g.graph.stations.get(id); if (!s) continue;
+    if (f.liftOut !== undefined) { if (f.liftOut <= st.day) { delete f.liftOut; g.bump(); } continue; }
+    if (rand(st.seed, 'lift', st.day, id) >= LIFT.perMonth / 30.4) continue;
+    f.liftOut = st.day + LIFT.days[0] + Math.floor(rand(st.seed, 'lift-days', st.day, id) * (LIFT.days[1] - LIFT.days[0] + 1)); g.pay(s.region, 'repairs', id, LIFT.cost); g.bump(); if (!f.ramps) trust(g, id, -LIFT.trust);
+    g.alert('info', s.region, { key: f.ramps ? 'alert.liftRamp' : 'alert.lift', args: { name: s.name, days: f.liftOut - st.day } }, { kind: 'station', id });
+  }
 }
 /** Plots, or places for a footbridge, that nothing stands on or is planned for. */
 export function freeSlots(g: Game, id: string, u: UpgradeId): number[] {
@@ -66,7 +86,7 @@ export function flowOf(g: Game, id: string, fit: StationFit = g.state.fit[id] ??
   return { people, chg, stairs, bridge, gates, busyStairs: s2 > s1 ? 1 : 0, weakest, clear, change, lost: Math.max(0, clear - 1) * FLOW.typical, gatesN };
 }
 /** Minutes saved at the door-to-door end of a trip, beyond what gates and shelters already save. */
-export function comfortMin(g: Game, id: string): number { const f = g.state.fit[id]; return (f?.comfort ? PIECE_EFFECT.comfort / 2 : 0) - (g.state.flow[id] ? flowOf(g, id).lost / 2 : 0); }
+export function comfortMin(g: Game, id: string): number { const f = g.state.fit[id]; return (f?.comfort ? PIECE_EFFECT.comfort / 2 : 0) + (f?.sheet ? SMALL.sheet : 0) + (f?.cool ? SMALL.cool : 0) + (f?.walks ? SMALL.walks / 2 : 0) - (g.state.flow[id] ? flowOf(g, id).lost / 2 : 0); }
 /** How many times more people can reach the station with covered motorcycle parking, limited by the bays. */
 export function motoGain(g: Game, id: string, own: OwnCell[]): number {
   const f = g.state.fit[id]; if (!f?.moto) return 1; const plot = placed(g, id).moto ?? 0, near = Math.exp(-walkFrom(g, id, plot) / MOTO.walkM), m = MOTO.share * near, D = DEMAND.catchDecayKm; let foot = 0, all = 0;
@@ -75,7 +95,7 @@ export function motoGain(g: Game, id: string, own: OwnCell[]): number {
 }
 /** Factor on the number of people a station can draw on. */
 export function drawOf(g: Game, id: string, own: () => OwnCell[]): number {
-  const f = g.state.fit[id]; let x = 1; if (f?.moto) x *= ((1 + motoGain(g, id, own())) / 2) ** 2; if (f?.lifts) x *= PIECE_EFFECT.lifts;
+  const f = g.state.fit[id]; let x = 1; if (f?.moto) x *= ((1 + motoGain(g, id, own())) / 2) ** 2; if (stepFree(f)) x *= PIECE_EFFECT.lifts; if (f?.helpPoint) x *= SMALL.help; if (f?.passage) x *= SMALL.passage;
   for (const p of g.state.projects) if (p.kind === 'upgrade' && p.at === id && p.stage === 'build' && p.method) x *= STATION_METHOD[p.method].riders;
   return x;
 }

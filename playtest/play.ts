@@ -1,4 +1,4 @@
-/** node play.mjs <game file> new <seed> [normal|hard|sandbox|free]
+/** node play.mjs <game file> new <seed> [normal|hard|sandbox|free|act2 … act7]
  *  node play.mjs <game file> "<command>" "<command>" …      node play.mjs <game file> replay [number of commands] */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

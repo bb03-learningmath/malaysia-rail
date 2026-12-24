@@ -14,7 +14,7 @@ import type { RailGraph, RouteStep } from './graph';
 import type { ServiceSpec } from './types';
 
 /** Small changes to how trains run, from skills and decisions. */
-export interface Tune { turnround: number; stop: number; run: number; /** Minutes added to every train on a section. */ extra: Record<string, number>; /** Stations with level boarding, where stops are shorter. */ quick?: { at: Set<string>; stop: number } }
+export interface Tune { turnround: number; stop: number; run: number; /** Minutes added to every train on a section. */ extra: Record<string, number>; /** Stations with level boarding, where stops are shorter. */ quick?: { at: Set<string>; stop: number; /** Stations with coach position boards. */ boards?: Set<string>; board?: number } }
 export const PLAIN: Tune = { turnround: TIMETABLE.turnroundMin, stop: 1, run: 1, extra: {} };
 
 /** `sec` groups legs that are entered as one section: a train may only wait before a section, never inside it. */
@@ -129,7 +129,7 @@ export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition:
         const st = g.stationAtNode.get(endNode(p.steps[k]));
         const isStop = nx < p.stops.length && st === p.stops[nx];
         if (isStop) nx++;
-        parts.push({ step: p.steps[k], run: runMinutes(g, p.steps[k], p.s.stock, condition, tune), dwell: isStop && k < p.steps.length - 1 ? stock.stopPenaltyMin * tune.stop * (tune.quick?.at.has(st!) ? tune.quick.stop : 1) : 0, stop: isStop ? st! : null });
+        parts.push({ step: p.steps[k], run: runMinutes(g, p.steps[k], p.s.stock, condition, tune), dwell: isStop && k < p.steps.length - 1 ? stock.stopPenaltyMin * tune.stop * (tune.quick?.at.has(st!) ? tune.quick.stop : 1) * (tune.quick?.boards?.has(st!) ? tune.quick.board! : 1) : 0, stop: isStop ? st! : null });
       }
       const total = parts.reduce((x, q) => x + q.run + q.dwell, 0) - parts[parts.length - 1].dwell;
       let go: number;

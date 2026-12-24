@@ -4,8 +4,13 @@ import { CONDITION } from '../config/balance';
 import { CREWS, FAULTS, METHODS, PARTS, PROTECT, WORKS } from '../config/works';
 import { PIECE_EFFECT } from '../config/m3';
 import { runoffAt } from './develop';
+import { DEAL6 } from '../config/m6';
 import { partsFactor } from './building';
+import { faultsOf, holds } from './fleet';
+import { cableEdges, cableStops, slideEdges } from './cable';
+import { voltSlow } from './volt';
 import { calendarMonth, dayOfMonth, weekday } from './calendar';
+import { less } from './mastery';
 import type { Game, Result } from './game';
 import { rand } from './rng';
 import type { Train } from './timetable';
@@ -46,6 +51,9 @@ export function disruption(g: Game, r: RegionId): Disruption {
   const crew = st.works.length ? staffed(g, r) : null;
   for (const w of st.works) if (w.region === r && w.method !== 'night' && crew!.has(w.id) && (w.method === 'full' || weekday(st.day) >= 5)) { d.blocked.set(w.edge, 'all'); if (w.buses) d.buses.add(w.edge); }
   for (const p of st.projects) if (p.region === r && (p.kind === 'double' || p.kind === 'wire') && p.stage === 'build' && p.method === 'close' && !p.ask) { d.blocked.set(p.at, 'all'); d.buses.add(p.at); }
+  for (const [id, e] of cableEdges(g, r)) if (cableStops(g, id)) { d.blocked.set(e, 'all'); d.buses.add(e); }
+  for (const e of slideEdges(g, r)) d.blocked.set(e, 'all');
+  for (const [e, min] of Object.entries(voltSlow(g, r))) d.slow.set(e, (d.slow.get(e) ?? 0) + min);
   d.any = !!(d.blocked.size || d.slow.size || d.stranded.size);
   return d;
 }
@@ -119,11 +127,11 @@ export function morning(g: Game) {
     if (c.bridges && g.has('weather') && breaks(g, e, 'bridges', day + 2)) g.alert('warning', e.region, { key: 'alert.rain', args: { line: e.line || '@line.some', near: g.nearName(e) } }, { kind: 'edge', id });
   }
   for (const t of st.trains) {
-    if (t.status !== 'active' || rand(st.seed, 'breakdown', day, t.id) >= FAULTS.perTrainDay * hazard(t.condition.now) * (t.cars / STOCK[t.type].cars)) continue;
-    const k = FAULTS.kinds.trainFault, rs = st.regions[t.region]; let days = k.days * (g.has('partsShelf') ? 0.67 : 1) * (g.has('nightShop') ? 0.9 : 1);
+    if (t.status !== 'active' || rand(st.seed, 'breakdown', day, t.id) >= FAULTS.perTrainDay * hazard(t.condition.now) * faultsOf(t) * (t.cars / STOCK[t.type].cars)) continue;
+    const k = FAULTS.kinds.trainFault, rs = st.regions[t.region]; let days = k.days * (g.has('partsShelf') ? 0.67 : 1) * (g.has('nightShop') ? 0.9 : 1) * (1 - holds(g, 'shop')) * DEAL6.knowShop ** Math.min(4, st.fleet.know);
     if (rs.parts > 0) rs.parts--; else days += FAULTS.noParts;
     st.faults.push({ id: `f${st.nextId++}`, day, region: t.region, kind: 'trainFault', part: 'train', at: t.id, left: Math.max(1, Math.round(days)), cost: k.cost, steady: false, buses: false, condition: Math.round(t.condition.now), known: t.condition.known, cause: { key: 'cause.trainFault' }, avoid: { key: t.condition.now < 65 ? 'avoid.train' : 'avoid.luck', args: { value: Math.round(t.condition.now) } } });
-    t.status = 'workshop'; st.tools.types[t.type] = (st.tools.types[t.type] ?? 0) + 1; g.pay(t.region, 'repairs', t.id, k.cost * (g.has('nightShop') ? 1.1 : 1));
+    t.status = 'workshop'; st.tools.types[t.type] = (st.tools.types[t.type] ?? 0) + 1; if (!(t.cover! > day)) g.pay(t.region, 'repairs', t.id, k.cost * (g.has('nightShop') ? 1.1 : 1));
     const spare = st.trains.find((x) => x.region === t.region && x.type === t.type && x.status === 'spare' && !x.service);
     if (spare) { spare.service = t.service; spare.status = 'active'; spare.cars = t.cars; }
     else if (g.shortOf(t.service!) > 0) g.alert('info', t.region, { key: 'alert.noTrain', args: { id: t.id.toUpperCase() } }, { kind: 'service', id: t.service! });
@@ -161,7 +169,7 @@ export function endFault(g: Game, f: Fault) {
 export function quote(g: Game, edge: string, type: WorkType, method: WorkMethod): { days: number; cost: number; parts: number } {
   const w = WORKS[type], e = g.graph.edges.get(edge)!, m = w.track ? METHODS[method] : { days: 1, cost: 1 }, km = e.km * e.tracks;
   const late = method === 'night' && g.state.quests.flags.lateTrain && g.focus(edge) ? 1.5 : 1;
-  return { days: Math.max(1, Math.ceil((w.crewDays + km / w.kmPerDay) * m.days * late)), cost: Math.round((w.fixed + w.perKm * km) * m.cost / 1000) * 1000, parts: w.parts };
+  return { days: Math.max(1, Math.ceil((w.crewDays + km / w.kmPerDay) * m.days * late)), cost: Math.round((w.fixed + w.perKm * km) * m.cost * less(g, 'repair') / 1000) * 1000, parts: w.parts };
 }
 export function bookWork(g: Game, edge: string, type: WorkType, part: Part, method: WorkMethod, buses: boolean, auto = false): Result {
   const st = g.state, e = g.graph.edges.get(edge), c = st.edgeCondition[edge]; if (!e || !c || !c[part]) return g.no('gone');

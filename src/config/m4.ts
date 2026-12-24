@@ -38,14 +38,43 @@ export const LINES = {
      // [I]
   reserve: { perKm: 260_000, years: 12, landOff: 0.45, landDays: 0.5, homesGrow: 0.03 }, // [I] a reserved strip stays free of new homes
   /** Part paid by the federal and state governments: base, plus what the case adds. */
-  share: { base: 0.78, perRider: 0.00003, max: 0.93, relation: 0.0015 }, // [I]
+  share: { base: 0.78, perRider: 0.00003, perTonne: 1e-7, max: 0.93, relation: 0.0015 }, // [I]
   days: { talks: 60, submission: 120, display: 60, environment: 90, land: 150, permits: 45, tender: 40, buildFixed: 260, perKm: 6, inspection: 45 }, // [I]
   mix: { gradeSoft: 15, gradeMax: 25 },     // [E] per mille: above gradeSoft trains lose speed
   loopEvery: 9,                             // [E] km between passing places on a new single line
   /** Where trains from the new line run on to. This is what a railway can do and a feeder coach cannot. */
-  through: { cross: ['Kluang', 'Kulai', 'Kempas Baru', 'JB Sentral'], mersing: ['Kluang'], pontian: ['Kempas Baru', 'JB Sentral'], dickson: ['Seremban', 'Kajang', 'Bandar Tasik Selatan', 'KL Sentral'], melaka: ['Pulau Sebang/Tampin', 'Seremban', 'Kajang', 'Bandar Tasik Selatan', 'KL Sentral'], sitiawan: ['Taiping', 'Bukit Mertajam', 'Butterworth'] } as Record<LineId, string[]>,
-  act: { cross: 2, mersing: 2, pontian: 2, dickson: 3, melaka: 3, sitiawan: 3 } as Record<LineId, 2 | 3>,
-  level: { 2: 51, 3: 121 } as Record<2 | 3, number>,
+  through: { cross: ['Kluang', 'Kulai', 'Kempas Baru', 'JB Sentral'], mersing: ['Kluang'], pontian: ['Kempas Baru', 'JB Sentral'], dickson: ['Seremban', 'Kajang', 'Bandar Tasik Selatan', 'KL Sentral'], melaka: ['Pulau Sebang/Tampin', 'Seremban', 'Kajang', 'Bandar Tasik Selatan', 'KL Sentral'], sitiawan: ['Taiping', 'Bukit Mertajam', 'Butterworth'],
+    tuaran: ['Sembulan', 'Tanjung Aru', 'Putatan', 'Kinarut', 'Kawang', 'Papar'], sipitang: ['Beaufort', 'Membakut', 'Bongawan', 'Kimanis', 'Papar', 'Tanjung Aru'], kidurong: [], miri: ['Samalaju', 'Kidurong', 'Bintulu'], serian: [],
+    muar: ['Batu Pahat', 'Parit Raja', 'Ayer Hitam', 'Kluang'], kukup: ['Pontian', 'Pekan Nanas', 'Kangkar Pulai', 'Kempas Baru', 'JB Sentral'], masjidtanah: ['Port Dickson', 'Lukut', 'Seremban'], selangor: ['Klang', 'Shah Alam', 'Subang Jaya', 'KL Sentral'], telukintan: ['Sabak Bernam', 'Sekinchan', 'Kuala Selangor', 'Kapar', 'Klang', 'Shah Alam', 'KL Sentral'],
+    kotatinggi: ['Kempas Baru', 'JB Sentral'], endau: ['Kota Tinggi', 'Ulu Tiram', 'Kempas Baru', 'JB Sentral'], kuantan: ['Endau', 'Mersing', 'Jemaluang', 'Kota Tinggi', 'Kempas Baru', 'JB Sentral'], penawar: [], muadzam: [],
+    kulim: ['Bukit Mertajam', 'Butterworth'], gerik: ['Sungai Petani', 'Bukit Mertajam', 'Butterworth'], jeli: ['Gerik', 'Baling', 'Kuala Ketil', 'Sungai Petani', 'Bukit Mertajam', 'Butterworth'],
+    rengit: ['Pontian', 'Pekan Nanas', 'Kangkar Pulai', 'Kempas Baru', 'JB Sentral'],
+    senai: ['Kempas Baru', 'JB Sentral'],
+    pelepas: ['Skudai', 'Kempas Baru', 'JB Sentral'],
+    rantau: ['Pasir Mas', 'Tanah Merah'],
+    tebrau: ['Kempas Baru', 'JB Sentral'],
+    setia: ['Shah Alam', 'Subang Jaya', 'KL Sentral'],
+    coast: ['Kota Tinggi', 'Ulu Tiram', 'Kempas Baru', 'JB Sentral'],
+    desaru: ['Kempas Baru', 'JB Sentral'],
+    pengerang: ['Desaru', 'Plentong', 'Kempas Baru', 'JB Sentral'],
+    sematan: [],
+    samarahan: [],
+    sibu: [],
+    betong: ['Serian', 'Siburan', 'Kuching'],
+    selangau: ['Sibu', 'Sarikei'],
+    lawas: ['Sindumin', 'Sipitang', 'Beaufort', 'Papar', 'Tanjung Aru'],
+    belud: ['Tuaran', 'Sepanggar', 'Inanam', 'Kota Kinabalu', 'Tanjung Aru'],
+    kudat: ['Kota Belud', 'Tuaran', 'Inanam', 'Kota Kinabalu', 'Tanjung Aru'],
+    tamparuli: ['Tuaran', 'Sepanggar', 'Inanam', 'Kota Kinabalu', 'Tanjung Aru'],
+    ranau: ['Tamparuli', 'Tuaran', 'Inanam', 'Kota Kinabalu', 'Tanjung Aru'],
+    kundasang: [],
+    sandakan: ['Ranau', 'Tamparuli', 'Tuaran', 'Kota Kinabalu', 'Tanjung Aru'],
+    tawau: ['Telupid'],
+    semporna: ['Kunak'] } as Record<LineId, string[]>,
+  act: { cross: 2, mersing: 2, pontian: 2, dickson: 3, melaka: 3, sitiawan: 3, tuaran: 4, sipitang: 4, kidurong: 6, miri: 6, serian: 6, muar: 7, kukup: 7, masjidtanah: 7, selangor: 7, telukintan: 7, kotatinggi: 7, endau: 7, kuantan: 7, penawar: 7, muadzam: 7, kulim: 7, gerik: 7, jeli: 7, rengit: 8, senai: 8, pelepas: 8, rantau: 8, tebrau: 8, setia: 8, coast: 8, desaru: 8, pengerang: 8, sematan: 8, samarahan: 8, sibu: 8, betong: 8, selangau: 8, lawas: 8, belud: 8, kudat: 8, tamparuli: 8, ranau: 8, kundasang: 8, sandakan: 8, tawau: 8, semporna: 8 } as Record<LineId, 2 | 3 | 4 | 6 | 7 | 8>, // 8: no act asks for it
+  level: { 2: 71, 3: 151, 7: 621, 8: 250 } as Record<2 | 3 | 7 | 8, number>, // the lines of an act open at this level if the act before it is not won yet
+  wide: { kmh: 1.3, cost: 1.18 },           // [E] standard gauge against metre gauge
+  borneoTrips: { rail: 10, coach: 14, lanes: 24 }, // [I] in a study
 };
 /** Coaches on ordinary roads, and the same with lanes of their own. */
 export const COACH = { setup: 6_000_000, days: 90, kmh: 62, lanes: { perKm: 7_500_000, kmh: 82, days: 420, share: 0.75 } }; // [E] speeds, [I] cost
@@ -57,7 +86,9 @@ export const URBAN: Record<UrbanMode, { kmh: number; jam: number; capacity: numb
   bus:  { kmh: 20, jam: 1,    capacity: 50,  costPerKm: 4.6, vehicle: 11_000, build: 0,          days: 0,   daysPerKm: 0,  tripsMax: 60,  like: 0, local: 0.03, peak: 1_500 },
   brt:  { kmh: 25, jam: 0.2,  capacity: 85,  costPerKm: 5.8, vehicle: 19_000, build: 9_000_000,  days: 160, daysPerKm: 16, tripsMax: 180, like: 3, local: 0.07, peak: 6_000 },
   tram: { kmh: 24, jam: 0.15, capacity: 210, costPerKm: 15,  vehicle: 78_000, build: 62_000_000, days: 260, daysPerKm: 34, tripsMax: 180, like: 6, local: 0.085, peak: 12_000 },
+  metro: { kmh: 34, jam: 0, capacity: 900, costPerKm: 62, vehicle: 260_000, build: 460_000_000, days: 720, daysPerKm: 60, tripsMax: 320, like: 9, local: 0.13, peak: 45_000 }, // build: recent metro lines around the capital cost roughly RM400 to 550 million a km
 };
+export const METRO = { level: 400, share: 0.93, from: 1_200_000 }; // [I] the federal government pays almost all of a metro; from: people around that suggest one
 export const URBAN_SHARE = 0.75;            // [I] part of the building cost carried by state and council
 export const CITY = { reachKm: 0.7, peakShare: 0.11, busBelow: 150_000, tramBelow: 600_000, fare: 1.5, kmMax: 14, stopsMax: 14 }; // [E] the two sizes are only a first guide
 /** Who drives the buses. All firms are invented. */

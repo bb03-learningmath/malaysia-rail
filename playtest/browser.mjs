@@ -9,7 +9,7 @@ const end = join(dirname(dir), 'deadline'); if (existsSync(end) && Date.now() > 
 const c = await chromium.launchPersistentContext(dir, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'], viewport: size === 'phone' ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: size === 'phone' });
 const p = c.pages()[0] ?? await c.newPage(); p.setDefaultTimeout(8000);
 p.on('pageerror', (e) => console.log('!! PAGE ERROR', e.message)); p.on('console', (m) => m.type() === 'error' && console.log('!! CONSOLE', m.text().slice(0, 300)));
-await p.goto(process.env.GAME_URL ?? 'http://localhost:4173/'); await p.waitForTimeout(2500);
+await p.goto(process.env.GAME_URL ?? 'http://localhost:4173/'); await p.waitForFunction(() => globalThis.__game, null, { timeout: 45000, polling: 200 }).catch(() => console.log('!! the game did not load in 45 seconds')); await p.waitForTimeout(1200);
 for (const s of steps) { const i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), v = s.slice(i + 1); try {
   if (k === 'click') await p.locator('button:visible,a:visible,summary:visible,label:visible,[role=tab]:visible').filter({ hasText: v }).first().click();
   else if (k === 'css') await p.locator(v).first().click(); else if (k === 'pick') { const j = v.lastIndexOf('='), l = p.locator(v.slice(0, j)).first(); if (await l.evaluate((e) => e.tagName) === 'SELECT') await l.selectOption(v.slice(j + 1)); else await l.fill(v.slice(j + 1)); }
