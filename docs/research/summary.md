@@ -4,9 +4,9 @@
 
 Labels: **sourced**, **estimated** or **invented**. **Unverified** means that only a search summary was seen.
 
-## Not done: DPN3 and RFN5
+## Left out: DPN3 and RFN5
 
-**Neither full text was read, so no rail project is attributed to them.** The government's plan library, `myplan.planmalaysia.gov.my`, has a security certificate that expired on 29 October 2026. The check was not bypassed. The files are needed as attachments to finish this part.
+**Neither full text was read, so no rail project is attributed to them.** The government's plan library, `myplan.planmalaysia.gov.my`, has a security certificate that expired on 29 October 2026. The check was not bypassed. The owner decided on 24 December 2026 to leave both documents out.
 
 Confirmed about them: approved 12 October 2026, launched 4 November 2026. The transit items in the older plan, DPN2, are listed with page numbers and kept separate.
 
@@ -72,6 +72,5 @@ Confirmed about them: approved 12 October 2026, launched 4 November 2026. The tr
 
 ## Questions for you
 
-1. Can you download DPN3 and RFN5 and attach them?
-2. May data.gov.my and developer.data.gov.my be allowed, for passenger and bus data?
-3. May eswis.doe.gov.my be allowed, for the federal environmental order?
+1. May data.gov.my and developer.data.gov.my be allowed, for passenger and bus data?
+2. May eswis.doe.gov.my be allowed, for the federal environmental order?

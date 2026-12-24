@@ -29,7 +29,7 @@ Second round, 24 December 2026.
 
 - `myplan.planmalaysia.gov.my`, where PLANMalaysia publishes plans, failed certificate checks. Its certificate **expired on 29 October 2026**. I did not switch checks off. A second fetch tool could not resolve the host.
 - The home, publicity and speech pages I opened on `www.planmalaysia.gov.my` and `www.kpkt.gov.my` gave no copy. A KPKT media release host (`dmedia.penerangan.gov.my`) is blocked.
-- **To finish this:** the owner can download both from MyPLAN in a browser (it will warn about the certificate) and attach the PDFs.
+- **Left out:** the owner decided on 24 December 2026 not to pursue these two documents. Do not attribute any project to them.
 
 | Item | Document | Page | Status |
 |---|---|---|---|
