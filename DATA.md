@@ -1,0 +1,71 @@
+# Data sources, labels and gaps
+
+Checked on 24 December 2026.
+
+Every value in the game carries one of three labels, shown beside it in the inspector:
+
+- **Sourced**: taken from a named source below.
+- **Estimated**: worked out or judged from sourced facts. It could be wrong.
+- **Invented**: made up for play.
+
+## Sources
+
+| Source | Used for | Licence | How it was obtained |
+|---|---|---|---|
+| [OpenStreetMap](https://www.openstreetmap.org/copyright), planet file of 14 December 2026 | Tracks, stations, coast, roads, rivers, boundaries, place names | ODbL 1.0 | OpenStreetMap Foundation's AWS mirror, filtered to Malaysia. The script uses Geofabrik by default. |
+| [DOSM, population by district](https://open.dosm.gov.my) (`population_district.parquet`) | Official 2026 population of 166 districts | CC BY 4.0 | storage.dosm.gov.my |
+| [High Resolution Settlement Layer 1.5](https://registry.opendata.aws/dataforgood-fb-hrsl/), Meta and CIESIN | Where people live inside each district | CC BY 4.0 | AWS open data |
+| [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Elevation | Open data from several agencies; [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | AWS open data |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:10m countries | Cutting track at the national border | Public domain | GitHub |
+| News reports and reference pages, listed below | Services, fares, ridership, money | Facts only, no text copied | Web search |
+
+`public/data/` holds a database derived from OpenStreetMap. It is available under the
+[ODbL](https://opendatacommons.org/licenses/odbl/1-0/): if you publish a changed version of that data,
+you must share it under the same licence and credit "© OpenStreetMap contributors".
+
+## Blocked while building Milestone 1
+
+The build machine could not reach these, so **their data is not in the game yet**:
+
+- `api.data.gov.my`: KTMB GTFS timetable
+- `storage.data.gov.my`: KTMB monthly ridership (CC BY 4.0)
+
+`scripts/data/0_fetch_gov.py` downloads both when run on a machine that can reach them. The news and
+reference pages below were also blocked: their facts were read through web search summaries, not the
+full pages.
+
+## Facts behind the opening state
+
+| Fact | Label | Source |
+|---|---|---|
+| Kempas Baru - Pasir Gudang passenger service began 16 June 2026 | sourced | [paultan.org](https://paultan.org/2026/06/15/ktm-shuttle-selatan-starts-operations-tomorrow-june-16-kulai-kempas-baru-pasir-gudang-jb-sentral/) |
+| It ran 4 trips a day in all (2 each way), 25 km, 40 to 45 minutes | sourced | [KTMB fact sheet](https://www.ktmb.com.my/assets/pdf/2026/240626%20Fact%20Sheet%20Shuttle%20Selatan.pdf) |
+| It averaged no more than six passengers a day and is paused from 1 January 2027 | sourced | [NST](https://www.nst.com.my/news/regional/2026/12/1604087/kempas-baru-pasir-gudang-train-service-temporarily-suspended-jan-1) |
+| Halts at Taman Daya, Bandar Baru Seri Alam and Pasir Putih are planned, expected 2028 | sourced | [NST](https://www.nst.com.my/news/regional/2026/12/1604087/kempas-baru-pasir-gudang-train-service-temporarily-suspended-jan-1), [Malay Mail](https://www.malaymail.com/news/malaysia/2026/01/05/three-sites-proposed-for-kempas-barupasir-gudang-commuter-rail-stations-says-johor-exco/204405) |
+| Departures at 05:20 and 18:40, fare RM7 (promotion RM3.30) | sourced | [Malay Wikipedia](https://ms.wikipedia.org/wiki/Stesen_kereta_api_Kempas_Baru), [RTM](https://berita.rtm.gov.my/nasional/senarai-berita-nasional/senarai-artikel/ktmb-tambang-promosi-shuttle-selatan-serendah-rm3-30/) |
+| Paloh - JB Sentral rises from 10 to 16 trips a day from 1 January 2027 | sourced | same reports |
+| 62 northern commuter trains a day from 24 July 2026 | sourced | [NST](https://www.nst.com.my/amp/news/regional/2026/07/1494137/ktmb-adds-six-ktm-komuter-northern-sector-services-friday) |
+| 44 express trains a day in 2026, of which 8 KL - JB | sourced | [Bernama](https://bernama.com/en/news.php?id=2627291) |
+| 13.2 million passengers and RM294 million passenger revenue in the first half of 2026 | sourced | [Bernama](https://bernama.com/en/news.php?id=2588168), [The Star](https://www.thestar.com.my/news/nation/2026/07/31/new-ceo-on-a-mission-to-make-ktm-sustainable) |
+| Freight revenue RM96 million and 1.3 million tonnes in nine months of 2026 | sourced | [The Edge](https://theedgemalaysia.com/node/824001) |
+| Two freight trains a day between Pasir Gudang and Tanjung Pelepas | sourced (2024) | [The Star via PressReader](https://www.pressreader.com/malaysia/the-star-malaysia/20240416/282759181710510) |
+| Sabah fares of 5 sen a km, up to RM7.20 | sourced | [RinggitPlus](https://ringgitplus.com/ms/blog/berita-kewangan-peribadi/kereta-api-sabah-bakal-beralih-kepada-pembayaran-tanpa-tunai-mulai-jun-2026.html) |
+| Sabah carried 505,651 passengers in 2015, the latest figure found | sourced, old | [FMT](https://www.freemalaysiatoday.com/category/nation/2016/07/10/new-trains-for-better-services-on-sabah-railway) |
+| Kuching's urban transit is a trackless ART system, about 38% built in April 2026, with full service expected in 2027 | sourced | [Sarawak Ministry of Transport](https://mot.sarawak.gov.my/web/subpage/news_view/750), [The Star](https://www.thestar.com.my/business/business-news/2026/12/14/kuchings-first-hydrogen-powered-art-vehicle-begins-on-site-testing) |
+| Sarawak had a railway of about 16 km from Kuching. Closure is given as 1931 or 1947 | sourced, disputed | [Wikipedia](https://en.wikipedia.org/wiki/Sarawak_Railway_Line), [borneohistory.net](https://borneohistory.net/rail-roads-coal-and-infrastructure-in-kuching/) |
+
+### Corrections to the brief
+
+- **Pasir Gudang line length.** The fact sheet says 25 km. Several news reports say about 40 km. Measured on the map, Kempas Baru to Pasir Gudang is 28.6 km, and the game uses that.
+- **Taman Abad, Kampung Melayu Majidee and Larkin.** No source was found for a station proposal at any of them. They will be offered as the player's own ideas and labelled invented. Whether the line passes close enough to each will be checked in Milestone 2.
+- **Tanjung Pelepas passenger service.** Only an outside suggestion to serve Skudai, Bukit Indah, Iskandar Puteri and Gelang Patah was found, not an approved plan.
+- **Kuching.** The urban transit project runs on rubber tyres, so it is not rail.
+
+## Known gaps in the processed map
+
+- Overhead wire is assumed on about 11 km where electric trains run but the map has no wire tag, or says there is none.
+- Five breaks in the track, from 9 m to 590 m, were joined with short links labelled estimated.
+- Double track is counted from parallel tracks on the map, so it is an estimate.
+- Sabah's outline comes from Natural Earth. Six of 166 districts had no matching boundary, so they share the rest of their state's population.
+- The Tanjung Pelepas freight terminal is placed at the end of its line, because the map has no station point there.
+- The timetable is assembled from news reports. Several trip counts and most express stopping patterns are estimated.

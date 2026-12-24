@@ -1,0 +1,109 @@
+import * as maplibregl from 'maplibre-gl';
+import type { StyleSpecification } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import type { Network, RegionId } from '../sim/types';
+import { C } from './theme';
+import { TrainLayer } from './trains3d';
+
+export const VIEWS: Record<RegionId, { center: [number, number]; zoom: number; pitch: number; bearing: number }> = {
+  peninsula: { center: [102.35, 3.75], zoom: 6.35, pitch: 38, bearing: -8 },
+  sabah: { center: [115.85, 5.55], zoom: 8.7, pitch: 50, bearing: -20 },
+  sarawak: { center: [112.6, 2.75], zoom: 6.7, pitch: 38, bearing: 0 },
+};
+maplibregl.setWorkerUrl(workerUrl);
+const base = new URL('.', document.baseURI).href;
+const FONT = ['Barlow Semi Condensed'];
+
+function style(net: Network): StyleSpecification {
+  const edges = { type: 'FeatureCollection' as const, features: net.edges.map((e, i) => ({ type: 'Feature' as const, id: i, properties: { id: e.id, status: e.status, use: e.use, tracks: e.tracks, wired: e.electrified, playable: e.playable, line: e.line }, geometry: { type: 'LineString' as const, coordinates: e.coords } })) };
+  const st = { type: 'FeatureCollection' as const, features: net.stations.map((s, i) => ({ type: 'Feature' as const, id: i, properties: { id: s.id, name: s.name, status: s.status, playable: s.playable, kind: s.kind, big: Math.min(6, Math.log10(1 + s.pop8)) }, geometry: { type: 'Point' as const, coordinates: [s.lon, s.lat] } })) };
+  const gj = (f: string) => ({ type: 'geojson' as const, data: `${base}data/${f}.json` });
+  const w = (a: number, b: number, c: number): any => ['interpolate', ['exponential', 1.5], ['zoom'], 5, a, 10, b, 15, c];
+  const status = (s: string): any => ['all', ['get', 'playable'], ['==', ['get', 'status'], s]];
+  const text = (color: string): any => ({ 'text-color': color, 'text-halo-color': 'rgba(246,247,242,.92)', 'text-halo-width': 1.4 });
+  return {
+    version: 8,
+    sources: {
+      land: gj('land'), admin: gj('admin'), roads: gj('roads'), water: gj('water'), urban: gj('urban'), places: gj('places'),
+      dem: { type: 'raster-dem', tiles: [`${base}terrain/{z}/{x}/{y}.webp`], encoding: 'terrarium', tileSize: 256, minzoom: 4, maxzoom: 9, bounds: [99.55, 0.8, 119.4, 7.5], attribution: '<a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>' },
+      dem3d: { type: 'raster-dem', tiles: [`${base}terrain/{z}/{x}/{y}.webp`], encoding: 'terrarium', tileSize: 256, minzoom: 4, maxzoom: 9, bounds: [99.55, 0.8, 119.4, 7.5] },
+      rail: { type: 'geojson', data: edges, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' },
+      stations: { type: 'geojson', data: st, attribution: 'Population: <a href="https://open.dosm.gov.my">DOSM</a>, Meta/CIESIN' },
+    },
+    layers: [
+      { id: 'sea', type: 'background', paint: { 'background-color': C.sea } },
+      { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': C.land } },
+      { id: 'hills', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.38, 'hillshade-shadow-color': '#5b6f63', 'hillshade-highlight-color': '#fdfdf6', 'hillshade-accent-color': '#83977f' } },
+      { id: 'urban', type: 'fill', source: 'urban', paint: { 'fill-color': C.urban, 'fill-opacity': 0.85 } },
+      { id: 'lake', type: 'fill', source: 'water', filter: ['==', ['get', 'k'], 'lake'], paint: { 'fill-color': C.lake } },
+      { id: 'river', type: 'line', source: 'water', filter: ['==', ['get', 'k'], 'river'], paint: { 'line-color': C.lake, 'line-width': w(0.6, 2, 6) } },
+      { id: 'district', type: 'line', source: 'admin', minzoom: 7.5, filter: ['==', ['get', 'level'], 6], paint: { 'line-color': C.border, 'line-width': 0.5, 'line-opacity': 0.55, 'line-dasharray': [3, 3] } },
+      { id: 'state', type: 'line', source: 'admin', filter: ['==', ['get', 'level'], 4], paint: { 'line-color': C.border, 'line-width': 1, 'line-opacity': 0.8, 'line-dasharray': [6, 2, 1, 2] } },
+      { id: 'road-case', type: 'line', source: 'roads', minzoom: 7, paint: { 'line-color': C.roadCase, 'line-width': w(0.8, 2.6, 13) } },
+      { id: 'road', type: 'line', source: 'roads', minzoom: 7, paint: { 'line-color': C.road, 'line-width': w(0.4, 1.5, 10) } },
+      { id: 'metro', type: 'line', source: 'rail', minzoom: 8, filter: ['!', ['get', 'playable']], paint: { 'line-color': ['match', ['get', 'status'], 'construction', C.construction, 'proposed', C.proposed, C.metro], 'line-width': w(0.8, 1.6, 4), 'line-opacity': 0.8 } },
+      { id: 'ecrl', type: 'line', source: 'rail', maxzoom: 8, filter: ['all', ['!', ['get', 'playable']], ['==', ['get', 'status'], 'construction']], paint: { 'line-color': C.construction, 'line-width': 1, 'line-dasharray': [5, 2] } },
+      { id: 'rail-abandoned', type: 'line', source: 'rail', filter: status('abandoned'), paint: { 'line-color': C.abandoned, 'line-width': w(1.4, 2.4, 6), 'line-dasharray': [0.5, 1.6] }, layout: { 'line-cap': 'round' } },
+      { id: 'rail-disused', type: 'line', source: 'rail', filter: status('disused'), paint: { 'line-color': C.disused, 'line-width': w(1.6, 2.8, 7), 'line-dasharray': [3, 1.6] } },
+      { id: 'rail-proposed', type: 'line', source: 'rail', filter: status('proposed'), paint: { 'line-color': C.proposed, 'line-width': w(1.2, 2.2, 6), 'line-dasharray': [1, 1] } },
+      { id: 'rail-construction', type: 'line', source: 'rail', filter: status('construction'), paint: { 'line-color': C.construction, 'line-width': w(1.4, 2.6, 7), 'line-dasharray': [6, 1.5] } },
+      { id: 'rail-sel', type: 'line', source: 'rail', paint: { 'line-color': C.select, 'line-width': w(6, 10, 22), 'line-opacity': ['case', ['boolean', ['feature-state', 'sel'], false], 0.55, 0] }, layout: { 'line-cap': 'round' } },
+      { id: 'rail-open', type: 'line', source: 'rail', filter: status('open'), paint: { 'line-color': ['case', ['==', ['get', 'use'], 'passenger'], C.open, C.freight], 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 5, ['case', ['==', ['get', 'tracks'], 2], 2.4, 1.6], 10, ['case', ['==', ['get', 'tracks'], 2], 5, 3], 15, ['case', ['==', ['get', 'tracks'], 2], 14, 8]] as any }, layout: { 'line-join': 'round' } },
+      { id: 'rail-ties', type: 'line', source: 'rail', minzoom: 8, filter: status('open'), paint: { 'line-color': '#f4f4ec', 'line-width': w(0.6, 1.4, 4), 'line-dasharray': [4, 4] } },
+      { id: 'rail-hit', type: 'line', source: 'rail', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 } },
+      { id: 'station', type: 'circle', source: 'stations', filter: ['get', 'playable'], minzoom: 6.4, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 9, 4, 14, 8], 'circle-color': ['case', ['boolean', ['feature-state', 'sel'], false], C.select, ['==', ['get', 'status'], 'open'], '#ffffff', '#d8cfc4'], 'circle-stroke-color': ['match', ['get', 'status'], 'open', C.ink, 'construction', C.construction, 'proposed', C.proposed, C.disused], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 2.4], 'circle-pitch-alignment': 'map' } },
+      { id: 'station-metro', type: 'circle', source: 'stations', minzoom: 11, filter: ['!', ['get', 'playable']], paint: { 'circle-radius': 2.6, 'circle-color': '#fff', 'circle-stroke-color': C.metro, 'circle-stroke-width': 1.2 } },
+      { id: 'place', type: 'symbol', source: 'places', filter: ['in', ['get', 'k'], ['literal', ['city', 'town']]], layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': ['interpolate', ['linear'], ['zoom'], 6, ['match', ['get', 'k'], 'city', 14, 10.5], 12, ['match', ['get', 'k'], 'city', 21, 15]] as any, 'symbol-sort-key': ['get', 'r'], 'text-padding': 8, 'text-letter-spacing': 0.03 }, paint: text('#4b5a58') },
+      { id: 'place-small', type: 'symbol', source: 'places', minzoom: 10.5, filter: ['in', ['get', 'k'], ['literal', ['suburb', 'village']]], layout: { 'text-field': ['get', 'n'], 'text-font': FONT, 'text-size': 11.5, 'symbol-sort-key': ['get', 'r'], 'text-padding': 10 }, paint: text('#7a8582') },
+      { id: 'station-name', type: 'symbol', source: 'stations', minzoom: 8.2, filter: ['get', 'playable'], layout: { 'text-field': ['get', 'name'], 'text-font': ['Barlow Semi Condensed SemiBold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 8, 11, 14, 16], 'text-anchor': 'left', 'text-offset': [0.8, 0], 'symbol-sort-key': ['-', 0, ['get', 'big']] }, paint: text(C.ink) },
+    ],
+    terrain: { source: 'dem3d', exaggeration: 1.6 },
+    sky: { 'sky-color': '#a9c2cc', 'horizon-color': '#e4ebe8', 'fog-color': '#dfe7e4', 'fog-ground-blend': 0.7 } as any,
+  };
+}
+
+export class GameMap {
+  readonly map: maplibregl.Map;
+  readonly trains = new TrainLayer();
+  onPick: (kind: 'edge' | 'station' | 'service', id: string) => void = () => {};
+  private edgeIdx = new Map<string, number>(); private stIdx = new Map<string, number>();
+  private selEdges: number[] = []; private selSt: number | null = null;
+  readonly ready: Promise<void>;
+  constructor(el: HTMLElement, private net: Network) {
+    net.edges.forEach((e, i) => this.edgeIdx.set(e.id, i)); net.stations.forEach((s, i) => this.stIdx.set(s.id, i));
+    this.map = new maplibregl.Map({ container: el, style: style(net), ...VIEWS.peninsula, maxPitch: 70, minZoom: 5, maxZoom: 16, maxBounds: [[96.5, -2], [122.5, 10.5]], attributionControl: { compact: false } });
+    this.map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+    this.map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
+    this.ready = new Promise((res) => this.map.once('load', () => {
+      this.trains.setStations(net.stations); this.map.addLayer(this.trains, 'place'); res();
+    }));
+    const hit = (p: maplibregl.Point): ['edge' | 'station' | 'service', string] | null => {
+      let best: [number, string] | null = null;
+      for (const t of this.trains.live) { const q = this.map.project([t.lon, t.lat]); const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < 11 && (!best || d < best[0])) best = [d, t.train.service]; }
+      const box: [maplibregl.PointLike, maplibregl.PointLike] = [[p.x - 7, p.y - 7], [p.x + 7, p.y + 7]];
+      const s = this.map.queryRenderedFeatures(box, { layers: ['station', 'station-metro', 'station-name'] })[0];
+      if (s) return ['station', s.properties.id];
+      if (best) return ['service', best[1]];
+      const e = this.map.queryRenderedFeatures(box, { layers: ['rail-hit'] }).sort((a, b) => +b.properties.playable - +a.properties.playable)[0];
+      return e ? ['edge', e.properties.id] : null;
+    };
+    this.map.on('click', (e) => { const h = hit(e.point); if (h) this.onPick(...h); });
+    this.map.on('mousemove', (e) => { this.map.getCanvas().style.cursor = hit(e.point) ? 'pointer' : ''; });
+  }
+  goto(r: RegionId) { this.map.flyTo({ ...VIEWS[r], duration: reduced() ? 0 : 1600 }); }
+  focus(lon: number, lat: number, zoom = 11.5) { this.map.flyTo({ center: [lon, lat], zoom: Math.max(zoom, this.map.getZoom()), pitch: 52, duration: reduced() ? 0 : 1100 }); }
+  fit(ids: string[]) {
+    const b = new maplibregl.LngLatBounds();
+    for (const id of ids) for (const c of this.net.edges[this.edgeIdx.get(id)!].coords) b.extend(c);
+    if (!b.isEmpty()) this.map.fitBounds(b, { padding: { top: 90, bottom: 70, left: 420, right: 400 }, pitch: 42, maxZoom: 13, duration: reduced() ? 0 : 1100 });
+  }
+  highlight(edges: string[], station: string | null) {
+    for (const i of this.selEdges) this.map.setFeatureState({ source: 'rail', id: i }, { sel: false });
+    if (this.selSt !== null) this.map.setFeatureState({ source: 'stations', id: this.selSt }, { sel: false });
+    this.selEdges = edges.map((e) => this.edgeIdx.get(e)!); this.selSt = station ? this.stIdx.get(station)! : null;
+    for (const i of this.selEdges) this.map.setFeatureState({ source: 'rail', id: i }, { sel: true });
+    if (this.selSt !== null) this.map.setFeatureState({ source: 'stations', id: this.selSt }, { sel: true });
+  }
+}
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,0 +1,6 @@
+numpy
+osmium
+pillow
+pyarrow
+shapely
+rasterio
