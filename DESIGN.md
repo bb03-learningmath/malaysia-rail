@@ -150,13 +150,13 @@ Pace, with 750 levels (E5):
 The story takes about 27 hours of running time, and steady play brings level 750 after about 76 hours, or 91 game years. The target is about 100 hours (D14). A person who pauses, reads and makes mistakes needs longer, but how much longer has not been measured. The pace is set by `XP.minutes` in `src/config/works.ts`.
 
 **Milestone 8, electric metre-gauge lines, power failures and station features: done on 24 December 2026**
-1. Every railway line the player builds is 1,000 mm and has 25 kV wire from opening, with one exception in point 5. The player no longer chooses gauge or wire. Trams are 1,000 mm and 750 V DC.
+1. Every railway line the player builds is 1,000 mm and has 25 kV wire from opening. The exceptions are in point 5 and in the choices below. Trams are 1,000 mm and 750 V DC.
 2. An electric regional train and an electric goods engine, on sale wherever there is wire. Feeding points now exist in Sabah and Sarawak, with one at the far end of each line the agency builds. Old diesel lines in every region can be wired piece by piece.
 3. When a feeding point fails, the player can tell passengers, hold trains at platforms, borrow power from the next point, send a diesel engine or run buses (`src/sim/volt.ts`). A second supply prevents failures and batteries reduce the harm. Random failures can be switched off.
 4. Nine small station works, and lifts that break: departure sheet, help button, coach position boards, fans with drinking water, covered walks, ramps, a public way through the station, a crossing on foot, and a bus station next door (`src/sim/station.ts`).
 5. Saves from earlier versions still load. A line that was built or agreed as diesel or in 1,435 mm stays as it was, and a line that goes on from a 1,435 mm one is built in 1,435 mm.
 
-Choices made while building, which the owner has not confirmed yet: closed lines that the player reopens, such as Tampin to Melaka, are electric too. Metros the player builds, and the existing urban and airport lines, stay as they are.
+Choices made while building, confirmed by the owner: closed lines that the player reopens, such as Tampin to Melaka, are electric too. Metros the player builds are exempt from the gauge rule, and the existing urban and airport lines stay as they are.
 
 # Part C. Milestone 1 data model changes
 
@@ -727,11 +727,11 @@ The data model can hold the track, stops and slopes of all these lines. Each nee
 
 ### Questions for the owner
 
-Question 1 is answered. The others are open.
+Questions 1 to 3 are answered. The others are open.
 
 1. Should Milestone 8 come first, before any new line is added? **Yes. It is built.**
-2. Does "electric from opening" also cover closed lines that the player reopens, such as Tampin to Melaka? Milestone 8 assumes yes.
-3. Do the metros that the player builds follow the metre gauge rule too? May the existing urban and airport lines stay as they are? Milestone 8 changes neither.
+2. Does "electric from opening" also cover closed lines that the player reopens, such as Tampin to Melaka? **Yes.**
+3. Do the metros that the player builds follow the metre gauge rule too? May the existing urban and airport lines stay as they are? **Metros are exempt from the rule, and the existing lines stay as they are.**
 4. Should the coastal route of line 4 replace the inland one by way of Jemaluang, or stand beside it as a choice?
 5. Are lines 7 to 11 needed to win Act 7, or extra?
 6. May the museum name real makers in its exhibits?
