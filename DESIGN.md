@@ -3,6 +3,8 @@
 This file merges the original prompt and the additions of 24 December 2026. It is the single source of truth.
 Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements.
 
+**What is built:** Milestones 1 and 2 of seven (D1). README.md describes the game as it plays today.
+
 # Part A. Contradictions and how they are resolved
 
 | # | Original prompt | Additions | Resolution |
@@ -53,15 +55,27 @@ These come from search summaries, because the news sites are blocked from the bu
 1. Data model changes from Part C.
 2. Calendar with pause, three speeds and skip to next event.
 3. Daily simulation: ridership, money, monthly close. Dispatcher simulation of individual trains, with a test that both agree (`tests/speeds.test.ts`).
-4. Every train as an asset, assigned to services. No shortage or purchase system yet.
+4. Every train as an asset, assigned to services.
 5. Panels, string files in both languages, saves with export and import.
 6. Playthrough in a browser, README and DATA.md.
 
-**Before Milestone 2:** show the ridership formula with a worked example, the unlock list for levels 1 to 50, five complete side quests, and a sketch of a small halt.
+**Milestone 2: done on 24 December 2026**
+1. Faults, repairs, crews and closures (`src/sim/care.ts`).
+2. Building halts and passing loops, and small station works, with residents, approvals and objections (`src/sim/projects.ts`).
+3. Feeder buses timed to trains (`src/sim/buses.ts`).
+4. Levels, skills for levels 1 to 50, a request system with five side quests, and Act 1 (`src/sim/progress.ts`, `src/sim/quests.ts`).
+5. Station plan for halts and stations.
+6. Playthrough in a browser, APPROVALS.md.
+
+The previews approved before this milestone are in `docs/milestone-2-preview.html`. One rule was added while building: a skill can be bought up to five levels early, so there is always a choice of skills.
+
+
 **Before Milestone 3:** show a sketch of a national hub.
-**Milestones 2 to 7:** as in the table in D1.
+**Milestones 3 to 7:** as in the table in D1.
 
 # Part C. Milestone 1 data model changes
+
+Done in Milestone 1. "Now" means the code before it.
 
 | Now | Change | Needed for |
 |---|---|---|
@@ -83,7 +97,7 @@ These come from search summaries, because the news sites are blocked from the bu
 - Kept as it is: map data and its scripts, rail graph, conflict-free timetable, 3D map and train drawing.
 - Changed: `types.ts`, `balance.ts` (monthly figures become daily).
 - Rewritten: the side panels, which assume monthly turns and hold English text.
-- Not yet written: ridership, money, calendar and saves. These will be built to the new model.
+- Written after this, to the new model: ridership, money, calendar and saves.
 
 # Part D. Requirements
 
@@ -177,15 +191,13 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 
 ## D2. Time
 
-The Normal and Fast values below are as first written. The approved defaults are 10 and 2 seconds (Part A).
-
 - Use a continuous calendar with pause and three speeds:
 
 | Speed | One game day | One game year |
 |---|---|---|
 | Dispatcher | 5 minutes | about 30 hours |
-| Normal | 2 seconds | about 12 minutes |
-| Fast | 0.25 seconds | about 1.5 minutes |
+| Normal | 10 seconds (first written as 2) | about 1 hour |
+| Fast | 2 seconds (first written as 0.25) | about 12 minutes |
 
 - Make speeds configurable.
 - Simulate individual trains only at Dispatcher speed. At other speeds use daily totals, and treat trains moving on the map as illustration.
@@ -393,7 +405,9 @@ Milestone 2 needs walking, feeder buses, timed transfers and the ridership formu
 
 Give each major system a simple mode that automates it, so players can focus on what they enjoy. This covers maintenance, procurement, manufacturing, feeder buses and timetables.
 
-## D14. Tests to add
+## D14. Tests
+
+The first nine exist, in `tests/`. The rest come with the systems they test.
 
 - Dispatcher and faster speeds give consistent results over the same period.
 - Assets in poor condition fail more often than well-maintained ones across many seeds.

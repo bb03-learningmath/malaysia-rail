@@ -95,7 +95,7 @@ export function startFault(g: Game, e: Edge, part: Part): Fault {
   st.faults.push(f); g.pay(e.region, 'repairs', e.id, k.cost);
   st.tools.types[d.kind] = (st.tools.types[d.kind] ?? 0) + 1;
   const mine = rs.autoCare && !g.focus(e.id);
-  g.alert(k.blocks && !mine ? 'warning' : 'info', e.region, { key: 'alert.fault', args: { kind: '@fault.' + d.kind, line: e.line || '@line.unnamed', near: g.nearName(e), days: f.left } }, { kind: 'edge', id: e.id });
+  g.alert(k.blocks && !mine ? 'warning' : 'info', e.region, { key: 'alert.fault', args: { kind: '@fault.' + d.kind, line: e.line || '@line.some', near: g.nearName(e), days: f.left } }, { kind: 'edge', id: e.id });
   return f;
 }
 
@@ -112,7 +112,7 @@ export function morning(g: Game) {
     const e = g.graph.edges.get(id)!; if (busy.has(id)) continue;
     for (const part of PARTS_OF) if (c[part] && breaks(g, e, part, day)) { startFault(g, e, part); break; }
     // The same dice for the day after tomorrow, so the warning is right unless somebody clears the drains first.
-    if (c.bridges && g.has('weather') && breaks(g, e, 'bridges', day + 2)) g.alert('warning', e.region, { key: 'alert.rain', args: { line: e.line || '@line.unnamed', near: g.nearName(e) } }, { kind: 'edge', id });
+    if (c.bridges && g.has('weather') && breaks(g, e, 'bridges', day + 2)) g.alert('warning', e.region, { key: 'alert.rain', args: { line: e.line || '@line.some', near: g.nearName(e) } }, { kind: 'edge', id });
   }
   for (const t of st.trains) {
     if (t.status !== 'active' || rand(st.seed, 'breakdown', day, t.id) >= FAULTS.perTrainDay * hazard(t.condition.now) * (t.cars / STOCK[t.type].cars)) continue;

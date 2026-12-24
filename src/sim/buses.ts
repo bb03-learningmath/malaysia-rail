@@ -63,13 +63,16 @@ export function routeIdeas(g: RailGraph, own: OwnCell[], id: string, places: Pla
     stops.sort((a, b) => haversineKm(a[0], a[1], s.lon, s.lat) - haversineKm(b[0], b[1], s.lon, s.lat));
     const km = legKm(s, stops), idea = { stops, km: km[km.length - 1], people: 0, to: '', score: 0 };
     for (const x of free) for (let i = 0; i < stops.length; i++) if (near(stops[i], x)) { idea.people += x[2]; idea.score += x[2] * (Math.exp(-ACCESS.perMin * busFelt(km[i], BUS.timedWait, BUS.fare)) - Math.exp(-x[3] / D.catchDecayKm)); break; }
-    const end = stops[stops.length - 1]; let bd = Infinity;
-    for (const p of places) { const d = haversineKm(p.lon, p.lat, end[0], end[1]); if (d < bd) { bd = d; idea.to = p.n; } }
     if (idea.score > 0) out.push(idea);
   }
   out.sort((a, b) => b.score - a.score);
-  const names = new Set<string>();
-  return out.filter((x) => !names.has(x.to) && names.add(x.to)).slice(0, 4).map(({ score: _s, ...x }) => x);
+  // Each route is named after the nearest place that no other route from this station uses.
+  const names = new Set(taken.map((r) => r.to));
+  return out.slice(0, 4).map(({ score: _s, ...x }) => {
+    const end = x.stops[x.stops.length - 1]; let bd = Infinity;
+    for (const p of places) { const d = haversineKm(p.lon, p.lat, end[0], end[1]); if (d < bd && !names.has(p.n)) { bd = d; x.to = p.n; } }
+    names.add(x.to); return x;
+  });
 }
 /** Buses needed: how many round trips overlap. */
 export const vehicles = (r: Pick<BusRoute, 'km' | 'trips'>) => Math.max(1, Math.ceil(((2 * (r.km / BUS.kmh) * 60 + 2 * BUS.layoverMin) * r.trips) / D.operatingMinutes));

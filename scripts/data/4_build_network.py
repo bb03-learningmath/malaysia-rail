@@ -303,7 +303,8 @@ def main():
             e_known = sum(w["t"].get("electrified") is not None for w in ws) > len(sub) / 2
             tr = 2 if sum(dt) * 2 > len(dt) else 1
             made = b - a <= 1000 and (round(line.coords[0][0]), round(line.coords[0][1])) in BRIDGES and len(line.coords) == 2
-            edges.append(dict(id=f"e{len(edges)}", a=na, b=nb, region=q["reg"], line=maj(lambda t: t.get("name:en") or t.get("name"), "") or "",
+            edges.append(dict(id=f"e{len(edges)}", a=na, b=nb, region=q["reg"], line=re.sub(r"^KTM ?", "", maj(lambda t: t.get("name:en") or t.get("name"), "") or ""),  # the player's lines carry no operator name
+                 
                 km=round((b - a) / 1000, 3), tracks=tr, electrified=sum(el[k] for k in sub) * 2 > len(sub),
                 gaugeMm=g or (1000 if q["sys"] == "metre" else None), status=q["status"], use="none", maxKmh=round(statistics.median(sp)) if sp else None,
                 playable=q["sys"] == "metre", system=q["sys"], coords=[ll(*c) for c in seg.coords],

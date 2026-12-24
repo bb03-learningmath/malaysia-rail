@@ -25,12 +25,12 @@ you must share it under the same licence and credit "© OpenStreetMap contributo
 
 ## Official data still missing
 
-The build machine could not reach these, so **their data is not in the game yet**:
+The computer the game was built on could not reach these, so **their data is not in the game yet**:
 
-- `api.data.gov.my`: KTMB GTFS timetable
+- `api.data.gov.my`: timetable of KTMB, the national rail operator, in the standard GTFS format
 - `storage.data.gov.my`: KTMB monthly ridership (CC BY 4.0)
 
-`scripts/data/0_fetch_gov.py` downloads both when run on a machine that can reach them. The news and
+`scripts/data/0_fetch_gov.py` downloads both when run on a machine that can reach them. The game does not use the files yet. The news and
 reference pages below were also blocked: their facts were read through web search summaries, not the
 full pages.
 
@@ -57,7 +57,7 @@ full pages.
 ### Where sources disagree or were not found
 
 - **Pasir Gudang line length.** The fact sheet says 25 km. Several news reports say about 40 km. Measured on the map, Kempas Baru to Pasir Gudang is 28.6 km, and the game uses that.
-- **Taman Abad, Kampung Melayu Majidee and Larkin.** No source was found for a station proposal at any of them. They will be offered as the player's own ideas and labelled invented. Whether the line passes close enough to each will be checked in Milestone 2.
+- **Taman Abad, Kampung Melayu Majidee and Larkin.** No source was found for a station proposal at any of them. The player can propose a halt at each of them, and the game labels these invented.
 - **Tanjung Pelepas passenger service.** Only an outside suggestion to serve Skudai, Bukit Indah, Iskandar Puteri and Gelang Patah was found, not an approved plan.
 - **Kuching.** The urban transit project runs on rubber tyres, so it is not rail.
 
@@ -80,13 +80,26 @@ The model has separate settings for the Peninsula and Sabah, because one setting
 ## Invented for play
 
 Opening cash, grants, credit limits, every train's build year, distance and condition, depot locations, and the
-opening condition of track, signals, wire and stations. No public data was found for any of them.
+opening condition of track, signals, wire, bridges and stations. No public data was found for any of them.
+
+Also invented: failure rates, repair times and costs, the number of crews, project costs and lengths,
+residents' views, XP and skill effects. All the people, villages and firms in the requests are made up.
+
+## New halts in southern Johor
+
+| Halt | Label | Basis |
+|---|---|---|
+| Taman Daya, Bandar Baru Seri Alam, Pasir Putih | Plan sourced, position estimated | Proposed in January 2026: [The Star](https://www.thestar.com.my/news/nation/2026/01/05/three-locations-proposed-for-kempas-baru-pasir-gudang-commuter-stations). No exact positions were published, so each was placed on the track nearest its neighbourhood |
+| Taman Abad, Kampung Melayu Majidee, Larkin | Invented | Placed on the main line at the nearest point, which is 0.9 to 1.3 km from each neighbourhood |
+
+Feeder bus costs, speeds and the number of people who use them are estimated. No route data was used: the game picks
+stops where many people live.
 
 ## Known gaps in the processed map
 
 - Track and stations on the Singapore side of the strait are left out.
 - The speed limit on the Pasir Gudang line, 50 km/h, is estimated from the published 40 to 45 minute journey.
-
+- Line names come from OpenStreetMap, without any operator's name at the start, because the player runs a fictional agency.
 - Overhead wire is assumed on about 11 km where electric trains run but the map has no wire tag, or says there is none.
 - Five breaks in the track, from 9 m to 590 m, were joined with short links labelled estimated.
 - Double track is counted from parallel tracks on the map, so it is an estimate.

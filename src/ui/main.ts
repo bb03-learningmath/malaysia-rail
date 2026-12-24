@@ -236,7 +236,9 @@ function doAct(b: HTMLElement) {
   if (!r.ok) { if (plan) $('#sperr').textContent = say(r.why); else toast(say(r.why)); return; }
   if (a[0] === 'propose') picked.clear(); if (a[0] === 'bus') { openBus = r.id ?? ''; busAt = ''; busGain = []; }
   if (a[0] === 'accept' || a[0] === 'choose') { const s = game.state.alerts.at(-1); if (s?.msg.key.startsWith('alert.quest')) toast(say(s.msg)); }
-  save(); setTrains(); render(); if (plan) openPlan(plan);
+  save(); setTrains(); render(); const d = $('#dlg'), y = d.scrollTop, k = b.dataset.k; if (plan) { openPlan(plan); d.scrollTop = y; d.querySelector<HTMLElement>(`[data-k="${CSS.escape(k ?? '')}"]`)?.focus({ preventScroll: true }); }
+  // The pressed button is often gone now. Keep the keyboard in the panel it was in.
+  else if (document.activeElement === document.body) { const x = $('#panel [role=tabpanel]'); x.tabIndex = -1; x.focus({ preventScroll: true }); }
 }
 function openPlan(id: string) { const d = dialog(stationPlan(game, id, stationFacts(game, id))); d.dataset.plan = id; d.onclose = () => { delete d.dataset.plan; }; }
 function won() {

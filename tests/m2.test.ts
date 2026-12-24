@@ -6,6 +6,10 @@ import { QUESTS_DATA } from '../src/data/quests';
 import { SKILLS } from '../src/data/skills';
 import { SITES } from '../src/data/sites';
 import { en } from '../src/i18n/en';
+import { accessGain, ownCells } from '../src/sim/buses';
+import { RailGraph } from '../src/sim/graph';
+import type { PopCells } from '../src/sim/types';
+import { line } from './net';
 import { bookWork, hazard, quote } from '../src/sim/care';
 import { hoursTo, learn, monthlyXp, onOffer, pointsLeft, xpForLevel } from '../src/sim/progress';
 import { propose } from '../src/sim/projects';
@@ -43,6 +47,11 @@ describe('feeder buses', () => {
 });
 describe('stations', () => {
   const boards = (g: ReturnType<typeof fresh>, id: string, f?: (s: any) => void) => (f ? g.trial('peninsula', f) : g.forecast('peninsula')).demand.boardings[id] ?? 0;
+  it('people far from a station come only when something connects them', () => {
+    const c: PopCells = [[103 + 5 / 111, 1.5, 20_000], [103.9, 1.5, 200_000]], n = line({ n: 2, km: 100 }), graph = new RailGraph(n), own = ownCells(graph, c, ['s0', 's1'], 's0');
+    const route = { id: 'b', region: 'peninsula', station: 's0', to: 'x', stops: [[103 + 5 / 111, 1.5]], km: 5, trips: 20, fare: 1, hold: 3, status: 'running', timedTo: 'x', follow: false, council: false, since: 0 } as any;
+    expect(own.length).toBe(1); expect(accessGain(graph, own, 's0', [{ route, wait: 5 }], 0).gain).toBeGreaterThan(1.5); expect(accessGain(graph, own, 's0', [], 0).gain).toBe(1);
+  });
   it('a longer platform brings nobody without longer trains', () => { const { g, b } = ends(); expect(boards(g, b, (s) => { (s.fit[b] ??= {}).platform = 1; })).toBeCloseTo(boards(g, b), 6); });
   it('a better building brings few riders while the service is poor', () => {
     const gain = (trips: number) => { const g = shuttle(fresh(), trips), b = g.service('sh2')!.stops.at(-1)!; return boards(g, b, (s) => { s.fit[b] = { gate: true, shelter: true }; }) - boards(g, b); };
