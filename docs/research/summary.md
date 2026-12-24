@@ -1,63 +1,77 @@
 # Research summary
 
-24 December 2026. This covers [approvals.md](approvals.md), [history.md](history.md) and [costs.md](costs.md), where the sources are linked. Each author's five main claims were checked by another researcher, and the corrections are included.
+24 December 2026, second round. This covers [approvals.md](approvals.md), [history.md](history.md) and [costs.md](costs.md), which hold the sources. Each author's main claims were checked by another researcher, and the lead opened the main news sources again.
 
-## How far to trust each file
+Labels: **sourced**, **estimated** or **invented**. **Unverified** means that only a search summary was seen.
 
-| File | Evidence | Safe to use as fact |
+## Not done: DPN3 and RFN5
+
+**Neither full text was read, so no rail project is attributed to them.** The government's plan library, `myplan.planmalaysia.gov.my`, has a security certificate that expired on 29 October 2026. The check was not bypassed. The files are needed as attachments to finish this part.
+
+Confirmed about them: approved 12 October 2026, launched 4 November 2026. The transit items in the older plan, DPN2, are listed with page numbers and kept separate.
+
+## Claims checked
+
+| Claim | Verdict | Detail |
 |---|---|---|
-| Approvals | Mostly the laws themselves, in official copies | Approval steps and objection periods |
-| Costs | Ministry, Parliament and statistics documents for totals; news summaries for many project prices | Ridership, KTMB results, ECRL and LRT3 totals |
-| History | Mostly Wikipedia, because official, museum and newspaper sites were blocked | Little, until checked against an archive |
+| Kempas Baru - Pasir Gudang pauses from 1 January 2027 | confirmed | Low ridership is the stated reason |
+| About six riders a day | confirmed | The operator said "no more than six" |
+| Three new halts in 2028 | confirmed as an expectation | Taman Daya, Bandar Baru Sri Alam, Pasir Putih. No sign that building has started |
+| ECRL phase 1 opened 12 December 2026 | confirmed | 523 km, 16 stations, standard gauge. Stations are listed in history.md |
+| Kuala Terengganu station is 22-30 km from the city | **wrong as a range** | Reports give 23 km and about 27 km |
+| Free trial shuttle until 31 December | confirmed | It began on 14 December |
+| ECRL extension to Rantau Panjang | confirmed as a proposal | No approval to build was found |
+| ECRL's Kota Bharu station is at Tunjong | confirmed | |
+| Pasir Mas - Rantau Panjang, RM264 million | confirmed as announced | No sign that work has started. Tender papers were being prepared in January 2026 |
+| Railways federal, land state, Sabah Railway state, nothing equivalent for Sarawak | confirmed, all four parts | From a 2012 copy of the Ninth Schedule |
+| Trans-Borneo study finished August 2026 and "feasible" | confirmed, **but incomplete** | Technically feasible. Not commercially viable on its own; it needs large public funding |
+| Federal decisions on it are pending | confirmed | It had not reached Cabinet on 7 December |
+| 10 Shuttle Selatan trains, more than RM200 million | confirmed | A programme over two to three years. No signed contract was found |
+| TNB supplies KTMB's 25 kV power | confirmed | |
+| TNB supplies the Shah Alam LRT at 132 kV | **partly unconfirmed** | The supply is confirmed, the voltage is not |
+| No station passenger counts exist | **probably wrong for rail** | Trips between station pairs appear to be published on data.gov.my, which is blocked here |
+| data.gov.my publishes Johor Bahru bus routes | unconfirmed | Site blocked; search summaries support it |
 
-## Main findings
+## What changed from the first round
 
-**Approvals**
-- Peninsular Malaysia uses the Land Public Transport Act 2010. Sarawak, Labuan and most Sabah railways use the Railways Act 1991. The existing Sabah Railway has its own state law from 2017.
-- All three follow the same pattern: conditional approval, public display, three months for objections, then a final decision.
-- Land differs more than railway approval does. Sarawak gives native customary claimants at least 60 days to claim. Sabah settles customary rights with money or a land grant.
-- No source gave the time from application to opening. Any total in the game is an estimate.
+- **Regulator:** the Peninsula's land transport commission was replaced by an agency under the Transport Ministry in 2019.
+- **Sarawak land:** section 47 allows survey work before land is taken. Section 48 is the declaration.
+- **Sabah environment rules:** some reports do go on public display. The first round said there was no such step.
+- **Port Dickson:** closed in July 2008 after a freight train derailed.
+- **New prices:** ETS3 trains about RM40 million a set, Komuter trains about RM24 million a set, a new suburban station RM39 million.
+- **New sections:** traction power, power in Sabah and Sarawak, delivery times, rolling stock history and the Pasir Gudang line.
 
-**History**
-- Closed lines worth using include Port Dickson, Rantau Panjang, Teluk Intan, Tampin - Malacca, Port Weld and Tenom - Melalap.
-- They need different states in the game: freight only, closed, track lifted, or route reused. The Ampang route became light rail.
-- An RM264 million rebuild of Pasir Mas - Rantau Panjang was announced in October 2025. Whether work has started is unknown.
-
-**Costs**
-- The ECRL works out at about RM76 million per km for construction and RM113 million with land, interest and other costs. It is not a price for a simple single-track line.
-- KTMB lost money in 6 of the 10 years from 2014 to 2023.
-- In 2025, Komuter carried 16.6 million trips against 30.4 million in 2019. The Sabah line carried 440,500, down from 519,800 in 2023.
-- One stage-bus contract works out at about RM327,000 per bus a year.
-
-## Disagreements and open points
+## Sources that disagree
 
 | Topic | What conflicts |
 |---|---|
-| New line in Sabah, other than the Sabah Railway | State and federal law both appear to require their own approval |
-| Taiping - Port Weld | Opened February or June 1885; closed 1941 or 1972; track lifted 1943 or the 1980s |
-| Sarawak Government Railway | Opened 1915 or 1916; closed 1931, 1933 or 1947 |
-| Tenom - Melalap | Closed 1966, 1970 or 1970-71 |
-| LRT3 | The RM21.93 billion total includes five stations still awaiting approval and funding in October 2024 |
-| Gemas - Johor Bahru | RM8.9 billion or about RM9.5 billion, from news summaries |
+| ECRL trains | 10 or 11 sets |
+| Pasir Gudang line upgrade | Finished May 2024 or May 2025 |
+| Pasir Gudang trains before the pause | Two daily trips or four return trips |
+| Taiping - Port Weld | Opened February or June 1885; closed 1941 or 1972 |
+| Muar State Railway | Closed 1918 or 1929 |
+| Electric bus price | More than RM1 million, or about RM0.8 million |
+| New line in Sabah other than the Sabah Railway | State and federal law both seem to require approval |
 
-**What the cross-check changed**
-- One part of the Railways Act, on railway property, applies in the Peninsula too.
-- KTMB's losses in 2014 and 2015 were added.
-- The LRT3 total is no longer described as approved.
-- Port Weld's track removal moved from confirmed to disputed, and Port Dickson's 2022 dismantling from confirmed to unknown.
+## Still unknown
 
-**Not found:** environmental assessment thresholds for railways in any region, the price of single track or an ordinary station, train contract values, and official heritage listings.
+- Whether a railway needs an environmental report, and from what length, in any region
+- Which law covers the Kuching ART
+- Whether reopening a long-closed line needs a new approval
+- Prices for new single track, a small halt and a KTM substation; the railway electricity rate
+- Who does daily maintenance on KTM's substations
+- Rolling stock history from anything better than Wikipedia
 
 ## Effect on the current design
 
-- `DESIGN.md` D4 assumes that section 48 of the Sarawak Land Code covers compulsory acquisition. The text supports that: section 48 is the Minister's declaration, and section 46 lists the permitted purposes.
-- D4 also assumes the Sabah Railway is a state matter. This is confirmed.
-- The approval stages in `DESIGN.md` fit the law. Public display could be split into conditional approval, display and final decision.
+- `DESIGN.md` D4 on sections 47 and 48 and on the Sabah Railway matches the texts.
+- The Act 1 story matches the operator's statement. The 2028 halts should stay labelled as planned.
+- The Trans-Borneo Railway should appear as a studied proposal that needs public money, not as an approved line.
+- Traction power can use utility supply, a substation as a two-year build, and an asset owner separate from the operator. The substation price stays invented.
+- Station-pair passenger data could improve the demand model if data.gov.my is allowed.
 
 ## Questions for you
 
-1. For a new line in Sabah, should the game require state approval, federal approval or both? The law does not settle it.
-2. Where dates conflict, should the game show both or say "about"?
-3. Should disputed history wait for an official source before it appears in a quest?
-4. Which blocked sites would you allow for a second pass? The most useful are `arkib.gov.my`, `heritage.gov.my`, `corporate.ktmb.com.my`, `railway.sabah.gov.my`, `www.doe.gov.my` and `parlimen.gov.my`.
-5. Should track prices stay labelled invented until a price for single track is found?
+1. Can you download DPN3 and RFN5 and attach them?
+2. May data.gov.my and developer.data.gov.my be allowed, for passenger and bus data?
+3. May eswis.doe.gov.my be allowed, for the federal environmental order?
