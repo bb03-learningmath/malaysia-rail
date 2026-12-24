@@ -1,0 +1,165 @@
+/** Builds the HTML of each panel from the game state. No events here: buttons carry data attributes that main.ts listens for. */
+import { COSTS, FARE_LIMITS, LOAN, MAINTENANCE, REGION_BUDGET, RESCUE, STOCK, TIMETABLE } from '../config/balance';
+import { dateName, monthName, monthShort, say, t } from '../i18n';
+import type { TextKey } from '../i18n/en';
+import { REGIONS, type Game } from '../sim/game';
+import type { AlertLevel, Category, Condition, Label, RegionId, ServiceSpec, StockId, Upkeep } from '../sim/types';
+import { dur, esc, fixed, hhmm, int, pct, riders, rm, signedRm, tag } from './dom';
+import { C } from './theme';
+
+export type Tab = 'services' | 'trains' | 'money' | 'report' | 'alerts';
+export const TABS: Tab[] = ['services', 'trains', 'money', 'report', 'alerts'];
+export type Sel = { kind: 'service' | 'station' | 'edge'; id: string } | null;
+export interface View { game: Game; region: RegionId; sel: Sel; fleetType: string; tripTo: string; live: { service: string; up: boolean; late: number }[] | null }
+
+const K = (k: string) => k as TextKey;
+export const regionName = (r: RegionId) => t(K('region.' + r));
+export const stockName = (s: StockId) => t(K('stock.' + s));
+export const stationName = (g: Game, id: string) => g.graph.stations.get(id)!.name;
+export const serviceName = (g: Game, s: ServiceSpec) => t('svc.name', { cat: t(K('cat.' + s.category)), from: stationName(g, s.stops[0]), to: stationName(g, s.stops[s.stops.length - 1]) });
+const row = (k: string, v: string, l?: Label) => `<tr><td>${k}</td><td class="n">${v}${tag(l)}</td></tr>`;
+const now = (v: View, s: ServiceSpec) => v.game.state.regions[s.region].riders[s.id] ?? (v.game.state.day === 0 && s.status === 'running' ? v.game.forecast(s.region).demand.services[s.id]?.riders ?? 0 : 0);
+const svcButton = (v: View, s: ServiceSpec, right = '') => `<button class="svc ${s.status}" data-svc="${s.id}" data-k="svc-${s.id}" aria-current="${v.sel?.kind === 'service' && v.sel.id === s.id}"><b>${esc(serviceName(v.game, s))}${s.status === 'paused' ? ` <em>(${t('svc.paused')})</em>` : ''}</b><small>${right ? t('svc.each', { n: s.tripsPerDay, stock: stockName(s.stock) }) : t('svc.eachShort', { n: s.tripsPerDay })}</small>${right ? `<span class="n">${right}</span>` : ''}</button>`;
+
+export function top(v: View, unread: number) {
+  const st = v.game.state.regions[v.region], sum = st.entries.reduce((a, e) => a + e.amount, 0), last = st.last;
+  return `<h1>${t('app.title')}</h1>
+    <div class="regions" role="group" aria-label="${t('region.group')}">${REGIONS.map((x) => `<button data-k="r-${x}" data-region="${x}" aria-pressed="${x === v.region}">${regionName(x)}</button>`).join('')}</div>
+    <div class="stat"><span>${t('top.cash', { region: regionName(v.region) })}</span><b class="${st.cash < 0 ? 'neg' : ''}">${rm(st.cash)}</b></div>
+    <div class="stat"><span>${t('top.month')}</span><b class="${sum < 0 ? 'neg' : ''}">${signedRm(sum)}</b></div>
+    <div class="stat"><span>${t('top.riders')}</span><b>${last && last.riders > 0 ? int(last.riders) : v.game.services(v.region).length ? '–' : t('top.none')}</b></div>
+    <span class="sp"></span>
+    <button data-k="alerts" data-a="alerts">${t('top.alerts')}${unread ? ` <span class="badge">${unread}</span>` : ''}</button><button data-k="find" data-a="find">${t('top.find')}</button><button data-k="menu" data-a="menu">${t('top.menu')}</button>`;
+}
+export function panel(v: View, tab: Tab) {
+  const body = { services: servicesTab, trains: trainsTab, money: moneyTab, report: reportTab, alerts: alertsTab }[tab](v);
+  return `<div class="tabs" role="tablist">${TABS.map((x) => `<button role="tab" id="tab-${x}" data-k="tab-${x}" aria-selected="${x === tab}" tabindex="${x === tab ? 0 : -1}" data-tab="${x}">${t(K('tab.' + x))}</button>`).join('')}</div><div role="tabpanel" aria-labelledby="tab-${tab}">${body}</div>`;
+}
+
+function servicesTab(v: View) {
+  const list = v.game.services(v.region);
+  if (v.region === 'sarawak' && !list.length) return `<h2>${t('sarawak.title')}</h2><p>${t('sarawak.p1')}</p><p>${t('sarawak.p2')}</p><p class="note">${t('sarawak.p3')}</p>`;
+  return `<h2>${t('svc.title', { region: regionName(v.region) })}</h2><p>${t('svc.intro')}</p>
+    ${list.map((s) => svcButton(v, s, s.status === 'paused' ? '&nbsp;' : STOCK[s.stock].freight ? t('svc.freight') : `${riders(now(v, s))}<br><small>${t('svc.perDay')}</small>`)).join('')}
+    <div class="row"><button class="main" data-a="new" data-k="new">${t('svc.new')}</button></div>`;
+}
+
+const conditionText = (c: Condition) => (c.known === null ? t('cond.never') : c.seen < 0 ? t('cond.before', { n: Math.round(c.known) }) : t('cond.value', { n: Math.round(c.known), date: dateName(c.seen) }));
+function trainsTab(v: View) {
+  const g = v.game, all = g.state.trains.filter((x) => x.region === v.region && x.status !== 'retired'), title = `<h2>${t('t.title', { region: regionName(v.region) })}</h2>`;
+  if (!all.length) return `${title}<p>${t('t.none')}</p>`;
+  const types = [...new Set(all.map((x) => x.type))], list = all.filter((x) => !v.fleetType || x.type === v.fleetType);
+  return `${title}<p>${t('t.intro', { n: all.length, active: all.filter((x) => x.service).length, spare: all.filter((x) => !x.service).length, leased: all.filter((x) => x.tenure === 'leased').length })}</p>
+    <label class="inline">${t('t.filter')} <select data-k="fleet" data-s="fleet"><option value="">${t('t.all')}</option>${types.map((x) => `<option value="${x}" ${x === v.fleetType ? 'selected' : ''}>${stockName(x)}</option>`).join('')}</select></label>
+    <table><thead><tr><th>${t('t.id')}</th><th>${t('t.work')}</th><th class="n">${t('t.cond')}</th></tr></thead>${list.map((x) => {
+      const s = x.service ? g.service(x.service) : null;
+      return `<tr><td><b>${x.id.toUpperCase()}</b><br><small>${x.builtYear}${x.tenure === 'leased' ? `, ${t('t.leased')}` : ''}</small></td><td>${s ? `<button class="link" data-svc="${s.id}" data-k="t-${x.id}">${esc(serviceName(g, s))}</button>` : t('t.spare', { depot: esc(stationName(g, g.state.depots.find((d) => d.id === x.depot)!.station)) })}<br><small>${v.fleetType ? '' : stockName(x.type) + ', '}${t('t.km', { n: int(x.km) })}</small></td><td class="n">${x.condition.known === null ? `<small>${t('cond.never')}</small>` : Math.round(x.condition.known)}</td></tr>`;
+    }).join('')}</table><p>${t('t.src')} ${tag('invented')}</p>`;
+}
+
+const ORDER: Category[] = ['fares', 'freight', 'grant', 'loan', 'rescue', 'trains', 'leases', 'stations', 'track', 'overhead', 'interest', 'changes', 'repayment'];
+function ledger(title: string, totals: Partial<Record<Category, number>>) {
+  const rows = ORDER.filter((c) => totals[c]), sum = rows.reduce((a, c) => a + totals[c]!, 0), cls = (n: number) => (n < 0 ? 'neg' : 'pos');
+  return `<h3>${title}</h3>` + (rows.length ? `<table>${rows.map((c) => `<tr><td>${t(K('led.' + c))}</td><td class="n ${cls(totals[c]!)}">${signedRm(totals[c]!)}</td></tr>`).join('')}<tr class="sum"><td>${t('m.change')}</td><td class="n ${cls(sum)}">${signedRm(sum)}</td></tr></table>` : `<p>${t('m.empty')}</p>`);
+}
+function moneyTab(v: View) {
+  const g = v.game, r = v.region, st = g.state.regions[r], step = r === 'peninsula' ? LOAN.step : LOAN.minStep, k = g.knownTrack(r), soFar: Partial<Record<Category, number>> = {}, last = st.reports.at(-1);
+  for (const e of st.entries) soFar[e.cat] = (soFar[e.cat] ?? 0) + e.amount;
+  return `<h2>${t('m.title', { region: regionName(r) })}</h2><p>${t('m.intro')}</p>
+    <table>${row(t('m.cash'), rm(st.cash))}${row(t('m.loan'), rm(st.loan))}${row(t('m.limit'), rm(REGION_BUDGET[r].creditLimit))}${row(t('m.grant'), rm(REGION_BUDGET[r].grantPerMonth * (1 - RESCUE.grantCut * Math.min(RESCUE.maxCuts, st.rescues))), 'invented')}</table>
+    ${ledger(t('m.soFar'), soFar)}
+    <h3>${t('m.loans')}</h3><p>${t('m.interest', { n: fixed(LOAN.annualRate * 100, 1) })} ${tag('estimated')}</p>
+    <div class="row"><button data-loan="${step}" data-k="borrow">${t('m.borrow', { n: rm(step) })}</button><button data-loan="${-step}" data-k="repay" ${st.loan ? '' : 'disabled'}>${t('m.repay', { n: rm(Math.min(step, st.loan || step)) })}</button></div>
+    ${k.average === null ? '' : `<h3>${t('m.upkeep')}</h3><p>${t('m.trackKnown', { n: Math.round(k.average), u: pct(k.unknownShare) })} ${t('m.trackSlow')}</p>
+    <div class="row col" role="group" aria-label="${t('m.upkeepGroup')}">${(Object.keys(MAINTENANCE) as Upkeep[]).map((u) => `<button data-upkeep="${u}" data-k="up-${u}" aria-pressed="${st.upkeep === u}">${t('m.aMonth', { level: t(K('upkeep.' + u)), n: rm(g.trackCost(r) * MAINTENANCE[u].cost) })}</button>`).join('')}</div>`}
+    ${last ? ledger(t('m.accounts', { month: last.month }), last.totals) : ''}`;
+}
+
+function reportTab(v: View) {
+  const g = v.game, rs = g.state.regions[v.region].reports, r = rs.at(-1);
+  if (!r) return `<h2>${t('r.title')}</h2><p>${t('r.empty')}</p>`;
+  const rows = g.services(v.region).filter((s) => r.byService[s.id] && !STOCK[s.stock].freight).map((s) => ({ s, m: r.byService[s.id] })).sort((a, b) => b.m.fares - b.m.cost - (a.m.fares - a.m.cost));
+  return `<h2>${monthName(r.month)}</h2>${rows.length ? `<p>${t('r.summary', { riders: int(r.ridersPerDay), onTime: pct(r.onTime) })}</p>` : ''}
+    ${rs.length > 1 ? (rows.length ? chart(t('r.riders'), rs.slice(-24).map((x) => [x.month, x.ridersPerDay]), int) : '') + chart(t('r.cash'), rs.slice(-24).map((x) => [x.month, x.cashEnd]), rm) : ''}
+    ${rows.length ? `<h3>${t('r.byService')}</h3><table><thead><tr><th>${t('r.service')}</th><th class="n">${t('r.riders')}</th><th class="n">${t('r.onTime')}</th><th class="n">${t('r.result')}</th></tr></thead>
+    ${rows.map(({ s, m }) => `<tr><td><button class="link" data-svc="${s.id}" data-k="r-${s.id}">${esc(serviceName(g, s))}</button></td><td class="n">${riders(m.riders)}</td><td class="n">${pct(m.onTime)}</td><td class="n ${m.fares < m.cost ? 'neg' : 'pos'}">${signedRm(m.fares - m.cost)}</td></tr>`).join('')}</table><p>${t('r.explain')}</p>` : ledger(t('m.accounts', { month: r.month }), r.totals)}`;
+}
+/** Line chart. The scale includes zero, and the first and last values are written out. */
+function chart(title: string, d: [number, number][], fmt: (n: number) => string) {
+  const y = d.map((x) => x[1]), lo = Math.min(...y, 0), hi = Math.max(...y, 1), X = (i: number) => 6 + (i / (d.length - 1)) * 330, Y = (n: number) => 78 - ((n - lo) / (hi - lo || 1)) * 66, a = d[0], b = d[d.length - 1];
+  return `<h3>${title}</h3><svg class="chart" viewBox="0 0 342 98" role="img" aria-label="${t('r.chart', { title, a: fmt(a[1]), am: monthName(a[0]), b: fmt(b[1]), bm: monthName(b[0]) })}"><line x1="6" x2="336" y1="${Y(0)}" y2="${Y(0)}" stroke="#9aa5a2"/><polyline fill="none" stroke="${C.open}" stroke-width="2" points="${y.map((n, i) => `${X(i).toFixed(1)},${Y(n).toFixed(1)}`).join(' ')}"/>${y.map((n, i) => `<circle cx="${X(i)}" cy="${Y(n)}" r="${i === y.length - 1 ? 4 : 2}" fill="${C.open}"><title>${monthName(d[i][0])}: ${fmt(n)}</title></circle>`).join('')}<text x="6" y="95" font-size="12" fill="#526267">${monthShort(a[0])}: ${fmt(a[1])}</text><text x="336" y="95" font-size="12" text-anchor="end" fill="#526267">${monthShort(b[0])}: ${fmt(b[1])}</text></svg>`;
+}
+
+function alertsTab(v: View) {
+  const st = v.game.state, list = st.alerts.slice(-60).reverse();
+  return `<h2>${t('a.title')}</h2><label class="inline">${t('a.pauseAt')} <select data-k="pauseAt" data-s="pauseAt">${(['info', 'warning', 'critical'] as AlertLevel[]).map((x) => `<option value="${x}" ${x === st.pauseAt ? 'selected' : ''}>${t(K('a.' + x))}</option>`).join('')}</select></label>
+    ${list.length ? `<ul class="alerts">${list.map((a, i) => `<li class="${a.level}"><small>${a.level === 'info' ? '' : `<b>${t(K('level.' + a.level))}</b> · `}${dateName(a.day)} · ${regionName(a.region)}</small><br>${esc(say(a.msg))}${a.target ? ` <button class="link" data-k="al-${i}" data-alert="${a.region}|${a.target.kind}|${a.target.id}">${t('a.show')}</button>` : ''}</li>`).join('')}</ul>` : `<p>${t('a.empty')}</p>`}`;
+}
+
+// ---- details ----
+export function inspect(v: View, err: string) {
+  const s = v.sel!, body = s.kind === 'service' ? serviceView(v, v.game.service(s.id)!, err) : s.kind === 'station' ? stationView(v, s.id) : edgeView(v, s.id);
+  return `<button class="x" data-a="close" data-k="close">${t('d.close')}</button>${body}`;
+}
+function conditionRows(items: [string, Condition | null][]) { return items.filter(([, c]) => c).map(([k, c]) => row(k, conditionText(c!), 'invented')).join(''); }
+
+function stationView(v: View, id: string) {
+  const g = v.game, s = g.graph.stations.get(id)!, on = g.state.regions[s.region].boardings[id] ?? (g.state.day === 0 && s.playable ? g.forecast(s.region).demand.boardings[id] : 0), kind = t(s.kind === 'halt' ? 'st.halt' : 'st.station');
+  const calls = g.services(s.region).filter((x) => x.stops.includes(id)), passenger = calls.some((x) => x.status === 'running' && !STOCK[x.stock].freight);
+  return `<h2>${esc(s.name)}</h2><p>${s.district ? t('st.in', { kind, district: esc(s.district), state: esc(s.state) }) : kind}</p><table>
+    ${row(t('d.status'), t(K('status.' + s.status)), s.src.status)}
+    ${s.playable && s.status === 'open' ? row(t('st.boardings'), on ? riders(on) : t('st.none'), on ? 'estimated' : undefined) : ''}
+    ${([1, 3, 8] as const).map((km) => row(t('st.pop', { km }), int(s[`pop${km}`]), s.src.population)).join('')}
+    ${s.playable ? row(t('st.pass'), t(s.loop ? 'yes' : 'no'), s.src.loop) : ''}
+    ${s.playable && s.status === 'open' ? conditionRows([[t('st.condition'), g.state.stationCondition[id] ?? null]]) : ''}</table>
+    ${passenger ? tripView(v, id) : ''}
+    ${!s.playable ? `<p class="note">${t('st.other')}</p>` : calls.length ? `<h3>${t('st.services')}</h3>${calls.map((x) => svcButton(v, x)).join('')}` : `<p class="note">${t('st.noTrains')}</p>`}`;
+}
+function tripView(v: View, from: string) {
+  const g = v.game, region = g.graph.stations.get(from)!.region;
+  const ids = [...new Set(g.services(region).filter((s) => s.status === 'running' && !STOCK[s.stock].freight).flatMap((s) => s.stops))].filter((x) => x !== from).map((x) => [x, stationName(g, x)]).sort((a, b) => a[1].localeCompare(b[1]));
+  let out = '';
+  if (v.tripTo && v.tripTo !== from) {
+    const p = g.trip(from, v.tripTo);
+    if (!p) out = `<p>${t('trip.none')}</p>`;
+    else {
+      const total = p.legs.reduce((a, l) => a + l.minutes, 0), fare = p.legs.reduce((a, l) => a + l.fare, 0), nm = (x?: string) => (x ? esc(stationName(g, x)) : '');
+      out = `<p><b>${t('trip.total', { time: dur(total), fare: fixed(fare, 2) })}</b>. ${t('trip.share', { share: pct(p.share) })}</p>
+        <table><thead><tr><th>${t('leg.h1')}</th><th class="n">${t('leg.h2')}</th><th class="n">${t('leg.h3')}</th></tr></thead>${p.legs.map((l) => `<tr><td>${t(K('leg.' + l.kind), { from: nm(l.from), to: nm(l.to) })}</td><td class="n">${dur(l.minutes)}</td><td class="n">${dur(l.felt)}</td></tr>`).join('')}</table>
+        <p>${t('trip.why', { rail: dur(p.felt), road: dur(p.roadFelt) })} ${tag('estimated')}</p>`;
+    }
+  }
+  return `<h3>${t('trip.title')}</h3><label class="inline">${t('trip.to')} <select data-k="tripTo" data-s="tripTo"><option value="">${t('trip.choose')}</option>${ids.map(([x, n]) => `<option value="${x}" ${x === v.tripTo ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${out}`;
+}
+export const routeEdges = (g: Game, s: ServiceSpec) => [...new Set(g.graph.routeVia(s.stops)?.steps.map((x) => x.edge.id) ?? [])];
+function edgeView(v: View, id: string) {
+  const g = v.game, e = g.graph.edges.get(id)!, name = (n: string) => { const x = g.graph.stationAtNode.get(n); return x ? stationName(g, x) : null; };
+  const a = name(e.a), b = name(e.b), users = e.playable ? g.services(e.region).filter((s) => routeEdges(g, s).includes(id)) : [], c = g.state.edgeCondition[id];
+  return `<h2>${esc(e.line || t('line.unnamed'))}</h2><p>${a && b ? t('line.between', { a: esc(a), b: esc(b) }) : a || b ? t('line.next', { a: esc(a || b) }) : t('line.junctions')}</p><table>
+    ${row(t('d.status'), t(K('status.' + e.status)), e.src.status)}${row(t('line.length'), t('u.km', { n: fixed(e.km, 1) }), e.src.km)}${row(t('line.track'), t(e.tracks === 2 ? 'line.double' : 'line.single'), e.src.tracks)}
+    ${row(t('line.wire'), t(e.electrified ? 'yes' : 'no'), e.src.electrified)}${row(t('line.gauge'), e.gaugeMm ? `${int(e.gaugeMm)} mm` : t('line.unknown'), e.gaugeMm ? e.src.gaugeMm : undefined)}
+    ${row(t('line.limit'), e.maxKmh ? t('u.kmh', { n: e.maxKmh }) : t('line.noLimit'), e.maxKmh ? e.src.maxKmh : undefined)}${e.playable && e.status === 'open' ? row(t('line.use'), t(K('line.' + e.use)), e.src.use) : ''}</table>
+    ${!e.playable ? `<p class="note">${t('line.other')}</p>` : e.status !== 'open' ? `<p class="note">${t('line.later')}</p>` : ''}
+    ${c ? `<h3>${t('line.condition')}</h3><table>${conditionRows([[t('part.track'), c.track], [t('part.signals'), c.signals], [t('part.wire'), c.wire], [t('part.bridges'), c.bridges]])}</table>` : ''}
+    ${users.length ? `<h3>${t('line.services')}</h3>${users.map((s) => svcButton(v, s)).join('')}` : ''}`;
+}
+export const stockOptions = (cur: StockId, freight: boolean) => (Object.keys(STOCK) as StockId[]).filter((k) => STOCK[k].freight === freight).map((k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${stockName(k)}</option>`).join('');
+function serviceView(v: View, s: ServiceSpec, err: string) {
+  const g = v.game, m = g.state.regions[s.region].reports.at(-1)?.byService[s.id], fr = STOCK[s.stock].freight, f = g.forecast(s.region), d = f.demand.services[s.id], c = f.shape[s.id], fare = g.fare(s), on = s.status === 'running';
+  const live = v.live?.filter((x) => x.service === s.id);
+  return `<h2>${esc(serviceName(g, s))}</h2>${s.hasNote ? `<p>${t(K('note.' + s.id))}</p>` : ''}
+    <table>${row(t('d.status'), t(on ? 'd.running' : 'd.pausedState'), s.src.status)}${row(t('d.distance'), t('u.km', { n: Math.round(g.graph.routeVia(s.stops)?.km ?? 0) }))}${row(t('d.stops'), String(s.stops.length), s.src.stops)}
+    ${c ? row(t('d.time'), dur(c.tripMin), 'estimated') + (c.heldMin >= 1 ? row(t('d.held'), dur(c.heldMin), 'estimated') : '') + row(t('d.sets'), String(c.sets), 'estimated') : ''}
+    ${!fr && d && on ? row(t('d.ridersNow'), riders(now(v, s)), 'estimated') + row(t('d.ridersGoal'), riders(d.riders), 'estimated') + row(t('d.busiest'), t('d.ofCap', { n: int(d.peakLoad), cap: STOCK[s.stock].capacity }), 'estimated') : ''}
+    ${m ? row(t('d.onTime'), pct(m.onTime), 'estimated') + row(t('d.delay'), t('u.min', { m: fixed(m.delayMin, 1) }), 'estimated') + row(t(fr ? 'd.freight' : 'd.fares'), rm(m.fares)) + row(t('d.cost'), rm(m.cost)) : ''}</table>
+    ${live ? `<h3>${t('d.now')}</h3>${live.length ? `<ul class="plain">${live.map((x) => `<li>${t('d.toward', { to: esc(stationName(g, s.stops[x.up ? 0 : s.stops.length - 1])) })}: ${x.late > 5 ? `<b class="neg">${t('d.late', { n: Math.round(x.late) })}</b>` : t('d.ontime')}</li>`).join('')}</ul>` : `<p>${t('d.nowNone')}</p>`}` : ''}
+    ${err ? `<p class="error" role="alert">${esc(err)}</p>` : ''}
+    <h3>${t('e.title')}</h3><form class="grid" id="edit">
+      <label>${t('e.trips')} ${tag(s.src.trips)}<input name="trips" type="number" min="1" max="${TIMETABLE.sampleTripsMax}" value="${s.tripsPerDay}" required></label>
+      <label>${t('e.stock')}<select name="stock">${stockOptions(s.stock, fr)}</select></label>
+      <label>${t('e.first')}<input name="first" type="time" value="${hhmm(s.firstDep)}" required></label><label>${t('e.last')}<input name="last" type="time" value="${hhmm(s.lastDep)}" required></label>
+      ${fare ? `<label>${t('e.base')} ${tag(fare.src)}<input name="base" type="number" step="0.1" min="0" max="${FARE_LIMITS.baseMax}" value="${fare.base}" required></label><label>${t('e.perKm')}<input name="perkm" type="number" step="0.005" min="0" max="${FARE_LIMITS.perKmMax}" value="${fare.perKm}" required></label>` : ''}
+      <div class="wide row"><button class="main">${t('e.save')}</button><button type="button" data-a="toggle">${t(on ? 'e.pause' : 'e.restart')}</button>${s.category === 'own' ? `<button type="button" data-a="delete">${t('e.delete')}</button>` : ''}</div></form>
+    <p>${t('e.cost', { cost: rm(COSTS.changeServiceFee) })}</p>
+    <h3>${t('d.stops')}</h3><p>${s.stops.map((x) => esc(stationName(g, x))).join(', ')}</p>`;
+}

@@ -18,6 +18,10 @@ def write(name, feats):
     json.dump(dict(type="FeatureCollection", features=[dict(type="Feature", properties=p, geometry=g) for g, p in feats]), open(OUT / name, "w"), ensure_ascii=False, separators=(",", ":"))
     print(name, len(feats), (OUT / name).stat().st_size // 1024, "KB")
 
+def label(t):
+    """Malay name first, then the local name if it is in Latin letters, then English."""
+    nm = t.get("name")
+    return t.get("name:ms") or (nm if nm and nm.isascii() else None) or t.get("name:en") or nm
 class Rel(osmium.SimpleHandler):
     def __init__(self): super().__init__(); self.rels = []; self.need = set()
     def relation(self, r):
@@ -30,7 +34,7 @@ class Geo(osmium.SimpleHandler):
     def __init__(self, need): super().__init__(); self.need = need; self.admin = {}; self.coast = []; self.roads = defaultdict(list); self.water = []; self.river = []; self.places = []
     def node(self, n):
         if n.tags.get("place") in ("city", "town", "suburb", "village"):
-            t = n.tags; self.places.append((t.get("name:en") or t.get("name"), t["place"], n.location.lon, n.location.lat, t.get("population")))
+            t = n.tags; self.places.append((label(t), t["place"], n.location.lon, n.location.lat, t.get("population")))
     def way(self, w):
         t = w.tags; hw = t.get("highway")
         if not (w.id in self.need or t.get("natural") in ("coastline", "water") or hw in ROAD or t.get("waterway") == "river"): return
@@ -138,8 +142,16 @@ for part, bb in BBOX.items():
         if x.length > .35: W.append((rnd(x.simplify(.002)), dict(k="river")))
     for x in g.water: W.append((rnd(x.simplify(.0008)), dict(k="lake")))
 print("districts matched", len(matched), "of", len(official), "missing:", sorted(set(official) - matched))
+# Neighbouring countries, so that hill shading never floats on open sea
+have = unary_union([shape(x[0]) if isinstance(x[0], dict) else x[0] for x in L]).buffer(-.004); view = box(96, -2.5, 123, 11)
+NE0 = RAW / "ne_countries.geojson"
+for q in json.load(open(NE0))["features"]:
+    if q["properties"].get("ADM0_A3") in ("IDN", "THA", "BRN", "PHL", "SGP", "KHM", "VNM"):
+        x = shape(q["geometry"]).buffer(0).intersection(view).difference(have).simplify(.004)
+        L += [(rnd(p), dict(n=1)) for p in getattr(x, "geoms", [x]) if p.geom_type == "Polygon" and p.area > .002]
 write("land.json", L); write("admin.json", A); write("roads.json", R); write("water.json", W); write("urban.json", U)
 keep = {"city": 0, "town": 0, "suburb": 25000, "village": 9000}
-P = [p for p in P if p[4] >= keep[p[1]]]; P.sort(key=lambda p: (dict(city=0, town=1, suburb=2, village=3)[p[1]], -p[4]))
+P = [p for p in P if p[4] >= keep[p[1]]]; CAPITAL = {"Kuala Lumpur", "Johor Bahru", "Alor Setar", "Kota Bharu", "Bandaraya Melaka", "Seremban", "Kuantan", "Ipoh", "Kangar", "George Town", "Kota Kinabalu", "Kuching", "Shah Alam", "Kuala Terengganu"}
+P.sort(key=lambda p: (p[0] not in CAPITAL, dict(city=0, town=1, suburb=2, village=3)[p[1]], -p[4]))
 write("places.json", [(dict(type="Point", coordinates=[p[2], p[3]]), dict(n=p[0], k=p[1], r=i)) for i, p in enumerate(P)])
 json.dump(DIST, open(RAW / "districts.json", "w"), ensure_ascii=False)

@@ -16,7 +16,7 @@ Every value in the game carries one of three labels, shown beside it in the insp
 | [DOSM, population by district](https://open.dosm.gov.my) (`population_district.parquet`) | Official 2026 population of 166 districts | CC BY 4.0 | storage.dosm.gov.my |
 | [High Resolution Settlement Layer 1.5](https://registry.opendata.aws/dataforgood-fb-hrsl/), Meta and CIESIN | Where people live inside each district | CC BY 4.0 | AWS open data |
 | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Elevation | Open data from several agencies; [attribution list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | AWS open data |
-| [Natural Earth](https://www.naturalearthdata.com/) 1:10m countries | Cutting track at the national border | Public domain | GitHub |
+| [Natural Earth](https://www.naturalearthdata.com/) 1:10m countries and states | Cutting track at the national border, Sabah's outline, neighbouring countries | Public domain | GitHub |
 | News reports and reference pages, listed below | Services, fares, ridership, money | Facts only, no text copied | Web search |
 
 `public/data/` holds a database derived from OpenStreetMap. It is available under the
@@ -61,7 +61,30 @@ full pages.
 - **Tanjung Pelepas passenger service.** Only an outside suggestion to serve Skudai, Bukit Indah, Iskandar Puteri and Gelang Patah was found, not an approved plan.
 - **Kuching.** The urban transit project runs on rubber tyres, so it is not rail.
 
+## How the opening state compares with real figures
+
+`tests/calibration.test.ts` checks these ranges.
+
+| Figure | Game | Reality | Note |
+|---|---|---|---|
+| Commuter riders a day | about 43,500 | about 44,000 | The model was tuned to this figure |
+| Express riders a day | about 9,900 | about 17,000 | Too low, see README |
+| Kempas Baru - Pasir Gudang, 2 trips each way | about 7 a day | no more than 6 | Not tuned directly |
+| Sabah riders a day | about 780 | about 1,385 in 2015 | No newer figure found, and today's timetable is uncertain |
+| Freight income a month | about RM10.7 million | RM10.7 million | The rate per train-km was set to match |
+
+The 44,000 and 17,000 are daily averages worked out from reported totals for the first half of 2026.
+The model has separate settings for the Peninsula and Sabah, because one setting could not match both.
+
+## Invented for play
+
+Opening cash, grants, credit limits, every train's build year, distance and condition, depot locations, and the
+opening condition of track, signals, wire and stations. No public data was found for any of them.
+
 ## Known gaps in the processed map
+
+- Track and stations on the Singapore side of the strait are left out.
+- The speed limit on the Pasir Gudang line, 50 km/h, is estimated from the published 40 to 45 minute journey.
 
 - Overhead wire is assumed on about 11 km where electric trains run but the map has no wire tag, or says there is none.
 - Five breaks in the track, from 9 m to 590 m, were joined with short links labelled estimated.

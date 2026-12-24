@@ -14,7 +14,7 @@ Parts A to C were approved on 24 December 2026, including the slower speeds. Par
 | 5 | Winning means a ridership target without running out of money | Failure is a setback, not game over | Running out of money brings a rescue deal with conditions. The scenario can be failed; the campaign goes on |
 | 6 | Eight approval stages | Nine different stages for Sarawak | One approvals engine that reads its stages from data files, one file per process |
 | 7 | Malay and English in Milestone 5 | Both from the start | Every visible text goes in string files from Milestone 1. Milestone 5 completes and reviews the Malay |
-| 8 | Passing loops, spreading delays, breakdowns and express trains, with no milestone given | Breakdowns in Milestone 2 | Loops and express trains in Milestone 1. Breakdowns and spreading delays in Milestone 2 |
+| 8 | Passing loops, spreading delays, breakdowns and express trains, with no milestone given | Breakdowns in Milestone 2 | Loops and express trains in Milestone 1. Breakdowns in Milestone 2. Simple spreading delays came with the Dispatcher simulation in Milestone 1 |
 | 9 | Feeder buses, with no milestone given | Basic in Milestone 2, full in Milestone 4 | As in the additions |
 | 10 | Old Kuching line as a historical scenario | Bintulu-Kidurong freight line is Sarawak's first mission | Both in Milestone 4. The historical scenario is optional and comes second |
 | 11 | No real operator logos | Include the ECRL | The ECRL appears as a neutral map label for a line run by others. No logo, livery or endorsement |
@@ -49,10 +49,10 @@ These come from search summaries, because the news sites are blocked from the bu
 
 # Part B. Revised plan
 
-**Milestone 1, remaining work**
+**Milestone 1: done on 24 December 2026**
 1. Data model changes from Part C.
 2. Calendar with pause, three speeds and skip to next event.
-3. Daily simulation: ridership, money, monthly close. Dispatcher simulation of individual trains, with a test that both agree.
+3. Daily simulation: ridership, money, monthly close. Dispatcher simulation of individual trains, with a test that both agree (`tests/speeds.test.ts`).
 4. Every train as an asset, assigned to services. No shortage or purchase system yet.
 5. Panels, string files in both languages, saves with export and import.
 6. Playthrough in a browser, README and DATA.md.

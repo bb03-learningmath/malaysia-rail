@@ -68,7 +68,7 @@ SERVICES = [
  ("sb1", "sabah", "Tanjung Aru - Beaufort", "ruralRailcar", ["Tanjung Aru", "Beaufort"], 1, 2, "07:45", "13:40", 0.2, .05, "running", (E, S, E, S), "Two return trips a day from an undated guide; fare of 5 sen a km is sourced."),
  ("sb2", "sabah", "Beaufort - Tenom", "ruralRailcar", ["Beaufort", "Tenom"], 1, 2, "07:50", "13:30", 0.2, .05, "running", (E, S, E, S), "No current official timetable found."),
 ]
-out, use = [], set()
+out, use, fares = [], set(), {}
 # Electric trains really run on these routes, so short sections without a wire tag are taken as wired.
 for v in SERVICES:
     if v[3] in ("commuterEmu", "expressEmu"): between(v[4], v[1], False, True)
@@ -76,11 +76,24 @@ for (i, reg, name, stock, via, stopping, n, a, b, fb, fk, status, lab, note) in 
     ids, allst, used = between(via, reg, stock in ("commuterEmu", "expressEmu"))
     for e in used: use.add((e["id"], "f" if stock == "freightLoco" else "p"))
     stops = allst if stopping else ids
-    out.append(dict(id=i, region=reg, name=name, stock=stock, stops=stops, tripsPerDay=n, firstDep=hm(a), lastDep=hm(b), fareBase=fb, farePerKm=fk, status=status, note=note,
-                    src=dict(trips=lab[0], fare=lab[1], stops=lab[2], status=lab[3], stock=E)))
+    cat = {"kv": "klang", "nk": "north", "ex": "express", "sh": "south", "ec": "eastcoast", "fr": "freight", "sb": "sabah"}[i[:2]]
+    if i == "ec0": cat = "night"
+    fid = "" if stock == "freightLoco" else f"{cat}-{fb}-{fk}"
+    if fid: fares[fid] = dict(id=fid, region=reg, base=fb, perKm=fk, src=lab[1])
+    out.append(dict(id=i, region=reg, category=cat, stock=stock, stops=stops, tripsPerDay=n, firstDep=hm(a), lastDep=hm(b), days=127, cars=None, fare=fid, status=status, hasNote=bool(note),
+                    src=dict(trips=lab[0], stops=lab[2], status=lab[3], stock=E)))
+    if i == "sh2":   # 40 to 45 minutes is published for this line, which means about 50 km/h
+        for e in used:
+            if e["tracks"] == 1 and not e["maxKmh"]: e["maxKmh"] = 50; e["src"]["maxKmh"] = "estimated"
     print(f"{i:4} {len(stops):3} stops {sum(e['km'] for e in used):7.1f} km  single {sum(e['km'] for e in used if e['tracks']==1):6.1f}  {name}")
 for e in net["edges"]:
-    if e["playable"] and e["status"] == "open": e["use"] = "passenger" if (e["id"], "p") in use else "freight" if (e["id"], "f") in use or e["km"] > 1 else "none"
+    if e["playable"] and e["status"] == "open": e["use"] = "passenger" if (e["id"], "p") in use else "freight" if (e["id"], "f") in use or (e["km"] > 1 and e["region"] == "peninsula") else "none"
+# A long track that no service uses is freight, unless it only runs beside a passenger line: then it is a spare track of that line.
+from shapely.geometry import LineString
+from shapely.ops import unary_union
+beside = unary_union([LineString(e["coords"]).buffer(.0012) for e in net["edges"] if e["use"] == "passenger" and e["playable"]])
+for e in net["edges"]:
+    if e["use"] == "freight" and (e["id"], "f") not in use and beside.contains(LineString(e["coords"])): e["use"] = "none"
 # population near the railway
 cells = []; DEC = 3
 pts = np.array([c for e in net["edges"] if e["playable"] for c in e["coords"][::2]] + [(s["lon"], s["lat"]) for s in stations.values() if s["playable"]])
@@ -107,6 +120,15 @@ for s in stations.values():
         yy, xx = np.mgrid[a:a + q.shape[0], b:b + q.shape[1]]
         d = np.hypot((xx + .5) * c + w - s["lon"], n - (yy + .5) * c - s["lat"]) * 111
         for r in (1, 3, 8): s[f"pop{r}"] = int(round(float(q[d <= r].sum()), -1))
+# Track and stations across the strait in Singapore are outside the game.
+def abroad(lon, lat):
+    g, w, n, c, di, si, part = grids[0]; i, j = int((n - lat) / c), int((lon - w) / c)
+    if 103.6 < lon < 103.8 and lat < 1.45: return True
+    return lon > 103.6 and lat < 1.46 and not si[max(0, i - 2):i + 3, max(0, j - 2):j + 3].any()
+gone = {e["id"] for e in net["edges"] if abroad(*e["coords"][0]) and abroad(*e["coords"][-1])}
+print("outside Malaysia:", sorted(gone)); net["edges"] = [e for e in net["edges"] if e["id"] not in gone]
+net["stations"] = [s for s in net["stations"] if not abroad(s["lon"], s["lat"])]
+net["meta"]["osmDate"] = "2026-12-14"
 net["meta"]["built"] = datetime.date.today().isoformat(); net["meta"].pop("lost", None)
 dump = lambda o, f: ((OUT / f).write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":"))), print(f, (OUT / f).stat().st_size // 1024, "KB"))
-dump(net, "network.json"); dump(out, "services.json"); dump(cells, "cells.json"); print(len(cells), "cells,", sum(c[2] for c in cells), "people")
+dump(net, "network.json"); dump(dict(services=out, fares=list(fares.values())), "services.json"); dump(cells, "cells.json"); print(len(cells), "cells,", sum(c[2] for c in cells), "people")

@@ -1,0 +1,22 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { afterEach, expect, it } from 'vitest';
+import { en } from '../src/i18n/en';
+import { dateName, isKey, say, setLang, t } from '../src/i18n';
+import { ms } from '../src/i18n/ms';
+afterEach(() => setLang('en'));
+const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+it('has the same keys and the same blanks in both languages', () => {
+  expect(Object.keys(ms).sort()).toEqual(Object.keys(en).sort());
+  for (const k of Object.keys(en) as (keyof typeof en)[]) { expect(holes(ms[k]), k).toEqual(holes(en[k])); expect(ms[k].trim(), k).not.toBe(''); }
+});
+it('has a text for every key the simulation can send', () => {
+  const src = readdirSync('src/sim').map((f) => readFileSync(`src/sim/${f}`, 'utf8')).join('\n');
+  const keys = [...[...src.matchAll(/no\('(\w+)'/g)].map((m) => 'why.' + m[1]), ...[...src.matchAll(/fail\('(\w+)'/g)].map((m) => 'save.' + m[1]), ...[...src.matchAll(/'(alert\.\w+)'/g)].map((m) => m[1])];
+  expect(keys.length).toBeGreaterThan(20); for (const k of keys) expect(isKey(k), k).toBe(true);
+  const open = JSON.parse(readFileSync('public/data/services.json', 'utf8')); for (const s of open.services) if (s.hasNote) expect(isKey('note.' + s.id)).toBe(true);
+});
+it('fills in values, nested keys and dates', () => {
+  expect(say({ key: 'alert.poorTrack', args: { part: '@part.wire', value: 40 } })).toBe('An inspection found poor condition (40 of 100): Overhead wire.');
+  expect(t('alert.month', { month: 13 })).toContain('February 2028'); expect(dateName(0, true)).toMatch(/Fri/);
+  setLang('ms'); expect(t('alert.month', { month: 0 })).toContain('Januari 2027');
+});

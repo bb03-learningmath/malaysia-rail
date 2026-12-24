@@ -1,7 +1,8 @@
 /**
  * Builds one day's timetable.
  *
- * Trains are placed one at a time in order of departure. Each train takes the earliest path that does not
+ * Trains are placed one at a time: express trains first, then local passenger trains, then freight, each in order of
+ * departure. So a freight train makes way for a passenger train, and a local waits in a station for an express. Each train takes the earliest path that does not
  * clash with trains already placed, waiting where it has to:
  *  - single track: one train at a time in a section. A section runs between two places where trains can pass.
  *  - double track: trains the same way keep a minimum gap and cannot overtake between nodes.
@@ -12,7 +13,10 @@ import { CONDITION, STOCK, TIMETABLE } from '../config/balance';
 import type { RailGraph, RouteStep } from './graph';
 import type { ServiceSpec } from './types';
 
-export interface TrainLeg { step: RouteStep; enter: number; leave: number }
+/** `sec` groups legs that are entered as one section: a train may only wait before a section, never inside it. */
+export interface TrainLeg { step: RouteStep; enter: number; leave: number; sec: number }
+/** Condition of the track on a section, 0 to 100. */
+export type TrackCondition = (edgeId: string) => number;
 export interface Train {
   id: string; service: string; up: boolean; stock: ServiceSpec['stock'];
   legs: TrainLeg[]; start: number; end: number; held: number;
@@ -58,8 +62,8 @@ export function edgeSpeed(g: RailGraph, step: RouteStep, stock: ServiceSpec['sto
 export function conditionFactor(condition: number): number {
   return 1 + Math.max(0, CONDITION.slowBelow - condition) * CONDITION.slowPerPoint;
 }
-export function runMinutes(g: RailGraph, step: RouteStep, stock: ServiceSpec['stock'], condition: number): number {
-  return (step.edge.km / edgeSpeed(g, step, stock)) * 60 * TIMETABLE.runningAllowance * conditionFactor(condition);
+export function runMinutes(g: RailGraph, step: RouteStep, stock: ServiceSpec['stock'], condition: TrackCondition): number {
+  return (step.edge.km / edgeSpeed(g, step, stock)) * 60 * TIMETABLE.runningAllowance * conditionFactor(condition(step.edge.id));
 }
 
 export function departures(s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep'>): number[] {
@@ -69,7 +73,17 @@ export function departures(s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'la
   return Array.from({ length: n }, (_, i) => Math.round(s.firstDep + ((s.lastDep - s.firstDep) * i) / (n - 1)));
 }
 
-export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition: number): Timetable {
+const interval = (s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep'>) => (s.tripsPerDay > 1 ? (s.lastDep - s.firstDep) / (s.tripsPerDay - 1) : 24 * 60);
+/**
+ * On a quiet line one train goes out and comes back before the next departure, so the return trips leave later.
+ * Otherwise trains leave both ends at the same time (offset 0).
+ */
+export function returnOffset(s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep'>, tripMin: number): number {
+  const cycle = 2 * (tripMin + TIMETABLE.turnroundMin);
+  return interval(s) >= cycle && s.lastDep + cycle <= 27 * 60 ? Math.ceil((tripMin * 1.1 + TIMETABLE.turnroundMin) / 5) * 5 : 0;
+}
+
+export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition: TrackCondition): Timetable {
   const single = new Map<string, Slots>(), lanes = new Map<string, Lane>();
   const failed: string[] = [];
   type Plan = { s: ServiceSpec; dep: number; up: boolean; n: number; steps: RouteStep[]; stops: string[] };
@@ -79,20 +93,23 @@ export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition:
     const el = STOCK[s.stock].electric;
     const down = g.routeVia(s.stops, el), up = g.routeVia([...s.stops].reverse(), el);
     if (!down || !up || !down.steps.length) { failed.push(s.id); continue; }
+    const free = down.steps.reduce((x, st) => x + runMinutes(g, st, s.stock, condition), 0) + (s.stops.length - 2) * STOCK[s.stock].stopPenaltyMin;
+    const back = returnOffset(s, free);
     departures(s).forEach((dep, n) => {
       plans.push({ s, dep, up: false, n, steps: down.steps, stops: s.stops });
-      plans.push({ s, dep, up: true, n, steps: up.steps, stops: [...s.stops].reverse() });
+      plans.push({ s, dep: dep + back, up: true, n, steps: up.steps, stops: [...s.stops].reverse() });
     });
   }
-  // Freight gives way at equal times; ids break ties so the order never depends on input order.
-  plans.sort((a, b) => a.dep - b.dep || +STOCK[a.s.stock].freight - +STOCK[b.s.stock].freight || (a.s.id < b.s.id ? -1 : a.s.id > b.s.id ? 1 : 0) || +a.up - +b.up);
+  const rank = (s: ServiceSpec) => (STOCK[s.stock].freight ? 2 : s.category === 'express' || s.category === 'night' ? 0 : 1);
+  // Ids break ties, so the order never depends on input order.
+  plans.sort((a, b) => rank(a.s) - rank(b.s) || a.dep - b.dep || (a.s.id < b.s.id ? -1 : a.s.id > b.s.id ? 1 : 0) || +a.up - +b.up);
 
   const trains: Train[] = [];
   for (const p of plans) {
     const stock = STOCK[p.s.stock];
     const legs: TrainLeg[] = [];
     const stops: Train['stops'] = [{ station: p.stops[0], arr: p.dep, dep: p.dep }];
-    let t = p.dep, held = 0, next = 1, i = 0;
+    let t = p.dep, held = 0, next = 1, i = 0, sec = 0, atStop = true;
     const endNode = (st: RouteStep) => (st.forward ? st.edge.b : st.edge.a);
     while (i < p.steps.length) {
       // Collect one section: a double-track edge, or single-track edges up to the next passing place.
@@ -130,22 +147,22 @@ export function buildTimetable(g: RailGraph, services: ServiceSpec[], condition:
         lanes.get(key)!.add(go, go + total);
       }
       held += go - t;
-      if (go > t) stops.filter((q) => q === stops[stops.length - 1] && legs.length > 0 && q.arr === stopArrival(legs)).forEach((q) => { q.dep = go; });
+      if (atStop) stops[stops.length - 1].dep = go;   // held at a station: its departure moves too
       t = go;
       for (const q of parts) {
-        legs.push({ step: q.step, enter: t, leave: t + q.run });
+        atStop = q.stop !== null;
+        legs.push({ step: q.step, enter: t, leave: t + q.run, sec });
         t += q.run;
         if (q.stop) { stops.push({ station: q.stop, arr: t, dep: t + q.dwell }); next++; }
         t += q.dwell;
       }
-      i = j + 1;
+      i = j + 1; sec++;
     }
     const last = legs[legs.length - 1].leave;
     trains.push({ id: `${p.s.id}#${p.n}${p.up ? 'u' : 'd'}`, service: p.s.id, up: p.up, stock: p.s.stock, legs, start: legs[0].enter, end: last, held, stops });
   }
   return { trains, failed };
 }
-const stopArrival = (legs: TrainLeg[]) => legs[legs.length - 1].leave;
 
 export interface TrainPos { edge: RouteStep; frac: number }
 /** Where a train is at a given minute, or null when it is not out on the line. */
@@ -161,9 +178,8 @@ export function positionAt(train: Train, minute: number): TrainPos | null {
 /** Train sets needed to run a service, from the longest trip in the timetable. */
 export function setsNeeded(tripMin: number, s: Pick<ServiceSpec, 'tripsPerDay' | 'firstDep' | 'lastDep'>): number {
   if (s.tripsPerDay <= 0) return 0;
-  const gap = s.tripsPerDay > 1 ? (s.lastDep - s.firstDep) / (s.tripsPerDay - 1) : 24 * 60;
-  // Trains leave both ends at the same time, so one set can only cover a pair of trips when the gap allows it.
-  const cycle = 2 * (tripMin + TIMETABLE.turnroundMin);
-  const sets = Math.min(2 * s.tripsPerDay, Math.max(2, Math.ceil(cycle / Math.max(1, gap))));
+  if (returnOffset(s, tripMin)) return 1;
+  // Trains leave both ends together, so one set can only cover a pair of trips when the gap allows it.
+  const sets = Math.min(2 * s.tripsPerDay, Math.max(2, Math.ceil((2 * (tripMin + TIMETABLE.turnroundMin)) / Math.max(1, interval(s)))));
   return Math.ceil(sets * (1 + TIMETABLE.spareRatio) - 0.5);
 }
