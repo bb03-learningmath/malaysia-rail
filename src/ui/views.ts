@@ -10,6 +10,7 @@ import { fundChance, outlook } from '../sim/finance';
 import { levelOf, lineRiders } from '../sim/progress';
 import { possibleStops } from './actions';
 import { bar, btn, busesTab, careTab, projectsTab, skillsTab, storyTab, trackForm, workForm } from './panels';
+import { powerOf } from '../sim/power';
 import { actNow } from '../sim/acts';
 import { fairPart, goalOf, linesTab, placePart, powerPart, quadPart, supportPart, type CityPlan, type LinePlan } from './south';
 import { dur, esc, fixed, hhmm, int, pct, riders, rm, signedRm, tag } from './dom';
@@ -160,7 +161,7 @@ function edgeView(v: View, id: string) {
   if (e.system === 'road') return `<h2>${t('line.coach')}</h2><p>${a && b ? t('line.between', { a: esc(a), b: esc(b) }) : ''}</p><table>${row(t('line.length'), t('u.km', { n: fixed(e.km, 1) }), e.src.km)}${row(t('line.limit'), t('u.kmh', { n: e.maxKmh ?? 0 }), 'estimated')}</table>${users.length ? `<h3>${t('line.services')}</h3>${users.map((s) => svcButton(v, s)).join('')}` : ''}`;
   return `<h2>${esc(e.line || t('line.unnamed'))}</h2><p>${a && b ? t('line.between', { a: esc(a), b: esc(b) }) : a || b ? t('line.next', { a: esc(a || b) }) : t('line.junctions')}</p><table>
     ${row(t('d.status'), t(K('status.' + e.status)), e.src.status)}${row(t('line.length'), t('u.km', { n: fixed(e.km, 1) }), e.src.km)}${row(t('line.track'), t(e.tracks === 4 ? 'line.four' : e.tracks === 2 ? 'line.double' : 'line.single'), e.src.tracks)}
-    ${row(t('line.wire'), t(e.electrified ? 'yes' : 'no'), e.src.electrified)}${row(t('line.gauge'), e.gaugeMm ? `${int(e.gaugeMm)} mm` : t('line.unknown'), e.gaugeMm ? e.src.gaugeMm : undefined)}
+    ${row(t('line.wire'), t(K('pw.k.' + powerOf(e))), powerOf(e) === 'dc750' ? 'estimated' : e.src.electrified)}${row(t('line.gauge'), e.gaugeMm ? `${int(e.gaugeMm)} mm` : t('line.unknown'), e.gaugeMm ? e.src.gaugeMm : undefined)}
     ${row(t('line.limit'), e.maxKmh ? t('u.kmh', { n: e.maxKmh }) : t('line.noLimit'), e.maxKmh ? e.src.maxKmh : undefined)}${e.playable && e.status === 'open' ? row(t('line.use'), t(K('line.' + e.use)), e.src.use) : ''}</table>
     ${!e.playable ? `<p class="note">${t('line.other')}</p>` : e.status !== 'open' ? `<p class="note">${t('line.later')}</p>` : ''}
     ${c ? `<h3>${t('line.condition')}</h3><table>${conditionRows([[t('part.track'), c.track], [t('part.signals'), c.signals], [t('part.wire'), c.wire], [t('part.bridges'), c.bridges]])}</table>${trackForm(v, id)}${quadPart(g, id)}${powerPart(g, id)}${workForm(v, id)}` : ''}

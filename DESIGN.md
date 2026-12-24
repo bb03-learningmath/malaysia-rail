@@ -1,13 +1,13 @@
 # Restoring Malayan Rail: design
 
 The player runs a fictional public rail agency in Peninsular Malaysia, Sabah and Sarawak: setting timetables, winning approval for
-projects, building them, and keeping trains and track in order. Part D has the requirements and is the best place to start.
+projects, building them, and keeping trains and track in order. New readers should start with Part D, which has the requirements. Part B lists what is built. Parts A and C record how the plan was made and can be skipped.
 
-This file merges the original prompt and the additions of 24 December 2026. It is the single source of truth.
+This file merges two briefs from the game's owner: the original prompt, and additions of 24 December 2026. It is the single source of truth. Where Part E differs from Part D, Part E wins.
 Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements. Part E records later
 changes from `docs/chat-essentials.md` and was approved the same day. The additions are kept in `docs/design-additions.md`.
 
-**What is built:** Milestones 1 and 2 of seven (D1). README.md describes the game as it plays today.
+**What is built:** Milestones 1 to 3 of seven, and Milestone 4a, the Peninsula half of the fourth (Part B). README.md describes the game as it plays today.
 
 # Part A. Contradictions and how they are resolved
 
@@ -41,7 +41,7 @@ At the written speeds a three-year train order arrives after 37 minutes at Norma
 
 ## Cut or postponed
 
-Nothing is cut. Postponed: old Kuching line scenario (Milestone 4, optional); individual people in the station view (Milestone 3);
+Nothing is cut. Postponed: old Kuching line scenario (Milestone 4b, optional);
 KTMB's GTFS timetable and monthly ridership (until data.gov.my can be reached; noted trip counts are used until then).
 
 ## Facts checked again on 24 December 2026
@@ -51,9 +51,9 @@ These come from search summaries, because the news sites are blocked from the bu
 - **ECRL:** opened 12 December 2026 from Kota Bharu to Gombak, 523 km and 16 stations. The Port Klang section is targeted for January 2028. [Business Today](https://www.businesstoday.com.my/2026/12/12/ecrl-is-about-to-reshape-east-coast-moving-people-and-goods-faster-than-ever-before/), [NST](https://www.nst.com.my/amp/news/nation/2026/12/1597402/first-ecrl-passengers-excited-commercial-services-begin). The game map already has 519 km of it as open.
 - **Shuttle Selatan trains:** 10 new electric sets for more than RM200 million, in two to three years. [Bernama](https://bernama.com/en/news.php?id=2569271). One outlet printed RM2 billion, which looks like an error.
 - **Trans-Borneo Railway:** study finished 7 August 2026 and found it technically feasible. The same report says the full network is **not** commercially viable on its own and needs heavy government support. [The Star](https://www.thestar.com.my/news/nation/2026/10/14/federal-study-found-trans-borneo-railway-project-feasible-s039wak-assembly-told). No source was found for a Bintulu-Kidurong rail proposal, so that mission will be labelled invented unless one turns up.
-- **Sarawak law:** the working assumptions in D4 are not verified yet. That research belongs in `APPROVALS.md` before Milestone 4.
+- **Sarawak law:** the working assumptions in D4 are not verified yet. That research must be in `APPROVALS.md` before Milestone 4b starts.
 
-# Part B. Revised plan
+# Part B. Plan and progress
 
 **Milestone 1: done on 24 December 2026**
 1. Data model changes from Part C.
@@ -82,14 +82,30 @@ The previews approved before this milestone are in `docs/milestone-2-preview.htm
 4. Second track, and level crossings with a risk of collision (`src/sim/crossings.ts`).
 5. Buildings on the map near stations, a flight from the map into the station, and a low-detail setting.
 
-Ridership also changed. The old estimate of crowding swung too far, so a better station could appear to lose riders. The new one settles between the two extremes (`src/sim/demand.ts`).
+How crowding affects ridership: full trains put some people off, which makes room for others. The forecast looks for the point where the two balance (`src/sim/demand.ts`).
 
-**Milestone 4a (Peninsula) and 4b (Sabah and Sarawak):** as in E3, with a stop after each.
+**Milestone 4a, the Peninsula: done on 24 December 2026**
+1. Trips by car, motorcycle or neither, with jams, petrol, tolls, parking, low incomes and travellers from Singapore (`src/sim/roads.ts`).
+2. Six new lines with studies, reserved land, coach or railway, and government shares (`src/sim/lines.ts`).
+3. City routes along real streets by bus, rapid bus or tram, with bus firms, drivers and managers (`src/sim/city.ts`, `src/sim/streets.ts`).
+4. Places where trains meet, four tracks, overhead wire and power supply (`src/sim/power.ts`).
+5. Land plans around stations and the trust of local councils (`src/sim/develop.ts`), and public support for services that lose money (`src/sim/support.ts`).
+6. Acts 2 and 3 (`src/sim/acts.ts`) and the quest chain "The Last 25 Kilometres".
+
+Two choices were made while building. Governments pay about 80 to 90% of a new railway, because the agency's yearly budget could never carry one alone. Acts 2 and 3 can be won with coaches and rapid buses, so that a railway is never the only right answer.
+
+Simplified against the plan: trams do not have depots or conflicts at single junctions, and the rail link to Singapore changes demand but shows no trains.
+
+Requirements of Milestone 4 that 4a did not build. They are proposed for 4b:
+- From D8: on-demand vans, e-hailing and cycling as ways to reach a station; live information for passengers; a map layer of how many people can reach each station in 15, 30 and 45 minutes; and the side quests School Run, Clinic Day and Island Connection.
+- From D10: ready-made 60, 30 and 15 minute patterns; a check whether journey times between meeting points fit; one ticket across trains and buses, with a guaranteed connection; and a score for the share of people within 30 minutes of a useful service.
+
+**Milestone 4b, Sabah and Sarawak:** not started. It holds what E3 lists for the two regions, and waits for the owner's reply to 4a.
 **Milestones 5 to 7:** as in the table in D1.
 
 # Part C. Milestone 1 data model changes
 
-Done in Milestone 1. "Now" means the code before it.
+A record of the plan made before Milestone 1 was written. "Now" in this part means the code as it stood then.
 
 | Now | Change | Needed for |
 |---|---|---|
@@ -119,7 +135,7 @@ Done in Milestone 1. "Now" means the code before it.
 
 - The game is 3D. TypeScript, Vite and MapLibre GL JS. No backend. Save locally, with export and import to a file.
 - Simulation separate from the UI, deterministic from a seed, and unit tested. All balance numbers in commented config files.
-- Label every value sourced, estimated or invented. Never present an estimate as fact.
+- Label every value sourced, estimated, invented or unverified. Never present an estimate as fact.
 - Fictional politicians, officials, companies and residents. No real people, and no accusations against real firms.
 - No real operator names, brands, logos or liveries for the player's agency or trains. No implied endorsement.
 - Handle ethnicity and religion respectfully, and never use them as predictors of support or opposition.
@@ -210,8 +226,8 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 | Speed | One game day | One game year |
 |---|---|---|
 | Dispatcher | 5 minutes | about 30 hours |
-| Normal | 10 seconds (first written as 2) | about 1 hour |
-| Fast | 2 seconds (first written as 0.25) | about 12 minutes |
+| Normal | 10 seconds | about 1 hour |
+| Fast | 2 seconds | about 12 minutes |
 
 - Make speeds configurable.
 - Simulate individual trains only at Dispatcher speed. At other speeds use daily totals, and treat trains moving on the map as illustration.
@@ -236,7 +252,7 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 
 ### Research first
 
-- Research and cite the legal position in `APPROVALS.md`: the Ninth Schedule of the Federal Constitution, Railways Act 1991, Sarawak Land Code, environmental rules and MA63.
+- Research and cite the legal position in `APPROVALS.md`: the Ninth Schedule of the Federal Constitution, Railways Act 1991, Sarawak Land Code, environmental rules and the Malaysia Agreement 1963 (MA63).
 - Confirm which federal transport laws apply in Sarawak. Mark anything uncertain.
 - Working assumptions to verify:
   - Railways are on the Federal List.
@@ -277,7 +293,7 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 |---|---|---|
 | 1. Six Passengers | 1-50 | Save the Pasir Gudang line |
 | 2. Southern Network | 51-120 | Connect Johor with new stations, feeder buses and trams |
-| 3. Lost Lines | 121-220 | Reopen closed routes such as Tampin-Melaka and Taiping-Port Weld |
+| 3. Lost Lines | 121-220 | Reopen closed routes such as Tampin-Melaka and Taiping-Port Weld. Part E3 lists the lines built for this act |
 | 4. Across the Sea | 221-330 | Renew Sabah's line and build Sarawak's first modern railway |
 | 5. Made in Malaysia | 331-430 | Grow from repair workshop to own train design |
 | 6. Former Glory | 431-500 | Run a reliable layered national network, tested by a final crisis |
@@ -298,7 +314,7 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 - **Emergency:** reopen a flooded line before supplies run out.
 - **Investigation:** find out why one bridge keeps failing, or who is padding invoices.
 - **People:** train an apprentice who later becomes chief engineer.
-- **Festive:** handle the balik kampung rush.
+- **Festive:** handle the balik kampung rush, when people travel to their home towns for a holiday.
 
 ### Rules
 
@@ -328,7 +344,7 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 - Add a "follow a passenger" view showing one trip door to door, with time and cost for each part. Also show why people chose not to travel.
 - Add a station access score, and a map layer showing how many people can reach each station within 15, 30 and 45 minutes.
 
-Milestone 2 needs walking, feeder buses, timed transfers and the ridership formula. The rest can wait for Milestone 4.
+Milestone 2 needs walking, feeder buses, timed transfers and the ridership formula. The rest belongs to Milestone 4; Part B lists what 4a left open.
 
 ### Quest chain: "The Last 25 Kilometres"
 
@@ -386,7 +402,7 @@ Milestone 2 needs walking, feeder buses, timed transfers and the ridership formu
 - Add through tickets, coordinated fares and connection guarantees.
 - Score by share of people within 30 minutes of a useful service, door-to-door time, punctuality, transfer success, cost, and access for smaller towns. Do not score by track length alone.
 - Respect geography: Sabah and Sarawak have separate networks, and thinly populated areas may be served better by buses.
-- Add optional "Verspätung mode" with tighter capacity, an ageing network and knock-on delays.
+- Add optional "Verspätung mode" (German for delay) with tighter capacity, an ageing network and knock-on delays.
 - Include the ECRL, whose first phase opened in December 2026. It is standard gauge, unlike the metre-gauge main network, so trains cannot run through between them. Verify its current stations and status.
 - Do not use real operator names, train brands, logos or liveries for the player's agency or trains.
 
@@ -507,7 +523,7 @@ Acts 4 and 5 have none, because they are about Sabah, Sarawak and train building
 
 ## E4. Data model changes
 
-The map can already hold a section with the status "proposed", but the player's changes can only alter sections or add a station. **New lines are therefore not supported yet.**
+The map can already hold a section with the status "proposed", but the player's changes can only alter sections or add a station. This was so until Milestone 4a, which added a change that lays a whole line.
 
 | Now | Change | Needed for | Milestone |
 |---|---|---|---|

@@ -1,15 +1,18 @@
 # Restoring Malayan Rail
 
 A browser game about running a fictional rail agency in Peninsular Malaysia, Sabah and Sarawak.
-**Status:** the game is being built in seven stages, called milestones. Milestones 1 to 3 are playable. You run
-the existing network, rebuild stations, add second tracks and work through Act 1, saving a small line in southern Johor. Milestones 4 to 7 add new lines, trams, later acts, balancing, train orders and local factories. [DESIGN.md](DESIGN.md) has the full plan.
+**Status:** the game is being built in seven stages, called milestones. Milestones 1 to 3 and the Peninsula half of
+Milestone 4 are playable. You run the existing network, rebuild stations, add new lines and city routes, and play the
+first three chapters of the story, called acts. Still to come: new lines, elections and inland freight for Sabah and
+Sarawak (the other half of Milestone 4), then later acts, balancing, train orders and local factories.
+[DESIGN.md](DESIGN.md) has the full plan.
 
 The agency, its budget and its decisions are fictional. The game has no link to any real operator or
 government body.
 
 ## Run it
 
-You need Node.js 22 or later.
+You need Node.js 22 or later. Run these commands in the folder that holds this file.
 
 ```bash
 npm install
@@ -19,7 +22,7 @@ npm install
 npm start
 ```
 
-The game opens at http://localhost:5173. After installing, it needs no internet connection.
+The game opens at http://localhost:5173. After installing, it needs no internet connection. Press Ctrl+C in the terminal to stop it.
 
 Run the tests:
 
@@ -29,48 +32,70 @@ npm test
 
 ## How to play
 
+The map fills the screen. A panel with tabs stands on the left, the details of whatever you choose appear on the right, the
+calendar is at the bottom, and money, goal, level and Menu are at the top. Good results raise your level, and some tools open
+only at a certain level. A game year takes about an hour at Normal speed and about 12 minutes at Fast.
+
 The calendar starts paused on 1 January 2027. A service is a train route with its own timetable and fares.
 Choose one in the left panel to change it, or start a new one between two stations on working track. Then pick a speed:
 
 | Speed | One day takes | What you see |
 |---|---|---|
 | Dispatcher | 5 minutes | Every train of that day, with its delays |
-| Normal | 10 seconds | Trains running to the timetable without delays, because a real day would pass too fast to draw |
+| Normal | 10 seconds | Trains running to the timetable without delays. The map repeats one sample day at a readable pace, because at this speed a calendar day lasts only 10 seconds |
 | Fast | 2 seconds | The same, quicker |
 
 The **Next event** button in the bottom bar runs to the next alert or the end of the month. The Alerts tab sets which alerts pause the
-game. The Peninsula, Sabah and Sarawak each have their own money, with a report every month. Sarawak has no trains at the start, so there is nothing to run there yet.
+game. The Peninsula, Sabah and Sarawak each have their own money, with a report every month. Sarawak has no railway. This version of the game cannot build one there; the second half of Milestone 4 will add that.
 
 ### Act 1: Six Passengers
 
-The line from Kempas Baru to Pasir Gudang in southern Johor is paused, because it carried about six people a day. This is
-also the real situation in January 2027. Win by reaching 500
+The line from Kempas Baru to Pasir Gudang in southern Johor is paused, because it carried about six people a day. The real
+service is due to pause on the same date. Win by reaching 500
 riders a day for three months in a row, with at least one feeder bus running and the Peninsula's cash above zero. The Story tab lists the steps.
-The names in bold are tabs in the left panel.
+Each step below starts with the tab in the left panel where you do it.
 
 1. **Services:** choose **South: Kempas Baru – Pasir Gudang**, set about 8 trips each way, save, and press **Restart service**.
 2. **Projects:** propose halts (small stations) at Taman Daya, Bandar Baru Seri Alam and Pasir Putih. Each needs a study, talks with
-   residents, approvals, offers from builders and building work, about 15 to 18 months in all. Several can run at once.
+   residents, approvals, offers from builders and building work, about 15 to 18 months in all. Most stages run by themselves; the project's card shows a choice when it needs one from you. Several can run at once.
 3. **Buses:** add feeder buses and time them to the trains.
-4. When a halt opens, choose it on the map, open its **Station plan** and press **Make this train stop here** beside the Pasir Gudang service.
+4. **Map:** when a halt opens, choose it on the map, press **Station plan**, and then press **Make this train stop here** beside the Pasir Gudang service.
 
-A win takes about two game years.
+A win takes about two game years. It opens Act 2.
+
+### Acts 2 and 3: new lines
+
+Act 2 is about Batu Pahat, Pontian and Mersing in Johor, and Act 3 about Port Dickson, Melaka and Sitiawan. The Story tab lists
+the steps of each act. You need four of Act 2's steps, or three of Act 3's, and then 5,000 riders a day (Act 2) or 3,000 (Act 3) for three months in a row. The federal and state governments pay most of the cost of large projects.
+
+1. **Lines:** start a study of a line. After 120 days it compares doing nothing, a coach that meets the trains, a coach on its own lanes, and a railway on up to three routes. Each answer shows its cost, your part of the cost, the time, the riders and the result a year.
+2. **Lines:** reserve a strip of land early if you may want a railway later. Otherwise homes are built on it and the land gets dearer.
+3. **Lines:** prepare the coach line, or propose the railway. A railway goes through talks, approvals, an environment report, land purchase and building, and takes about three years or more.
+4. **Lines:** when it opens, press **Start a first timetable**, then adjust the service like any other.
+5. **Map:** choose a station where two services stop and press **Make trains meet here**, so that people who change wait about 5 minutes.
+
+A railway usually loses more money each year than a coach. The Money and Services tabs show where public support can cover part of a loss.
+
+### Towns and streets
+
+- **City routes:** in the Buses tab, choose a station and press **Draw your own route**. Add stops from the list or by clicking the map, and the route follows real streets. Rapid buses with their own lanes open at level 60 and trams at level 80. The game compares the busiest hour with what the route can carry.
+- **Drivers and managers:** at the end of the Buses tab. Your own buses need drivers. Other firms bring theirs, but cancel more trips. From level 62 a manager can look after the timetables, and from level 90 also open new routes within a budget. You can keep single routes in your own hands.
+- **Land around a station:** choose a station to see jams, parking and land value. From level 70 you can agree with the local council on what gets built there, such as affordable homes, towers or nothing new. Each plan brings a different number of homes, and pushes out a different number of residents and traders. More roofs and car parks also mean more flood water on the track.
+- **Low incomes:** the Money tab shows how many trips are not made because the fare is too high, and can start a cheaper fare for people on low incomes.
 
 ### Stations, building and money
 
-- **Station plan:** choose a station on the map and press **Station plan**. The game names the station's weakest point, such as the stairs, and marks it in the picture. Work anywhere else does not shorten the queue. Choose a work, pick its place on the plan, and read the expected effect before you pay.
-- **Offers:** larger works go to three invented building firms. They differ in price, speed and quality. A ground survey beforehand lowers the risk of a surprise during the work. The Projects tab holds the survey, the offers and the choice between working at night and closing the place.
-- **Track:** choose a piece of track on the map to add a second track (from level 45) or to replace a level crossing with a bridge.
-- **Money:** the Money tab shows how many months the cash lasts, separates running costs from building costs, and takes one application a year for a building grant. If the money runs out, the ministry first helps with conditions. If that fails, it takes over for a time. In hard mode a takeover ends the game.
+- **Station plan:** choose a station on the map and press **Station plan**. In the busiest minutes people queue at the narrowest place. The game names the station's weakest point, such as the stairs, and marks it in the picture. Work anywhere else does not shorten the queue there. Choose a job from the list, pick its place on the plan, and read the expected effect before you pay.
+- **Offers:** for larger works, three of five invented building firms make an offer. The offers differ in price, speed and quality. A ground survey beforehand lowers the risk of a surprise during the work. The Projects tab holds the survey, the offers and the choice between working at night and closing the place.
+- **Track:** choose a piece of track on the map to add a second track (from level 45), four tracks (from level 100) or overhead wire. The same place shows the load on the power supply and the level crossings, which can be replaced with bridges.
+- **Money:** the Money tab shows how many months the cash lasts, separates running costs from building costs, and takes one application a year for a building grant. If the money runs out, the ministry puts in just enough to pay the bills and cuts your monthly grant. If the accounts are not back in order after a year, it takes over for another year: it writes off half the loan, sets the fares and allows no large works. In hard mode a takeover ends the game.
 
-### Also running
-
-Everything below also goes on while you play:
+### Repairs, requests and skills
 
 - **Repairs:** track, signals, wires, bridges and trains wear out and break down. The game plans the repairs for you unless you
   turn that off in the Repairs tab. To plan a job yourself, choose a piece of track on the map.
-- **Story:** people ask for help. You can say no. Some promises cost money every month.
-- **Skills:** good results earn XP. Each level brings a point to spend in the Skills tab, and larger unlocks come at levels 10, 20, 30, 40 and 50. Levels go on after 50, but no skills exist beyond it yet.
+- **Story:** people send requests for help. You can say no. Some promises cost money every month.
+- **Skills:** good results earn experience points (XP). Each level brings a point to spend in the Skills tab, and larger unlocks come at every tenth level up to 80 and at level 100. Levels go on after 100, but no skills exist beyond it yet.
 
 The Menu starts a sandbox game with every skill open, with or without money. It also holds hard mode, and a low-detail setting for slower computers.
 
@@ -84,20 +109,27 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - New halts can be built at only six places in southern Johor. Three are real proposals. Taman Abad, Kampung Melayu Majidee and Larkin are invented.
 - Station layouts are invented, even at real stations. Only the buildings around them come from map data.
 - For the first 18 months or so of Act 1 the line stays below about 80 riders a day, because no halt is open yet.
-- Act 1 may be too easy if trains to Pasir Gudang start at JB Sentral, the main station of Johor Bahru, instead of Kempas Baru. In a Milestone 2 test, eight trips each way settled at about 510 riders a day with three halts and 700 with six.
+- Act 1 may be too easy if trains to Pasir Gudang start at JB Sentral, the main station of Johor Bahru, instead of Kempas Baru.
 - The skill for building a passing loop, where trains on single track can pass each other, comes at level 40, and second tracks come at level 45. A scripted test player won Act 1 at about level 30, so you will probably win before you can build one.
 - A service that needs more trains leases them at once. Ordering trains comes in Milestone 6, and so do depots and named staff.
-- Feeder buses are drawn as straight lines between stops and do not follow roads.
+- The routes the game suggests for feeder buses are drawn as straight lines. Only routes you draw yourself follow streets. Mersing and Kahang, the two stops of the coach line to the east coast, have no street map.
+- The six new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
+- Trams and rapid buses are simplified: jams slow them, but single junctions, tram depots and accidents are not simulated.
+- A study assumes one simple timetable. Your own timetable can do much better or worse, mostly because trains wait for each other on single track.
+- Some planned tools for towns and timetables are missing, such as a map of who can reach a station, one ticket for train and bus, and ready-made half-hourly patterns. DESIGN.md, Part B, has the list.
+- The new railway across the strait to Singapore only changes how many people start a trip at JB Sentral. Its trains are not shown.
+- Scripted test players won Act 2 in about 3 game years and Act 3 in about 2, with coaches and rapid buses only. Nobody has played either act by hand from start to finish.
 - Approvals are simplified, and the laws behind them were not read in full. See [APPROVALS.md](APPROVALS.md).
-- The game has 500 levels and aims for about 100 hours of play. A calculation made in Milestone 2 from an assumed good year of play gave about 86 hours. Only the first two game years have been played through.
+- The game has 500 levels and aims for about 100 hours of play. A calculation from an assumed good year of play gave about 86 hours. That figure leaves out the new lines of Acts 2 and 3.
 - An overnight train and an early train of the next day can overlap on single track, because each game day starts at 4 am.
 
 **The numbers**
 
-- Express ridership is too low: about 10,100 riders a day against about 17,000 in reality. The timetable comes from news reports, not the official one, so it may have too few trains.
-- Passenger income is about RM24 million a month. The published figure is about RM49 million, which
+- Express ridership is too low: about 10,200 riders a day against about 17,000 in reality. The timetable comes from news reports, not the official one, so it may have too few trains.
+- Passenger income is about RM22 million a month. The published figure is about RM49 million, which
   includes services the game leaves out, such as the cross-border shuttle to Singapore.
-- The Paloh - JB Sentral shuttle in Johor carries about 550 riders a day. Reports suggest the real figure is lower.
+- The Paloh - JB Sentral shuttle in Johor carries about 480 riders a day. Reports suggest the real figure is lower.
+- Who owns a car or motorcycle, how people weigh cost against time, and how many use city buses are estimated. The game has no real survey behind them.
 - How often things break, repair times and most project costs are invented, because no public figures were found. Bus ridership is estimated.
 
 **Language and browsers**
@@ -112,6 +144,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 |---|---|
 | `src/config/balance.ts` | Balance numbers for trains, riders and money, commented and tagged sourced, estimated or invented |
 | `src/config/works.ts` | The same for repairs, buses, projects, levels and Act 1 |
+| `src/config/m4.ts` | The same for roads, new lines, city routes, land, support, power and Acts 2 and 3 |
 | `src/config/m3.ts` | The same for station works, builders, grants, second tracks and level crossings |
 | `src/data/` | Halt sites, skills, story steps and requests |
 | `src/sim/` | The simulation. No browser code, no UI imports |
@@ -120,6 +153,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 | `public/data/`, `public/terrain/` | Processed map data, committed so the game runs offline |
 | `scripts/data/` | Scripts that rebuild that data. `run_all.sh` runs them in order |
 | `tests/` | Tests, including checks against real figures |
+| `docs/` | Sketches and source notes from the planning of the game |
 | `DESIGN.md` | Full plan and requirements |
 | `DATA.md` | Sources, licences, labels and gaps |
 | `APPROVALS.md` | How railway approval works in life, and how the game simplifies it |

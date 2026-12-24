@@ -10,6 +10,6 @@ python3 3_fetch_terrain.py
 python3 4_build_network.py
 python3 5_build_basemap.py
 python3 6_build_services.py
-# Buildings, level crossings and places near stations. These two run from the repository root.
+# Buildings, level crossings, places near stations, streets, and the routes of the new lines. These run from the repository root.
 ROOT="$(cd ../.. && pwd)"; WORK="$(mktemp -d)"
-(cd "$ROOT" && python3 scripts/data/7_fetch_overture.py "$WORK" && python3 scripts/data/8_build_detail.py "$WORK")
+(cd "$ROOT" && python3 scripts/data/7_fetch_overture.py "$WORK" && python3 scripts/data/8_build_detail.py "$WORK" && python3 scripts/data/9_build_lines.py "$WORK")
