@@ -1,7 +1,7 @@
 # Restoring Malayan Rail
 
 A browser game about running a fictional rail agency in Peninsular Malaysia, Sabah and Sarawak.
-**Status:** all seven planned milestones are built, and the story has a beginning and an end. You run the
+**Status:** eight milestones are built, and the story has a beginning and an end. Three more are proposed in DESIGN.md (E9). You run the
 existing network, rebuild stations, add new lines and city routes, buy trains, build your own trains, and play the seven chapters of the story, called
 acts. Test programs have played every act on its own. No person has played the game to the end yet.
 [DESIGN.md](DESIGN.md) has the full plan.
@@ -115,7 +115,7 @@ You can also leave the factory to a manager for a monthly wage.
 
 Act 6 is about Sarawak. It opens when you win Act 5, and its lines open at level 500. You need three of its five steps, which the Story tab lists, and then 45,000 tonnes of goods a month, three months in a row. Choose Sarawak at the top of the screen first.
 
-1. **Lines:** start with the railway from Bintulu to Samalaju. You also choose the track width: 1,000 mm like the rest of the network, or 1,435 mm. Trains cannot run from one to the other.
+1. **Lines:** start with the railway from Bintulu to Samalaju.
 2. **Projects:** meet the communities, agree with both governments and settle the claims to land, as in Act 4.
 3. **Goods:** when a line reaches a customer, build the terminals and sign a contract. Customers compare the whole price by train with the price by lorry.
 4. **Lines:** Miri and Serian can be reached by coach as well as by train.
@@ -133,6 +133,8 @@ There are five endings. The one you get depends on what your railway does best. 
 
 ### All lines
 
+Every railway you build has 1,000 mm track and overhead wire from the first day, and the price includes both. Its first timetable uses electric trains if the wire reaches every stop of the service, and diesel trains otherwise. Many existing lines have no wire. To run electric trains on one of them, on the map choose a piece of its track that touches a wire, and build the wire one piece at a time. Diesel trains can run under the wire.
+
 A railway usually loses more money each year than a coach. The Money and Services tabs show where public support can cover part of a loss.
 
 ### Towns and streets
@@ -147,6 +149,7 @@ A railway usually loses more money each year than a coach. The Money and Service
 ### Stations, building and money
 
 - **Station plan:** choose a station on the map and press **Station plan**. In the busiest minutes people queue at the narrowest place. The game names the station's weakest point, such as the stairs, and marks it in the picture. Work anywhere else does not shorten the queue there. Choose a job from the list, pick its place on the plan, and read the expected effect before you pay.
+- **Small works:** the station plan also lists nine cheaper jobs, such as a departure sheet, a help button, fans and drinking water, covered walks and ramps. A bus station next door needs a bus bay first. People may cross the track on foot only where at most 40 trains a day pass each way. Lifts break now and then, and a station with ramps stays usable for wheelchairs while they do.
 - **Offers:** for larger works, three of five invented building firms make an offer. The offers differ in price, speed and quality. A ground survey beforehand lowers the risk of a surprise during the work. The Projects tab holds the survey, the offers and the choice between working at night and closing the place.
 - **Track:** choose a piece of track on the map to add a second track (from level 45), four tracks (from level 100) or overhead wire. The same place shows the load on the power supply and the level crossings, which can be replaced with bridges.
 - **Money:** the Money tab shows how many months the cash lasts, separates running costs from building costs, and takes one application a year for a building grant. If the money runs out, the ministry puts in just enough to pay the bills and cuts your monthly grant. If the accounts are not back in order after a year, it takes over for another year: it writes off half the loan, sets the fares and allows no large works. In hard mode a takeover ends the game.
@@ -160,7 +163,7 @@ When a timetable needs more trains, the game leases them by the month. No act ne
 - **Depots and checks:** a depot has a fixed number of places. If you skip checks, trains wear down, and an inspector can stop them.
 - **Drivers, technicians and managers:** staff hire and train people in time unless you turn that off. You can also give four posts to invented managers, each with a different strength.
 - **Your own buses and trams:** they replace hired ones. Buses need places in the bus depot.
-- **Electricity:** the bill, solar roofs, a fixed price, braking power that goes back to the wires, and backup supplies for the places where power enters the overhead wires.
+- **Electricity:** this part shows the bill and sells solar roofs, a fixed price, braking power that goes back to the wires, and backup supplies for the places where power enters the overhead wires.
 - **Let the fleet office do it:** for a monthly wage, it orders new trains in place of leased ones, signs safe terms and rebuilds tired trains.
 
 ### Repairs, requests and skills
@@ -168,6 +171,7 @@ When a timetable needs more trains, the game leases them by the month. No act ne
 - **Repairs:** track, signals, wires, bridges and trains wear out and break down. The game plans the repairs for you unless you
   turn that off in the Repairs tab. To plan a job yourself, choose a piece of track on the map.
 - **Requests:** in the Story tab, people send requests for help. You can say no. Some promises cost money every month.
+- **Power failures:** the overhead wires get their power at feeding points, and one can fail for a few days. Trains and trams around it slow down, and people trust you less. The Repairs tab then offers five answers, such as telling passengers, sending a diesel engine or borrowing power from the next feeding point. In the Trains tab, under electricity, you can buy a second supply, which prevents failures, or batteries, which halve the harm. A button there turns random failures off.
 - **Holidays and events:** the Story tab announces long holidays, when long-distance trains fill up, and you can plan extra trains for them. Haze, heat, a cup final and other events last some days, and most have an answer you can pay for.
 - **Let staff do it:** for a monthly wage, staff keep the timetables or the feeder buses in order. You switch this on at the end of the Services tab, and can keep single services in your own hands.
 - **Skills:** good results earn experience points (XP). Each level brings a point to spend in the Skills tab, and larger unlocks come at every tenth level up to 80 and at level 100. From level 51, most levels bring a point for small lasting gains, such as track that wears more slowly. Larger skills go on up to level 750, and each level after that opens a colour for your trains.
@@ -188,7 +192,9 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - The skill for building a passing loop, where trains on single track can pass each other, comes at level 40, and second tracks come at level 45. A scripted player, a test program that plays by fixed rules, wins Act 1 at about level 50, so both come late in that act.
 - A service that needs more trains leases them at once, whatever their number. In life such trains would be hard to find.
 - The price of a new train starts from one press report about ten electric sets for Johor. All other prices are estimated from it. The builders, their quality, the managers, depot sizes and the effect of each contract term are invented.
-- When part of the power supply fails, diesel trains in the same area slow down too.
+- When a feeding point fails, diesel trains in the same area slow down too. How often points fail, what each answer costs and how much it helps are invented.
+- What the small station works do to waiting times and passenger numbers is estimated, not measured. In the station picture these works are plain boxes.
+- The electric trains for new lines are general types. Their prices are estimated, and no real train of 1,000 mm track was checked for Sabah or Sarawak.
 - Accidents are not simulated. Skipped checks lead to breakdowns and trains being stopped, never to injuries.
 - The routes the game suggests for feeder buses are drawn as straight lines. Only routes you draw yourself follow streets. Mersing and Kahang, the two stops of the coach line to the east coast, have no street map.
 - The 24 new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
@@ -232,6 +238,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 | `src/config/m4.ts` | The same for roads, new lines, city routes, land, support, power and Acts 2 and 3 |
 | `src/config/m6.ts` | The number is the milestone. The same for buying trains, contracts, depots, crews, own buses and electricity |
 | `src/config/m7.ts` | The same for the train factory and Acts 5 and 7 |
+| `src/config/m8.ts` | The same for power failures, lifts and small station works |
 | `src/config/m5.ts` | The same for holidays, events, staff help and levels beyond 50 |
 | `src/config/m4b.ts` | The same for Sabah and Sarawak, governments, goods, tickets and Acts 4 and 6 |
 | `src/config/m3.ts` | The same for station works, builders, grants, second tracks and level crossings |

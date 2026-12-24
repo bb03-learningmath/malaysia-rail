@@ -39,7 +39,7 @@ describe('new lines', () => {
     const back = deserialize(serialize(g.state), net); expect(back.lines.mersing!.since).toBe(g.state.lines.mersing!.since);
   }, 400_000);
   it('builds a railway stage by stage, and trains pass on it', () => {
-    const g = rich(2); studyLine(g, 'pontian'); run(g, 126); expect(propose(g, 'line', ['pontian'], undefined, { route: 'new', wired: false, tracks: 1 }).ok).toBe(true); const p = g.state.projects.at(-1)!; expect(p.stages).toContain('environment'); expect(p.share).toBeGreaterThan(0.5);
+    const g = rich(2); studyLine(g, 'pontian'); run(g, 126); expect(propose(g, 'line', ['pontian'], undefined, { route: 'new', tracks: 1 }).ok).toBe(true); const p = g.state.projects.at(-1)!; expect(p.stages).toContain('environment'); expect(p.share).toBeGreaterThan(0.5);
     for (let i = 0; i < 2600 && p.stage !== 'done'; i++) { tend(g); g.endDay(false); } expect(p.stage).toBe('done'); open(g, 'pontian', 'rail'); const s = g.state.services.at(-1)!, tt = timetableOf(g, s.id); expect(tt.length).toBe(32); expect(s.stops).toContain(id(g, 'JB Sentral'));
     for (const e of g.graph.edges.values()) if (e.id.startsWith('L-pontian')) { expect(g.state.edgeCondition[e.id]).toBeTruthy(); expect(e.playable).toBe(true); }
   }, 400_000);
@@ -74,4 +74,4 @@ describe('land, support and power', () => {
   }, 400_000);
   it('power is enough at the start, and too much load slows trains', () => { const g = rich(); expect(loads(g).every((f) => f.level !== 'red')).toBe(true); expect(slowed(g)).toEqual({}); for (const s of g.state.services) if (/^(kv|nk)/.test(s.id)) s.tripsPerDay = 90; g.bump(); expect(loads(g).some((f) => f.level !== 'green')).toBe(true); g.state.feeders = {}; });
 });
-it('takes saves from Milestone 3', () => { const g = fresh(3); run(g, 3); const o = JSON.parse(serialize(g.state)); for (const k of ['lines', 'hubs', 'roads', 'dev', 'support', 'feeders', 'buses2', 'acts', 'concession']) delete o[k]; delete o.relations.council; o.version = 4; const s = deserialize(JSON.stringify(o), net); expect(s.version).toBe(10); g.load(s); run(g, 32); expect(g.state.buses2.care).toBe(0); expect(newGame).toBeTruthy(); }, 400_000);
+it('takes saves from Milestone 3', () => { const g = fresh(3); run(g, 3); const o = JSON.parse(serialize(g.state)); for (const k of ['lines', 'hubs', 'roads', 'dev', 'support', 'feeders', 'buses2', 'acts', 'concession']) delete o[k]; delete o.relations.council; o.version = 4; const s = deserialize(JSON.stringify(o), net); expect(s.version).toBe(11); g.load(s); run(g, 32); expect(g.state.buses2.care).toBe(0); expect(newGame).toBeTruthy(); }, 400_000);

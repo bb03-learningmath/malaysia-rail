@@ -5,9 +5,9 @@ projects, building them, and keeping trains and track in order. New readers shou
 
 This file merges two briefs from the game's owner: the original prompt, and additions of 24 December 2026. It is the single source of truth. Where Part E differs from Part D, Part E wins.
 Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements. Part E records later
-changes from `docs/chat-essentials.md` and was approved the same day, except E9. That section records items that are not built and wait for the owner's answers: electric metre-gauge lines, more lines, power outages, cableways, a train museum and others. The additions are kept in `docs/design-additions.md`.
+changes from `docs/chat-essentials.md` and was approved the same day, except E9. That section records later items. Its first group (electric metre-gauge lines, power outages and station features) was built as Milestone 8. The rest, such as more lines, cableways and a train museum, waits for the owner. The additions are kept in `docs/design-additions.md`.
 
-**What is built:** all seven milestones (Part B), but nothing from E9. README.md describes the game as it plays today.
+**What is built:** Milestones 1 to 8 (Part B). README.md describes the game as it plays today.
 
 # Part A. Contradictions and how they are resolved
 
@@ -148,6 +148,15 @@ Pace, with 750 levels (E5):
 | 7 | 3 | 629 |
 
 The story takes about 27 hours of running time, and steady play brings level 750 after about 76 hours, or 91 game years. The target is about 100 hours (D14). A person who pauses, reads and makes mistakes needs longer, but how much longer has not been measured. The pace is set by `XP.minutes` in `src/config/works.ts`.
+
+**Milestone 8, electric metre-gauge lines, power failures and station features: done on 24 December 2026**
+1. Every railway line the player builds is 1,000 mm and has 25 kV wire from opening, with one exception in point 5. The player no longer chooses gauge or wire. Trams are 1,000 mm and 750 V DC.
+2. An electric regional train and an electric goods engine, on sale wherever there is wire. Feeding points now exist in Sabah and Sarawak, with one at the far end of each line the agency builds. Old diesel lines in every region can be wired piece by piece.
+3. When a feeding point fails, the player can tell passengers, hold trains at platforms, borrow power from the next point, send a diesel engine or run buses (`src/sim/volt.ts`). A second supply prevents failures and batteries reduce the harm. Random failures can be switched off.
+4. Nine small station works, and lifts that break: departure sheet, help button, coach position boards, fans with drinking water, covered walks, ramps, a public way through the station, a crossing on foot, and a bus station next door (`src/sim/station.ts`).
+5. Saves from earlier versions still load. A line that was built or agreed as diesel or in 1,435 mm stays as it was, and a line that goes on from a 1,435 mm one is built in 1,435 mm.
+
+Choices made while building, which the owner has not confirmed yet: closed lines that the player reopens, such as Tampin to Melaka, are electric too. Metros the player builds, and the existing urban and airport lines, stay as they are.
 
 # Part C. Milestone 1 data model changes
 
@@ -652,18 +661,18 @@ These are the English counts in a window 1,440 pixels wide, without the closed d
 
 ## E9. New items from the updated essentials file
 
-Recorded on 24 December 2026 from [docs/chat-essentials.md](docs/chat-essentials.md), sections 1, 2 and Part A. **Status: recorded, not approved for building.** The game has none of these changes yet. Two files support this section: [docs/ktmb-fleet.md](docs/ktmb-fleet.md), a list of real train classes, and [the map of the eleven lines](docs/maps/malayan-rail-proposed-lines.png), drawn by `docs/maps/map-proposed-lines.py`. That script also needs a coastline file, `land.json`, which is not in the repository.
+Recorded on 24 December 2026 from [docs/chat-essentials.md](docs/chat-essentials.md), sections 1, 2 and Part A. **Status:** the items with proposed Milestone 8 were approved and built the same day, see Part B. The others are recorded and not approved for building. Rows marked **built** are done. The first table and the one on station features describe the game as it was before Milestone 8. Two files support this section: [docs/ktmb-fleet.md](docs/ktmb-fleet.md), a list of real train classes, and [the map of the eleven lines](docs/maps/malayan-rail-proposed-lines.png), drawn by `docs/maps/map-proposed-lines.py`. That script also needs a coastline file, `land.json`, which is not in the repository.
 
-Item numbers from A1 to A17 are those of the essentials file, not parts of this one. Milestones 1 to 7 are finished, so new work needs new milestones. Four are proposed: 8 for track, power and stations, 9 for lines and cableways, 10 for trains and the museum, and 11 for the economy and workers.
+Item numbers from A1 to A17 are those of the essentials file, not parts of this one. When this was recorded, Milestones 1 to 7 were finished, so new work needed new milestones. Four were proposed: 8 for track, power and stations, 9 for lines and cableways, 10 for trains and the museum, and 11 for the economy and workers.
 
 ### Items and milestones
 
-| Item | What the owner asks for | What the game does today | Extends milestone | Proposed milestone |
+| Item | What the owner asks for | The game before Milestone 8 | Extends milestone | Proposed milestone |
 |---|---|---|---|---|
-| Metre gauge (section 1 of the essentials file) | Everything the player builds is metre gauge, trams included. The ECRL and the existing urban and airport lines keep their own gauge (question 3) | New lines are metre gauge by default. In Sarawak the player can choose standard gauge, with two train types for it | 4 | 8 |
-| Electric from opening (A11) | New railways open with 25 kV overhead wire, new trams with 750 V DC. Diesel services can be upgraded in stages | Wire on a new line is an option, off by default. Trams have no power supply in the model | 4, 6 | 8 |
-| Power outages (A11) | Random local outages that repeat with the same game seed and can be switched off. The player can hold trains, switch to a backup feed, send a rescue engine, run buses, inform passengers, and invest later | The points in the Peninsula that feed the wires fail at random, repeatable with the seed, and trains there crawl for one to three days. Buying a second supply, which is the backup feed, prevents it. There is no switch and no other answer | 6 | 8 |
-| Station features (A13) | Separate small upgrades for halts and interchanges, and lifts that can break | See "Station features" below | 3 | 8 |
+| Metre gauge (section 1 of the essentials file) | Everything the player builds is metre gauge, trams included. The ECRL and the existing urban and airport lines keep their own gauge (question 3) | New lines are metre gauge by default. In Sarawak the player can choose standard gauge, with two train types for it | 4 | 8, **built** |
+| Electric from opening (A11) | New railways open with 25 kV overhead wire, new trams with 750 V DC. Diesel services can be upgraded in stages | Wire on a new line is an option, off by default. Trams have no power supply in the model | 4, 6 | 8, **built** |
+| Power outages (A11) | Random local outages that repeat with the same game seed and can be switched off. The player can hold trains, switch to a backup feed, send a rescue engine, run buses, inform passengers, and invest later | The points in the Peninsula that feed the wires fail at random, repeatable with the seed, and trains there crawl for one to three days. Buying a second supply, which is the backup feed, prevents it. There is no switch and no other answer | 6 | 8, **built** |
+| Station features (A13) | Separate small upgrades for halts and interchanges, and lifts that can break | See "Station features" below | 3 | 8, **built** |
 | Lines 7 to 11 (A5) | Western Sarawak, Kuching-Miri, Lawas-Kota Kinabalu, Kota Kinabalu-Kudat, Kota Kinabalu-East Sabah | See "The eleven lines" below | 4, 7 | 9 |
 | Missing parts and new stops of lines 1 to 6 (A5) | Senai Airport, Taman Gaya, Gelang Patah and others | Partly there. See "The eleven lines" below | 4, 7 | 9 |
 | Cableways, Sabah only (A15) | A feeder for steep places, first at Kundasang, compared with rail and with a bus | Nothing | 4 | 9, with line 11 |
@@ -680,7 +689,7 @@ All figures for cableways are invented until they are researched. The owner's es
 
 All eleven are invented and none is guaranteed. The middle column lists what the player can build.
 
-| Line | In the game today | Missing |
+| Line | In the game | Missing |
 |---|---|---|
 | 1 Cross-Johor | Rail from Kluang to Batu Pahat, a timed coach to Mersing | Rail from Kluang to Mersing, Mersing Jetty |
 | 2 West Coast | Rail from Kempas Baru to Pontian, Batu Pahat to Melaka, and Melaka to Port Dickson and Seremban | Pontian to Batu Pahat; Skudai and Senai Airport |
@@ -698,7 +707,7 @@ The data model can hold the track, stops and slopes of all these lines. Each nee
 
 ### Station features
 
-| In the game | Partly in the game | Missing |
+| In the game before Milestone 8 | Partly in the game | Missing before Milestone 8 |
 |---|---|---|
 | Motorcycle parking, level boarding, lifts, same-platform changes, station drains, bus bay, places for booked cars | Live times are bought for the whole region. Seats, toilets, prayer room and signs come as one package | Posted departure sheet, help button, coach position boards, a bus station next door, a public way through the station, fans, drinking water, covered walks, ramps, level crossings for people on foot. Lifts never break |
 
@@ -708,9 +717,9 @@ The data model can hold the track, stops and slopes of all these lines. Each nee
 |---|---|---|
 | 1 | A9 of the essentials file says to keep 500 player levels, with Sabah opening near level 170 and Sarawak near 330. The owner chose 750 on the same day | E5 stands: 750 levels, Sabah at 250, Sarawak at 500 |
 | 2 | The essentials file speaks of a story in six acts, with the goal of a national network in Act 6 | Seven acts, as in D6. The network goal is in Act 7 |
-| 3 | Metre gauge only, but Sarawak offers standard gauge | The rule wins. The choice stays in the game until a milestone removes it, and older saves that used it have to keep working |
-| 4 | Electric from opening, but the game's default is diesel and its first trains on new lines are diesel | The rule wins. It raises the price of a line by RM3.2 million a kilometre in the game, so every act has to be balanced again |
-| 5 | New lines in Sabah and Sarawak must be electric. The game does not offer electric trains for sale there, there is no electric train for goods, and feeding points exist only in the Peninsula | Trains for sale, a goods engine and feeding points have to be added together with the rule |
+| 3 | Metre gauge only, but Sarawak offers standard gauge | The rule wins. Settled in Milestone 8: the choice is gone, and older saves that used it still work |
+| 4 | Electric from opening, but the game's default is diesel and its first trains on new lines are diesel | The rule wins. It raises the price of a line by RM3.2 million a kilometre in the game, so the opening grants for Sabah and Sarawak were raised in Milestone 8. The scripted players win every act again |
+| 5 | New lines in Sabah and Sarawak must be electric. The game does not offer electric trains for sale there, there is no electric train for goods, and feeding points exist only in the Peninsula | Settled in Milestone 8, which added all three |
 | 6 | The new wire in Sabah joins the old diesel line | Diesel trains may run under the wire, so services can still run through |
 | 7 | The halts at Taman Daya, Bandar Baru Seri Alam and Pasir Putih are labelled unverified in the game | The plan for the three halts can be labelled sourced. The [New Straits Times report](https://www.nst.com.my/news/regional/2026/12/1604087/kempas-baru-pasir-gudang-train-service-temporarily-suspended-jan-1) was read in full on 24 December 2026: the national railway company, KTMB, expects them to be completed in 2028. Their exact positions stay estimated |
 | 8 | The museum shows real classes with real makers, while D10 and D12 keep real train brands and makers out of the game | Real names may appear in an exhibit as history, without logos or liveries. Trains to order stay invented |
@@ -718,9 +727,11 @@ The data model can hold the track, stops and slopes of all these lines. Each nee
 
 ### Questions for the owner
 
-1. Should Milestone 8 come first, before any new line is added?
-2. Does "electric from opening" also cover closed lines that the player reopens, such as Tampin to Melaka?
-3. Do the metros that the player builds follow the metre gauge rule too? May the existing urban and airport lines stay as they are?
+Question 1 is answered. The others are open.
+
+1. Should Milestone 8 come first, before any new line is added? **Yes. It is built.**
+2. Does "electric from opening" also cover closed lines that the player reopens, such as Tampin to Melaka? Milestone 8 assumes yes.
+3. Do the metros that the player builds follow the metre gauge rule too? May the existing urban and airport lines stay as they are? Milestone 8 changes neither.
 4. Should the coastal route of line 4 replace the inland one by way of Jemaluang, or stand beside it as a choice?
 5. Are lines 7 to 11 needed to win Act 7, or extra?
 6. May the museum name real makers in its exhibits?

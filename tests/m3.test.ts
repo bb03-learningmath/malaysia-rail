@@ -4,7 +4,7 @@ import { REGION_BUDGET } from '../src/config/balance';
 import { BUILD, FUND_RULES, PIECES, TROUBLE } from '../src/config/m3';
 import { capitalStop, askFund, fundLeft, outlook, split } from '../src/sim/finance';
 import { answer, live, propose, survey } from '../src/sim/projects';
-import { flowOf, sizeOf } from '../src/sim/station';
+import { cannot, flowOf, sizeOf } from '../src/sim/station';
 import { drawBids, materialPrice, signSupply } from '../src/sim/building';
 import { guardOf, yearlyRisk } from '../src/sim/crossings';
 import { deserialize, serialize } from '../src/sim/save';
@@ -49,7 +49,11 @@ describe('stations', () => {
   it('motorcycle parking helps more beside the entrance than far away', () => { const g = fresh(), id = at(g, 'Kulai'), on = (i: number) => g.trial('peninsula', (s) => { s.fit[id] = { moto: true, at: { moto: i } }; }).demand.boardings[id]; expect(on(0)).toBeGreaterThan(on(4)); expect(on(4)).toBeGreaterThan(g.forecast('peninsula').demand.boardings[id]); });
   it('one plot holds one thing, and every work can be built somewhere', () => {
     const g = fresh(), id = at(g, 'KL Sentral'); g.state.player.sandbox = true; g.state.regions.peninsula.cash = 1e9; expect(propose(g, 'upgrade', [id], 'moto', { slot: 1 }).ok).toBe(true); expect(propose(g, 'upgrade', [id], 'shops', { slot: 1 }).ok).toBe(false);
-    for (const u of Object.keys(PIECES).filter((x) => x !== 'moto') as PieceId[]) expect(propose(g, 'upgrade', [id], u as UpgradeId).ok, u).toBe(true); expect(sizeOf(g, id)).toBe('hub');
+    const other: PieceId[] = ['ramps', 'footpath', 'busStation'];
+    for (const u of Object.keys(PIECES).filter((x) => x !== 'moto' && !other.includes(x as PieceId)) as PieceId[]) expect(propose(g, 'upgrade', [id], u as UpgradeId).ok, u).toBe(true); expect(sizeOf(g, id)).toBe('hub');
+    // Ramps and a crossing on foot are for smaller stations, and a bus station needs its bay first.
+    const open = [...g.graph.stations.values()].filter((s) => s.playable && s.region === 'peninsula' && g.trainsAt(s.id).trips > 0).map((s) => s.id); for (const u of ['ramps', 'footpath'] as const) { const s = open.find((x) => !cannot(g, x, u)); expect(s, u).toBeTruthy(); expect(propose(g, 'upgrade', [s!], u).ok, u).toBe(true); }
+    (g.state.fit[id] ??= {}).busBay = true; expect(propose(g, 'upgrade', [id], 'busStation').ok).toBe(true);
   });
 });
 describe('building', () => {
@@ -75,5 +79,5 @@ describe('level crossings', () => {
 });
 it('reads a Milestone 2 save', () => {
   const g = run(fresh(), 3), o = JSON.parse(serialize(g.state)); o.version = 3; delete o.flow; delete o.guards; for (const r of Object.values<any>(o.regions)) for (const k of ['trouble', 'until', 'funds', 'bid', 'lastBid']) delete r[k]; for (const k of ['hard', 'over', 'freeMoney']) delete o.player[k]; delete o.tools.supplyUntil; delete o.tools.supplyPrice;
-  const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(10); g.load(up); run(g, 40); expect(g.state.regions.peninsula.trouble).toBe(0); expect(Object.keys(g.state.flow).length).toBeGreaterThan(20);
+  const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(11); g.load(up); run(g, 40); expect(g.state.regions.peninsula.trouble).toBe(0); expect(Object.keys(g.state.flow).length).toBeGreaterThan(20);
 });

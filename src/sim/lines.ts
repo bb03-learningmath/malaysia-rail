@@ -18,6 +18,8 @@ export const regionOfLine = (g: Game, id: LineId): RegionId => lineData(g, id).r
 export const waitsFor = (g: Game, id: LineId, rail = false): LineId | null => { const n = lineData(g, id).needs; return n && !builtAs(g, n).some((c) => c.how === 'rail' || !rail && regionOfLine(g, id) === 'peninsula') ? n : null; };
 /** Track gauge of a new line. A line that goes on from another new one can differ from it, and then trains cannot run through. */
 export const gaugeAt = (g: Game, id: LineId) => { const c = builtAs(g, id).find((x) => x.how === 'rail'); return c?.gauge ?? 1000; };
+/** Everything new is metre gauge. A line that goes on from a standard-gauge one, which older saves can hold, keeps to that. */
+export const gaugeFor = (g: Game, id: LineId): 1000 | 1435 => { const n = lineData(g, id).needs; return n && gaugeAt(g, n) === 1435 ? 1435 : 1000; };
 export const lineData = (g: Game, id: LineId): LineData => g.net.lines![id];
 export const lineName = (g: Game, id: LineId) => { const l = lineData(g, id); return `${g.graph.stations.get(l.start)?.name ?? LINE_IDS.flatMap((x) => lineData(g, x).stops).find((s) => s.id === l.start)!.name} – ${l.stops[l.stops.length - 1].name}`; };
 /** How a line has been built so far. */
@@ -31,11 +33,12 @@ export const lineOpen = (g: Game, id: LineId): boolean => {
 export const notOpen = (g: Game, id: LineId): Result => { const r = lineData(g, id).region, a = L.act[id]; return r ? g.no('regionFirst', { name: '@region.' + r, level: REGION_LEVEL[r] }) : g.no('actFirst', { n: a, level: L.level[a as 2 | 3 | 7] }); };
 export const railRoutes = (g: Game, id: LineId) => (['old', 'road', 'new'] as RouteId[]).filter((r) => lineData(g, id).routes[r]);
 
+/** New railways have overhead wire from the first day. Only a project agreed before that rule can say `wired: false`. */
 export interface LinePlan { wired?: boolean; tracks?: 1 | 2; gauge?: 1000 | 1435 }
 /** What building costs in all, before offers. Homes keep going up along a route that nobody has reserved. */
 export function lineCost(g: Game, id: LineId, route: RouteId, plan: LinePlan = {}): number {
   const l = lineData(g, id), r = l.routes[route]!, held = g.state.lines[id]?.reserved, mine = held?.route === route, years = (mine ? held!.day : g.state.day) / 365, homes = r.homes * (1 + L.reserve.homesGrow * years) * (mine ? 1 - L.reserve.landOff : 1);
-  const per = (C.perKm[route as 'old'] + r.dig * C.digPerM) * (plan.tracks === 2 ? 1 + C.secondTrack : 1) + (plan.wired ? C.wirePerKm * (plan.tracks ?? 1) : 0);
+  const per = (C.perKm[route as 'old'] + r.dig * C.digPerM) * (plan.tracks === 2 ? 1 + C.secondTrack : 1) + (plan.wired === false ? 0 : C.wirePerKm * (plan.tracks ?? 1));
   return Math.round(((r.km * per + homes * C.home + r.rivers * C.river + r.roads * C.crossing + l.stops.length * C.stop) * (l.region ? BORNEO.ground * (plan.gauge === 1435 ? L.wide.cost : 1) : 1) + (l.region ? (r.wet ?? 0) * BORNEO.wetPerKm : 0)) / 1e5) * 1e5;
 }
 export const coachCost = (g: Game, id: LineId, lanes: boolean) => COACH.setup + (lanes ? Math.round((lineData(g, id).routes.bus!.km * COACH.lanes.perKm) / 1e5) * 1e5 : 0);
@@ -46,11 +49,14 @@ export const govShare = (g: Game, riders: number, state: string, line?: LineId, 
 export function changesFor(g: Game, id: LineId, route: RouteId, how: 'rail' | 'coach' | 'lanes', plan: LinePlan = {}): MapChange[] {
   const l = lineData(g, id), day = g.state.day, out: MapChange[] = [];
   if (how === 'rail' && l.join.kind === 'edge' && !g.graph.stations.has(l.stops[0].id)) { const s = l.stops[0]; out.push({ day, kind: 'addStation', station: { ...stopOf(l, s.id, s.lon, s.lat), node: nodeOf(s.id) }, onEdge: l.join.at, atKm: l.join.km! }); }
-  out.push({ day, kind: 'addLine', id, route, how, wired: !!plan.wired, tracks: plan.tracks ?? 1, ...(plan.gauge === 1435 ? { gauge: 1435 as const } : {}) }); return out;
+  out.push({ day, kind: 'addLine', id, route, how, wired: how === 'rail' && plan.wired !== false, tracks: plan.tracks ?? 1, ...(plan.gauge === 1435 ? { gauge: 1435 as const } : {}) }); return out;
 }
 /** A first timetable for a line: all stops, evenly spread. */
-export function firstService(g: Game, id: LineId, how: 'rail' | 'coach' | 'lanes', stock: StockId = how !== 'rail' ? 'coach' : gaugeAt(g, id) === 1435 ? 'stdDmu' : regionOfLine(g, id) === 'sabah' ? 'ruralRailcar' : 'shuttleDmu'): ServiceSpec {
+export function firstService(g: Game, id: LineId, how: 'rail' | 'coach' | 'lanes', stock?: StockId): ServiceSpec {
   const l = lineData(g, id), through = how === 'rail' ? L.through[id].flatMap((n) => [...g.graph.stations.values()].find((s) => s.name === n && s.playable && s.status === 'open')?.id ?? []).reverse() : [l.start], stops = [...through, ...l.stops.slice(how === 'rail' ? 0 : l.stops.length - l.routes.bus!.parts.length).map((s) => s.id)];
+  // An electric train needs wire all the way. Before the line is built, the stretch that exists already decides.
+  const there = stops.filter((s) => g.graph.stations.has(s)), wire = there.length < 2 || !!g.graph.routeVia(there, true);
+  stock ??= how !== 'rail' ? 'coach' : gaugeAt(g, id) === 1435 || gaugeFor(g, id) === 1435 ? 'stdDmu' : wire ? 'regionalEmu' : regionOfLine(g, id) === 'sabah' ? 'ruralRailcar' : 'shuttleDmu';
   return { id: 'try-' + id, region: regionOfLine(g, id), category: 'own', stock, stops, tripsPerDay: (l.region ? L.borneoTrips : L.study.trips)[how], firstDep: 360, lastDep: 1320, days: 127, cars: null, fare: 'try', status: 'running', src: {} };
 }
 const TRY = (region: RegionId) => ({ id: 'try', region, base: 1.5, perKm: 0.11, src: 'invented' as const });
@@ -59,7 +65,7 @@ const answers = (g: Game, id: LineId): { id: CaseId; route: RouteId; how: 'rail'
 const NOTHING: CaseOption = { id: 'nothing', cost: 0, agency: 0, minutes: 0, riders: 0, perYear: 0 };
 /** Goods that customers would send over a new railway at a middling price, and what is left after running the trains and the two terminals. */
 export function goodsFor(g: Game, id: LineId, route: RouteId): { tonnes: number; perYear: number } {
-  const l = lineData(g, id); if (!l.region) return { tonnes: 0, perYear: 0 }; const names = new Set([...l.stops.map((s) => s.name), ...L.through[id]]), own = new Set(l.stops.map((s) => s.name)), r = l.routes[route]!, k = STOCK[freightStock(1000)]; let tonnes = 0, perYear = 0, trips = 0;
+  const l = lineData(g, id); if (!l.region) return { tonnes: 0, perYear: 0 }; const names = new Set([...l.stops.map((s) => s.name), ...L.through[id]]), own = new Set(l.stops.map((s) => s.name)), r = l.routes[route]!, k = STOCK[freightStock(1000, true)]; let tonnes = 0, perYear = 0, trips = 0;
   for (const c of CUSTOMERS) if (names.has(c.from) && names.has(c.to) && (own.has(c.from) || own.has(c.to))) { const p = priceOf(c, 1), n = tonnesAt(c, p); tonnes += n; perYear += n * p; trips = Math.max(trips, Math.ceil(n / (GOODS.load[c.region] * Math.min(1, GOODS.softGrade / r.grade) ** 0.6 * GOODS.runDays))); }
   return { tonnes: Math.round(tonnes), perYear: tonnes ? perYear - trips * 2 * r.km * 365 * k.costPerTrainKm - 12 * k.leasePerMonth : 0 };
 }

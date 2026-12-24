@@ -16,15 +16,15 @@ export const priceOf = (c: Customer, step: number) => Math.round(topPrice(c) * G
 export const tonnesAt = (c: Customer, price: number) => c.tonnes / (1 + Math.exp(-(roadPrice(c) - legs(c) - price) * G.soft - 0.4));
 const gradeOf = (g: Game, edge: string) => { const m = /^L-(\w+)-/.exec(edge); if (m) { const b = g.state.changes.find((c) => c.kind === 'addLine' && c.id === m[1] && c.how === 'rail'); if (b?.kind === 'addLine') return g.net.lines![m[1] as LineId].routes[b.route]!.grade; } return G.grade[g.graph.edges.get(edge)!.region]; };
 /** What one train can carry: the steepest slope and the weakest track on the way decide. */
-export function loadOf(g: Game, stops: string[]): { tonnes: number; grade: number; km: number; gauge: number; mixed: boolean } | null {
+export function loadOf(g: Game, stops: string[]): { tonnes: number; grade: number; km: number; gauge: number; mixed: boolean; wired: boolean } | null {
   const w = g.graph.routeVia(stops); if (!w || !w.steps.length) return null; const e = w.steps.map((s) => s.edge), region = e[0].region, gauges = new Set(e.map((x) => x.gaugeMm ?? 1000)), grade = Math.max(...e.map((x) => Math.min(25, gradeOf(g, x.id)))), gauge = e[0].gaugeMm ?? 1000;
   const light = region === 'sabah' && ['lower', 'middle', 'gorge'].filter((p) => renewed(g, p)).length >= 2 ? G.renewed : 1;
-  return { tonnes: Math.round((G.load[region] * light * (gauge === 1435 ? G.wide : 1) * Math.min(1, G.softGrade / grade) ** 0.6) / 10) * 10, grade, km: w.km, gauge, mixed: gauges.size > 1 };
+  return { tonnes: Math.round((G.load[region] * light * (gauge === 1435 ? G.wide : 1) * Math.min(1, G.softGrade / grade) ** 0.6) / 10) * 10, grade, km: w.km, gauge, mixed: gauges.size > 1, wired: e.every((x) => x.electrified) };
 }
 export interface Offer { ends: [string, string] | null; load: ReturnType<typeof loadOf>; ready: [boolean, boolean]; options: { price: number; tonnes: number; trips: number; perYear: number }[] }
 export function offerFor(g: Game, c: Customer): Offer {
   const e = ends(g, c), load = e && loadOf(g, e), t = g.state.freight.terminals; if (!e || !load) return { ends: e, load: null, ready: [false, false], options: [] };
-  const k = STOCK[freightStock(load.gauge)], back = partner(g, e);
+  const k = STOCK[freightStock(load.gauge, load.wired)], back = partner(g, e);
   return { ends: e, load, ready: [!!t[e[0]], !!t[e[1]]], options: G.prices.map((_, i) => { const price = priceOf(c, i), tonnes = tonnesAt(c, price), trips = Math.max(1, Math.ceil(tonnes / (load.tonnes * G.runDays))); return { price, tonnes, trips, perYear: tonnes * price - (back && back.tripsPerDay >= trips ? 0 : 2 * load.km * 365 * (trips - (back?.tripsPerDay ?? 0)) * k.costPerTrainKm + 12 * k.leasePerMonth * (back ? 0 : 1)) * 1.1 }; }) };
 }
 /** A train that already runs the other way empty can take these goods along. */
@@ -33,7 +33,7 @@ export function signFreight(g: Game, id: string, step: number): Result {
   const c = CUSTOMERS.find((x) => x.id === id), st = g.state; if (!c || st.freight.deals.some((d) => d.id === id)) return g.no('already'); const o = offerFor(g, c), x = o.options[step]; if (!o.ends || !o.load || !x) return g.no('noTrack'); if (o.load.mixed) return g.no('gauge'); if (!o.ready.every(Boolean)) return g.no('terminals');
   if (st.regions[c.region].cash < G.setup) return g.no('noCash'); let s = partner(g, o.ends);
   if (s) { if (s.tripsPerDay < x.trips) { const r = g.editService(s.id, { tripsPerDay: x.trips }); if (!r.ok) return r; } }
-  else { const r = g.addFreight(c.region, freightStock(o.load.gauge), o.ends, x.trips); if (!r.ok) return r; s = g.service(r.id!)!; }
+  else { const r = g.addFreight(c.region, freightStock(o.load.gauge, o.load.wired), o.ends, x.trips); if (!r.ok) return r; s = g.service(r.id!)!; }
   g.pay(c.region, 'changes', id, G.setup); st.freight.deals.push({ id, price: x.price, service: s.id, until: st.day + G.years * 365, tonnes: Math.round(x.tonnes), moved: 0, last: 0, misses: 0 }); g.choice(); return { ok: true };
 }
 /** Income of one goods train service for a day. `runs` is the share of trains that ran, `week` how full the weekday is. Null when nobody has a contract for it. */

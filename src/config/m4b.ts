@@ -64,7 +64,8 @@ export const GOODS = {
   terminal: { cost: 9_000_000, days: 240 }, years: 4, prices: [0.7, 0.82, 0.94], // [I] shares of the highest price that still equals the road
   keep: 0.85, penalty: 0.25, maxMisses: 4, runDays: 330, setup: 400_000, // [I]
 };
-export const freightStock = (gauge: number): StockId => (gauge === 1435 ? 'stdFreight' : 'freightLoco');
+/** Goods trains use the wire where it reaches all the way. */
+export const freightStock = (gauge: number, wired = false): StockId => (gauge === 1435 ? 'stdFreight' : wired ? 'electricLoco' : 'freightLoco');
 
 // ---- to the station and back, tickets, information ----
 export const LAST = {
@@ -80,4 +81,4 @@ export const LATE_MODE = { chance: 0.07, condition: 10, run: 1.03, wear: 0.012 }
 
 export const ACT4 = { target: 4_000, months: 3, need: 3 }; // [I] riders a day in Sabah
 export const ACT6 = { target: 45_000, months: 3, need: 3 }; // [I] tonnes a month in Sarawak
-export const FUND = { sabah: 75_000_000, sarawak: 45_000_000 }; // [I] paid once, when the region opens
+export const FUND = { sabah: 92_000_000, sarawak: 52_000_000 }; // [I] paid once, when the region opens. Raised in Milestone 8 to cover the wire of the first line

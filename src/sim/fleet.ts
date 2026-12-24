@@ -8,6 +8,7 @@ import { dropJob, ownBid, payIn, shopFree, shopTrain, addJob } from './factory';
 import type { Game, Result } from './game';
 import { levelOf } from './progress';
 import { rel } from './projects';
+import { wireIn } from './power';
 import { rand, signed } from './rng';
 import type { TrainBid, FleetState, GameState, Order, RegionId, StockId, TrainUnit } from './types';
 
@@ -173,7 +174,7 @@ function unit(g: Game, type: StockId, region: RegionId, depot: string, more: Par
 export interface UsedOffer { key: string; type: StockId; n: number; built: number; price: number; condition: number; regauge: boolean }
 /** Trains that other railways sell. The list changes twice a year. */
 export function usedOffers(g: Game, r: RegionId): UsedOffer[] {
-  const st = g.state, half = Math.floor(st.day / USED.every), types = (Object.keys(PRICE) as StockId[]).filter((x) => !tooHeavy(g, r, x) && !STOCK[x].gauge && (r === 'peninsula' || !STOCK[x].electric));
+  const st = g.state, half = Math.floor(st.day / USED.every), types = (Object.keys(PRICE) as StockId[]).filter((x) => !tooHeavy(g, r, x) && !STOCK[x].gauge && (!STOCK[x].electric || wireIn(g, r)));
   return Array.from({ length: USED.offers }, (_, i) => { const key = `${r}-${half}-${i}`, x = (k: string) => rand(st.seed, k, half, r + i), type = types[Math.floor(x('used-type') * types.length)], age = USED.age[0] + Math.floor(x('used-age') * (USED.age[1] - USED.age[0])), regauge = x('used-gauge') < 0.35, condition = Math.round(78 - age * 0.9 + x('used-cond') * 14); return { key, type, n: 1 + Math.floor(x('used-n') * 4), built: 2027 + Math.floor(st.day / YEAR) - age, condition, regauge, price: round(PRICE[type]! * dearer(g) * (USED.price * (1 - (age - 13) * 0.025) + (regauge ? USED.regauge : 0)) * (0.7 + condition / 200)) }; }).filter((o) => !st.fleet.sold.includes(o.key));
 }
 export function buyUsed(g: Game, r: RegionId, key: string): Result {
@@ -247,5 +248,5 @@ export const setFleet = (g: Game, what: 'hire' | 'outside' | 'agency' | 'help', 
 export function newFleet(st: Pick<GameState, 'trains' | 'depots' | 'services'>): FleetState {
   const n = (id: string) => st.trains.filter((t) => t.depot === id && t.status !== 'retired').length, on = (r: RegionId) => st.trains.filter((t) => t.region === r && t.service && st.services.find((s) => s.id === t.service)?.status === 'running').length, own = (r: RegionId) => st.trains.filter((t) => t.region === r && t.tenure === 'owned' && t.status !== 'retired').length;
   const room = Object.fromEntries(st.depots.map((d) => [d.id, Math.max(DEPOT.min, Math.ceil(n(d.id) * DEPOT.spare))])), crew = (r: RegionId) => ({ drivers: Math.ceil(on(r) * CREW.perSet * CREW.spare), techs: Math.ceil(own(r) * CREW.techPerTrain * CREW.spare), training: [] });
-  return { orders: [], options: [], coming: [], sold: [], works: [], depots: room, first: { ...room }, check: { peninsula: 1, sabah: 1, sarawak: 1 }, crew: { peninsula: crew('peninsula'), sabah: crew('sabah'), sarawak: crew('sarawak') }, staff: {}, cars: { peninsula: { wagon: 0, coach: 0 }, sabah: { wagon: 0, coach: 0 }, sarawak: { wagon: 0, coach: 0 } }, hire: true, agency: true, outside: true, know: 0, road: { list: [], coming: [], room: 30, spares: false }, volt: { regen: false, solar: {}, backup: {}, out: {}, fixed: -1 } };
+  return { orders: [], options: [], coming: [], sold: [], works: [], depots: room, first: { ...room }, check: { peninsula: 1, sabah: 1, sarawak: 1 }, crew: { peninsula: crew('peninsula'), sabah: crew('sabah'), sarawak: crew('sarawak') }, staff: {}, cars: { peninsula: { wagon: 0, coach: 0 }, sabah: { wagon: 0, coach: 0 }, sarawak: { wagon: 0, coach: 0 } }, hire: true, agency: true, outside: true, know: 0, road: { list: [], coming: [], room: 30, spares: false }, volt: { regen: false, solar: {}, backup: {}, out: {}, did: {}, battery: {}, calm: false, fixed: -1 } };
 }

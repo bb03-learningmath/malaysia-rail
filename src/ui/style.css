@@ -110,3 +110,4 @@ body:not(.explain) :is(#panel,#inspect) .why{display:none}
 .help{float:right;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-weight:600}.help[aria-pressed=true]{background:var(--deep,#143c3c);color:#fff}#inspect .help{margin-right:8px}
 .fold,.group{border-top:1px solid var(--rule);margin:0}.fold>summary,.group>summary{padding:8px 2px;min-height:38px}.fold>summary h3{display:inline;margin:0}.fold[open]{padding-bottom:10px}.group>summary .n{float:right}.group .svc{padding-left:18px}
 .colhead{clear:right;text-align:right;margin:0;color:var(--soft)}
+@media (max-width: 480px) { .case { font-size: 0.8rem; } .case th, .case td { padding-inline: 3px; white-space: normal; overflow-wrap: anywhere; } }

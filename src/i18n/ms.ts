@@ -6,9 +6,10 @@ import { m4bms } from './m4b';
 import { m5ms } from './m5';
 import { m6ms } from './m6';
 import { m7ms } from './m7';
+import { m8ms } from './m8';
 /** Teks Bahasa Melayu. Draft translation: needs a check by a fluent speaker (see README). */
 export const ms: Record<TextKey, string> = {
-  ...m2ms, ...m3ms, ...m4ms, ...m4bms, ...m5ms, ...m6ms, ...m7ms,
+  ...m2ms, ...m3ms, ...m4ms, ...m4bms, ...m5ms, ...m6ms, ...m7ms, ...m8ms,
   'app.title': 'Restoring Malayan Rail', 'app.loading': 'Memuatkan rangkaian…', 'app.failed': 'Permainan tidak dapat dimulakan. {why}', 'app.skip': 'Terus ke perkhidmatan',
   'app.map': 'Peta kereta api. Guna Cari atau panel untuk mencapai laluan dan stesen dengan papan kekunci.', 'app.panel': 'Pengurusan wilayah', 'app.details': 'Butiran perkara yang dipilih',
   'region.peninsula': 'Semenanjung', 'region.sabah': 'Sabah', 'region.sarawak': 'Sarawak', 'region.group': 'Wilayah',

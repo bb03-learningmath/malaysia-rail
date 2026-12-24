@@ -70,7 +70,7 @@ export const DESIGN7 = { cost: 70_000_000, days: 720, energy: 0.93, keep: 0.92, 
 export const WORKSHELP = { perMonth: 22_000, months: 5, minShare: 0.35, suppliers: 90_000_000 }; // [I] the manager keeps this many months of work in the book
 /** Steady orders: the agency orders the same small number of trains again and again. */
 export const STEADY = { every: 180, sets: [1, 2, 3, 4, 6] }; // [I]
-export const TYPES7: StockId[] = ['shuttleDmu', 'commuterEmu', 'expressEmu', 'ruralRailcar']; // what the factory can build: trains with their own motors
+export const TYPES7: StockId[] = ['shuttleDmu', 'commuterEmu', 'expressEmu', 'ruralRailcar', 'regionalEmu']; // what the factory can build: trains with their own motors
 
 export const ACT5 = { need: 4, profitMonths: 12 }; // [I]
 

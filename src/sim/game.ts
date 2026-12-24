@@ -25,7 +25,8 @@ import { countRush, goodsMood, holidayOn, moodOf, seasonDay } from './season';
 import { helpMonth } from './staff';
 import { crossingsDay, trainsOver } from './crossings';
 import { fundsDay, moneyDay, moneyMonth } from './finance';
-import { comfortMin, drawOf, flowOf, isPiece, pieceCost, rentPerDay } from './station';
+import { liftsDay, quietEnough, comfortMin, drawOf, flowOf, isPiece, pieceCost, rentPerDay } from './station';
+import { SMALL } from '../config/m8';
 import { catchments, computeDemand, planTrip, stockOf, type DemandResult } from './demand';
 import { haversineKm, RailGraph, type Way } from './graph';
 import { averageDay, runDay, type DayRun } from './operations';
@@ -83,7 +84,7 @@ export function newExtras(seed: number, net: Network, cond: GameState['edgeCondi
 export function newGame(seed: number, net: Network, open: OpeningData): GameState {
   const g = new RailGraph(net), edgeCondition = firstEdgeConditions(seed, g);
   const st: GameState = {
-    version: 10, seed, day: 0, minute: CALENDAR.dayStart,
+    version: 11, seed, day: 0, minute: CALENDAR.dayStart,
     regions: { peninsula: newRegion('peninsula'), sabah: newRegion('sabah'), sarawak: newRegion('sarawak') },
     services: structuredClone(open.services), fares: structuredClone(open.fares), trains: [], depots: makeDepots(g), fleet: null as unknown as GameState['fleet'],
     edgeCondition, stationCondition: Object.fromEntries(net.stations.filter((s) => s.playable && s.status === 'open').map((s) => [s.id, firstCondition(seed, s.id)])),
@@ -163,7 +164,7 @@ export class Game {
   nearPool(e: Edge) { const d = this.state.depots.find((x) => x.id === this.state.tools.pool); if (!d || !this.has('rapid')) return false; const s = this.graph.stations.get(d.station)!, c = e.coords[0]; return haversineKm(s.lon, s.lat, c[0], c[1]) < 120; }
   /** Section of today's map at a distance along a section of the original map. */
   edgeAt(root: string, km: number) { let best = root, from = 0; for (const c of this.state.changes) if (c.kind === 'addStation' && c.onEdge === root && c.atKm < km && c.atKm > from) { from = c.atKm; best = `${root}+${c.station.id}`; } return best; }
-  private tune(): Tune { const low = slowed(this), extra = Object.keys(low).length ? { ...this.state.slow } : this.state.slow; for (const e in low) extra[e] = (extra[e] ?? 0) + low[e]; return { turnround: this.has('turnround') ? 13 : TIMETABLE.turnroundMin, stop: this.has('boarding') ? 0.95 : 1, run: (this.has('gentle') ? 1.01 : 1) * (this.state.player.late ? LATE_MODE.run : 1), extra, quick: { at: new Set(Object.entries(this.state.fit).filter(([, f]) => f.raise).map(([id]) => id)), stop: PIECE_EFFECT.raiseStop } }; }
+  private tune(): Tune { const low = slowed(this), extra = Object.keys(low).length ? { ...this.state.slow } : this.state.slow; for (const e in low) extra[e] = (extra[e] ?? 0) + low[e]; return { turnround: this.has('turnround') ? 13 : TIMETABLE.turnroundMin, stop: this.has('boarding') ? 0.95 : 1, run: (this.has('gentle') ? 1.01 : 1) * (this.state.player.late ? LATE_MODE.run : 1), extra, quick: { at: new Set(Object.entries(this.state.fit).filter(([, f]) => f.raise).map(([id]) => id)), stop: PIECE_EFFECT.raiseStop, boards: new Set(Object.entries(this.state.fit).filter(([, f]) => f.boards).map(([id]) => id)), board: SMALL.boards } }; }
 
   // ---- forecast ----
 
@@ -231,7 +232,7 @@ export class Game {
     let a = 0, b = 0; for (const [lon, lat, p, km] of this.own(id, served)) if (km < 1) { if (dx * (lat - s.lat) - dy * (lon - s.lon) > 0) a += p; else b += p; }
     return a + b ? Math.min(a, b) / (a + b) : 0;
   }
-  private savedAt(id: string, served: string[]) { const f = this.state.fit[id]; return comfortMin(this, id) + (this.state.live ? LIVE.saves : 0) + (f ? (f.gate ? ACCESS.gateSaveMin * this.farSide(id, served) : 0) + (f.shelter ? ACCESS.shelterSaveMin / 2 : 0) : 0); }
+  private savedAt(id: string, served: string[]) { const f = this.state.fit[id]; return comfortMin(this, id) + (this.state.live ? LIVE.saves : 0) + (f ? (f.gate || f.footpath && quietEnough(this, id) ? ACCESS.gateSaveMin * (f.gate ? 1 : 0.7) * this.farSide(id, served) : 0) + (f.shelter ? ACCESS.shelterSaveMin / 2 : 0) : 0); }
   /** Trains a day each way at a station, and a mark of their timetable that buses can be timed to. */
   trainsAt(id: string): { trips: number; mark: string } { const s = this.state.services.filter((x) => x.status === 'running' && x.fare && x.stops.includes(id)); return { trips: s.reduce((a, x) => a + x.tripsPerDay, 0), mark: s.map((x) => `${x.id}:${x.tripsPerDay}:${x.firstDep}:${x.lastDep}:${x.peakExtra ?? 0}`).sort().join() }; }
   inStep(b: BusRoute) { return b.timedTo !== null && (b.timedTo === this.trainsAt(b.station).mark || (b.follow && this.has('follow'))); }
@@ -239,7 +240,7 @@ export class Game {
     const here = services.filter((s) => s.status === 'running' && s.stops.includes(id) && onTime[s.id] !== undefined), n = here.reduce((a, s) => a + s.tripsPerDay, 0) || 1;
     const share = here.reduce((a, s) => a + (1 - onTime[s.id]) * s.tripsPerDay, 0) / n, mean = here.reduce((a, s) => a + delay[s.id] * s.tripsPerDay, 0) / n, late = { share, min: share > 0.01 ? Math.min(60, Math.max(5, mean / share)) : 5 };
     const trips = this.trainsAt(id).trips, routes = this.state.buses.filter((b) => b.station === id && b.status === 'running'), waits = Object.fromEntries(routes.map((b) => [b.id, changeWait({ ...b, trips: b.trips * running(this, b) }, trips, this.inStep(b), late)]));
-    const saved = this.state.fit[id]?.busBay ? ACCESS.bayWalkMin + ACCESS.bayCoverMin : 0;
+    const saved = this.state.fit[id]?.busBay ? ACCESS.bayWalkMin + ACCESS.bayCoverMin + (this.state.fit[id].busStation ? SMALL.station : 0) + (this.state.fit[id].walks ? SMALL.walks / 2 : 0) : 0;
     return { ...accessGain(this.graph, this.own(id, served), id, routes.map((b) => (this.state.ticket ? { ...b, fare: b.fare * TICKET.bus } : b)).map((route) => ({ route, wait: waits[route.id].wait })), saved, roadNet(this).at(id).jam), waits, full: [] };
   }
   private extraChance(r: RegionId) { return (this.monsoon(r) + (this.state.player.late ? LATE_MODE.chance : 0)) * less(this, 'recovery') - DELAY.chance * gain(this, 'recovery'); }
@@ -299,7 +300,7 @@ export class Game {
       if (kind === 'edge') this.alert(st.regions[region].autoCare && !this.focus(id) ? 'info' : 'warning', region, { key: 'alert.poorTrack', args: { part: '@part.' + part, value } }, { kind: 'edge', id });
       else this.alert('info', region, { key: 'alert.poorTrain', args: { id: id.toUpperCase(), value } });
     }, (id) => this.graph.edges.get(id)!.region, (id) => (wear[id] ?? 0) * less(this, 'wear') + this.monsoon(this.graph.edges.get(id)!.region) * CONDITION.wetWear + (st.player.late ? LATE_MODE.wear : 0), MISREAD * (this.has('trackWalk') ? 0.5 : 1), (t) => careOf(this, t));
-    crossingsDay(this, this.trainsOver()); evening(this); projectsDay(this); fundsDay(this); questsDay(this); actDay(this); linesDay(this); govDay(this); roadsDay(this); cityDay(this); actsDay(this); seasonDay(this); roadDay(this); fleetDay(this); factoryDay(this); voltDay(this); finalDay(this);
+    crossingsDay(this, this.trainsOver()); evening(this); projectsDay(this); fundsDay(this); questsDay(this); actDay(this); linesDay(this); govDay(this); roadsDay(this); cityDay(this); actsDay(this); seasonDay(this); roadDay(this); fleetDay(this); factoryDay(this); voltDay(this); liftsDay(this); finalDay(this);
     if (st.tools.watch && this.has('bridgeWatch')) { const c = st.edgeCondition[st.tools.watch]?.bridges; if (c) { c.known = Math.round(c.now); c.seen = st.day; } }
     if (st.tools.crewsDue === st.day && st.day > 0) { st.regions.peninsula.crews++; this.alert('info', 'peninsula', { key: 'alert.crew' }, { kind: 'care', id: '' }); }
     if (isMonthEnd(st.day)) {
@@ -338,7 +339,7 @@ export class Game {
     const spent = { v: 0 }, cost = (cat: Category, ref: string, amount: number) => { spent.v += amount; add(cat, ref, -amount); };
     if (dayOfMonth(day) === 1) add('grant', r, REGION_BUDGET[r].grantPerMonth * (1 - RESCUE.grantCut * Math.min(RESCUE.maxCuts, rs.rescues)));
     const out: DayResult = { day, riders: 0, onTime: 0, services: {} };
-    const volts = r === 'peninsula' ? voltCost(this) : 1;
+    const volts = voltCost(this);
     let okKm = 0, allKm = 0, settled = 0, target = 0;
     for (const s of services) {
       const sh = f.shape[s.id], k = stockOf(s), d = f.demand.services[s.id];
@@ -377,7 +378,7 @@ export class Game {
     let stations = 0;
     for (const id of this.served(r, f.timetable)) { const s = this.graph.stations.get(id)!; stations += s.kind === 'halt' || s.pop3 < COSTS.smallStationPeople ? COSTS.haltPerMonth : COSTS.stationPerMonth; }
     for (const [id, x] of Object.entries(st.fit)) if (this.graph.stations.get(id)?.region === r) for (const u of ['gate', 'shelter', 'busBay'] as const) if (x[u]) stations += UPGRADES[u].upkeep;
-    for (const [id, x] of Object.entries(st.fit)) if (this.graph.stations.get(id)?.region === r) { for (const u of Object.keys(x) as (keyof typeof x)[]) if (u !== 'at' && u !== 'platformM' && isPiece(u)) stations += pieceCost(this, id, u).upkeep; if (x.shops) add('shops', id, rentPerDay(this, id, rs.boardings[id] ?? 0)); }
+    for (const [id, x] of Object.entries(st.fit)) if (this.graph.stations.get(id)?.region === r) { for (const u of Object.keys(x) as (keyof typeof x)[]) if (u !== 'at' && u !== 'platformM' && u !== 'liftOut' && isPiece(u)) stations += pieceCost(this, id, u).upkeep; if (x.shops) add('shops', id, rentPerDay(this, id, rs.boardings[id] ?? 0)); }
     cost('stations', r, (stations / DAYS) * less(this, 'stations'));
     cost('track', r, (this.trackCost(r) * MAINTENANCE[rs.upkeep].cost) / DAYS);
     for (const b of st.buses) if (b.region === r && b.status === 'running') {

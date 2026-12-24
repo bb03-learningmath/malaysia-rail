@@ -42,7 +42,7 @@ type Speed = keyof typeof SPEEDS;
 const SAVE = 'restoring-malayan-rail', LANG = SAVE + '-lang', LOW = SAVE + '-low', DAY = CALENDAR.dayEnd - CALENDAR.dayStart;
 let game: Game, map: GameMap, opening: OpeningData;
 let region: RegionId = 'peninsula', tab: V.Tab = 'story', sel: V.Sel = null, fleetType = '', tripTo = '', busAt = '', busGain: number[] = [], openBus = '', openLine: LineId | '' = '', planOnMap: LineId | '' = '', city: CityPlan | null = null, deal: Deal | null = null, ringAt = '';
-const linePlan: LinePlan = { route: 'new', wired: false, tracks: 1 };
+const linePlan: LinePlan = { route: 'new', tracks: 1 };
 const picked = new Set<string>(), work: V.View['work'] = { type: 'inspect', part: 'track', method: 'night' };
 /** The last alert the player has seen. Old alerts are dropped in long games, so this is the alert itself, not its number. */
 let seen: Alert | undefined;
@@ -257,7 +257,7 @@ $('#panel').addEventListener('input', (e) => { const x = e.target as HTMLInputEl
 $('#panel').addEventListener('change', (e) => {
   const x = e.target as HTMLSelectElement;
   if (x.dataset.s === 'fleet') { fleetType = x.value; panel(); } if (x.dataset.s === 'busAt') { busAt = x.value; busGain = busAt ? busEffects() : []; panel(); } if (x.dataset.s === 'autoCare') { game.state.regions[region].autoCare = (e.target as HTMLInputElement).checked; save(); } if (x.dataset.s === 'pool') { const r = game.useTool('pool', x.value); if (!r.ok) toast(say(r.why)); save(); render(); }
-  if (x.dataset.s === 'lineRoute') { linePlan.route = x.value as 'new'; setTrains(); panel(); } if (x.dataset.s === 'lineWired') { linePlan.wired = (e.target as HTMLInputElement).checked; panel(); } if (x.dataset.s === 'lineDouble') { linePlan.tracks = (e.target as HTMLInputElement).checked ? 2 : 1; panel(); }
+  if (x.dataset.s === 'lineRoute') { linePlan.route = x.value as 'new'; setTrains(); panel(); } if (x.dataset.s === 'lineDouble') { linePlan.tracks = (e.target as HTMLInputElement).checked ? 2 : 1; panel(); }
   if (x.dataset.s === 'fplan') { if (x.dataset.f === 'type') { fleetPlan.type = x.value as StockId; panel(); } }
   if (x.dataset.s === 'fspec' || x.dataset.s === 'fterm') { const list = x.dataset.s === 'fspec' ? 'options' : 'terms', id = x.dataset.id!; fleetPlan[list] = (e.target as HTMLInputElement).checked ? [...fleetPlan[list], id] : fleetPlan[list].filter((y) => y !== id); panel(); }
   if (x.dataset.s === 'wtype') { worksPlan.type = x.value as StockId; panel(); }
@@ -266,7 +266,6 @@ $('#panel').addEventListener('change', (e) => {
   if (x.dataset.s === 'fswitch') { fleetSwitch(game, x.dataset.id!, (e.target as HTMLInputElement).checked); save(); render(); }
   if (x.dataset.s === 'fpost') { appoint(game, x.dataset.id as 'fleet', x.value); save(); render(); }
   if (x.dataset.s === 'help') { setHelp(game, x.dataset.id as 'buses', (e.target as HTMLInputElement).checked); save(); setTrains(); render(); }
-  if (x.dataset.s === 'lineGauge') { linePlan.gauge = x.value === '1435' ? 1435 : 1000; panel(); }
   if (x.dataset.s === 'deal') { const p = game.state.projects.find((q) => q.stage === 'deal' || q.ask === 'deal'); if (p) { deal = { ...dealOf(view(), p), [x.dataset.f!]: ['owner', 'operator', 'over'].includes(x.dataset.f!) ? x.value : Number(x.value) }; panel(); } }
   if (x.dataset.s === 'operator' || x.dataset.s === 'hands') { openBus = x.dataset.id!; const r = x.dataset.s === 'operator' ? act(game, region, ['operator', x.dataset.id!, x.value]) : game.editBus(x.dataset.id!, { hands: (e.target as HTMLInputElement).checked }); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (x.dataset.s === 'careBudget') { const r = setCare(game, game.state.buses2.care, Number(x.value) * 1e6); if (!r.ok) toast(say(r.why)); save(); render(); }
@@ -442,7 +441,7 @@ function newService() {
   const opt = list.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
   const d = dialog(`<h2>${t('n.title')}</h2><p>${t('n.intro', { cost: rm(COSTS.newServiceFee) })}</p><form class="grid" id="ns">
     <label>${t('n.from')}<select name="from">${opt}</select></label><label>${t('n.to')}<select name="to">${opt}</select></label>
-    <label>${t('n.calls')}<select name="calls"><option value="all">${t('n.all')}</option><option value="ends">${t('n.ends')}</option></select></label><label>${t('e.stock')}<select name="stock">${V.stockOptions(region === 'sabah' ? 'ruralRailcar' : 'shuttleDmu', false, region === 'sarawak')}</select></label>
+    <label>${t('n.calls')}<select name="calls"><option value="all">${t('n.all')}</option><option value="ends">${t('n.ends')}</option></select></label><label>${t('e.stock')}<select name="stock">${V.stockOptions(region === 'sabah' ? 'ruralRailcar' : region === 'sarawak' ? 'regionalEmu' : 'shuttleDmu', false, region === 'sarawak')}</select></label>
     <label>${t('e.trips')}<input name="trips" type="number" min="1" max="${TIMETABLE.sampleTripsMax}" value="8" required></label><label>${t('e.perKm')}<input name="perkm" type="number" step="0.005" min="0" max="${FARE_LIMITS.perKmMax}" value="0.11" required></label>
     <p class="wide error" role="alert" id="nserr"></p><div class="wide row"><button class="main">${t('n.go')}</button><button type="button" data-a="x">${t('n.cancel')}</button></div></form>`);
   $('#ns').onsubmit = (e) => {

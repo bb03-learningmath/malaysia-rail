@@ -20,10 +20,11 @@ import { patternOf, setLast, setLive, setTicket } from '../sim/last';
 import { runThrough, startFinal, stopFinal } from '../sim/final';
 import { worksAct, type WorksPlan } from './factory';
 import { fleetAct, type FleetPlan } from './fleet';
+import { answerOutage } from '../sim/volt';
 import type { CareId, Deal, LineId, MeasureId, RegionId, UpgradeId } from '../sim/types';
 
 const OK: Result = { ok: true };
-export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d = '', e = '']: string[], terms?: Deal, plan?: FleetPlan, works?: WorksPlan): Result {
+export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d = '']: string[], terms?: Deal, plan?: FleetPlan, works?: WorksPlan): Result {
   const st = g.state;
   switch (what) {
     case 'accept': return accept(g, a);
@@ -34,12 +35,14 @@ export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d 
     case 'upgrade': return propose(g, 'upgrade', [a], b as UpgradeId, { slot: c === '' ? undefined : +c, method: d === 'close' ? 'close' : 'night' });
     case 'study': return studyLine(g, a as LineId);
     case 'reserve': return reserveLine(g, a as LineId, b as 'new');
-    case 'line': return propose(g, 'line', [a], undefined, { route: b as 'new', wired: c === '1', tracks: d === '2' ? 2 : 1, ...(e === '1435' ? { gauge: 1435 as const } : {}) });
+    case 'line': return propose(g, 'line', [a], undefined, { route: b as 'new', tracks: c === '2' ? 2 : 1 });
     case 'fl': return plan ? fleetAct(g, region, [a, b, c, d], plan) : g.no('gone');
     case 'wk': return works ? worksAct(g, region, [a, b, c], works) : g.no('gone');
     case 'through': return runThrough(g, a, b);
     case 'final': return a === 'start' ? startFinal(g) : stopFinal(g);
     case 'rush': return setRush(g, +a as 0);
+    case 'outage': return answerOutage(g, a, b as 'feed');
+    case 'calm': st.fleet.volt.calm = a === '1'; g.choice(); return OK;
     case 'event': return answerEvent(g, a);
     case 'master': return master(g, a);
     case 'paint': return setPaint(g, +a);

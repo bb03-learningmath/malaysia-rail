@@ -50,7 +50,7 @@ export function disruption(g: Game, r: RegionId): Disruption {
   const crew = st.works.length ? staffed(g, r) : null;
   for (const w of st.works) if (w.region === r && w.method !== 'night' && crew!.has(w.id) && (w.method === 'full' || weekday(st.day) >= 5)) { d.blocked.set(w.edge, 'all'); if (w.buses) d.buses.add(w.edge); }
   for (const p of st.projects) if (p.region === r && (p.kind === 'double' || p.kind === 'wire') && p.stage === 'build' && p.method === 'close' && !p.ask) { d.blocked.set(p.at, 'all'); d.buses.add(p.at); }
-  if (r === 'peninsula') for (const [e, min] of Object.entries(voltSlow(g))) d.slow.set(e, (d.slow.get(e) ?? 0) + min);
+  for (const [e, min] of Object.entries(voltSlow(g, r))) d.slow.set(e, (d.slow.get(e) ?? 0) + min);
   d.any = !!(d.blocked.size || d.slow.size || d.stranded.size);
   return d;
 }

@@ -1,5 +1,6 @@
+import type { OutageAnswer } from '../config/m8';
 export type RegionId = 'peninsula' | 'sabah' | 'sarawak';
-export type StockId = 'commuterEmu' | 'expressEmu' | 'dieselLoco' | 'shuttleDmu' | 'ruralRailcar' | 'freightLoco' | 'coach' | 'stdDmu' | 'stdFreight';
+export type StockId = 'commuterEmu' | 'expressEmu' | 'dieselLoco' | 'shuttleDmu' | 'ruralRailcar' | 'freightLoco' | 'coach' | 'stdDmu' | 'stdFreight' | 'regionalEmu' | 'electricLoco';
 /** `unverified`: reported somewhere, but the source itself has not been read yet. */
 export type Label = 'sourced' | 'estimated' | 'invented' | 'unverified';
 export type LineStatus = 'open' | 'disused' | 'abandoned' | 'construction' | 'proposed';
@@ -170,10 +171,12 @@ export interface BusRoute {
   operator?: string; /** Kept in the player's own hands when a manager runs the rest. */ hands?: boolean;
 }
 /** Works added with Milestone 3. */
-export type PieceId = 'moto' | 'bridge' | 'gates' | 'cross' | 'lifts' | 'raise' | 'comfort' | 'shops' | 'drainage';
+export type PieceId = 'moto' | 'bridge' | 'gates' | 'cross' | 'lifts' | 'raise' | 'comfort' | 'shops' | 'drainage' | SmallId;
+/** Small works, each with its own effect. */
+export type SmallId = 'sheet' | 'helpPoint' | 'boards' | 'walks' | 'cool' | 'ramps' | 'passage' | 'footpath' | 'busStation';
 export type UpgradeId = 'gate' | 'shelter' | 'busBay' | 'platform' | PieceId;
 /** What has been built at a station. `at` says where: a plot number, or the place of the second footbridge. */
-export type StationFit = Partial<Record<Exclude<UpgradeId, 'platform'>, true>> & { platformM?: number; at?: Partial<Record<UpgradeId, number>> };
+export type StationFit = Partial<Record<Exclude<UpgradeId, 'platform'>, true>> & { platformM?: number; at?: Partial<Record<UpgradeId, number>>; /** Day the broken lifts work again. */ liftOut?: number };
 export type UrbanMode = 'bus' | 'brt' | 'tram' | 'metro';
 export type GroupKey = 'car' | 'moto' | 'none';
 export type DevPlan = 'compact' | 'affordable' | 'traders' | 'capture' | 'market' | 'protect';
@@ -229,7 +232,7 @@ export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 10; seed: number;
+  version: 11; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -298,14 +301,14 @@ export interface CrewState { drivers: number; techs: number; training: { day: nu
 export interface FleetState {
   orders: Order[]; /** Rights to buy more on old terms. */ options: { type: StockId; region: RegionId; maker: string; specs: string[]; terms: string[]; price: number; bend: number; days: number; n: number; until: number }[];
   coming: { day: number; region: RegionId; type: StockId; n: number; built: number; condition: number }[]; sold: string[];
-  works: { what: 'depot' | 'yard' | 'regen' | 'solar' | 'backup'; at: string; region: RegionId; day: number }[];
+  works: { what: 'depot' | 'yard' | 'regen' | 'solar' | 'backup' | 'battery'; at: string; region: RegionId; day: number }[];
   /** Places for trains by depot, now and at the start. */ depots: Record<string, number>; first: Record<string, number>;
   check: Record<RegionId, 0 | 1 | 2>; crew: Record<RegionId, CrewState>; staff: Partial<Record<'fleet' | 'buyer' | 'people' | 'power', string>>;
   cars: Record<RegionId, { wagon: number; coach: number }>;
   /** Staff hire and train people by themselves. */ hire: boolean; /** Borrowed people fill gaps. */ agency: boolean; /** Trains without a place go to workshops of others. */ outside: boolean;
   /** Contracts that taught the workshops something. */ know: number;
   road: { list: { kind: 'diesel' | 'electric' | 'tram'; n: number; day: number }[]; coming: { kind: 'diesel' | 'electric' | 'tram'; n: number; day: number }[]; room: number; spares: boolean };
-  volt: { regen: boolean; solar: Record<string, true>; backup: Record<string, true>; /** Feeding points out of order, and the day they come back. */ out: Record<string, number>; fixed: number };
+  volt: { regen: boolean; solar: Record<string, true>; backup: Record<string, true>; /** Feeding points out of order, and the day they come back. */ out: Record<string, number>; fixed: number; /** What the player did about each point that is out, with the day it starts to help. */ did: Record<string, Partial<Record<OutageAnswer, number>>>; battery: Record<string, true>; /** No random outages. */ calm: boolean };
 }
 
 // ---- The factory ----

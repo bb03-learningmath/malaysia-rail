@@ -35,6 +35,16 @@ export const PIECES: Record<PieceId, { cost: number; days: number; upkeep: numbe
   comfort:  { cost: 3_000_000,  days: 80,  upkeep: 16_000, place: 'hall',  fund: 'stations' },
   shops:    { cost: 4_000_000,  days: 90,  upkeep: 5_000,  place: 'plot',  fund: 'stations' },
   drainage: { cost: 5_000_000,  days: 100, upkeep: 4_000,  place: 'hall',  fund: 'stations' },
+  // Small works. A halt pays about an eighth of these prices.
+  sheet:      { cost: 160_000,   days: 21,  upkeep: 1_500,  place: 'hall', fund: 'access' },
+  helpPoint:  { cost: 650_000,   days: 35,  upkeep: 9_000,  place: 'hall', fund: 'access' },
+  boards:     { cost: 900_000,   days: 40,  upkeep: 3_000,  place: 'hall', fund: 'stations' },
+  walks:      { cost: 3_200_000, days: 75,  upkeep: 4_000,  place: 'hall', fund: 'access' },
+  cool:       { cost: 1_400_000, days: 45,  upkeep: 14_000, place: 'hall', fund: 'stations' },
+  ramps:      { cost: 6_000_000, days: 130, upkeep: 3_000,  place: 'hall', fund: 'access', twoSides: true },
+  passage:    { cost: 9_500_000, days: 210, upkeep: 12_000, place: 'hall', fund: 'access', twoSides: true },
+  footpath:   { cost: 700_000,   days: 50,  upkeep: 6_000,  place: 'hall', fund: 'access', twoSides: true },
+  busStation: { cost: 14_000_000, days: 240, upkeep: 26_000, place: 'hall', fund: 'access' },
 };
 export const SIZES = { halt: 0.12, local: 0.3, hub: 1 };                 // [I] share of the hub price
 /** Land beside the station. Distances are along the platform, as a share of its length from the middle. */

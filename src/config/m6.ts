@@ -2,7 +2,7 @@
 import type { RegionId, StockId } from '../sim/types';
 
 /** New trains in today's money, RM a set. [S] ten new electric sets for the southern shuttle: more than RM200 million (June 2026). The rest is worked out from that by number of cars and kind [E]. */
-export const PRICE: Partial<Record<StockId, number>> = { commuterEmu: 34_000_000, expressEmu: 38_000_000, shuttleDmu: 22_000_000, ruralRailcar: 9_000_000, dieselLoco: 31_000_000, freightLoco: 20_000_000, stdDmu: 26_000_000, stdFreight: 27_000_000 };
+export const PRICE: Partial<Record<StockId, number>> = { commuterEmu: 34_000_000, expressEmu: 38_000_000, shuttleDmu: 22_000_000, ruralRailcar: 9_000_000, regionalEmu: 21_000_000, electricLoco: 24_000_000, dieselLoco: 31_000_000, freightLoco: 20_000_000, stdDmu: 26_000_000, stdFreight: 27_000_000 };
 export type Currency = 'EUR' | 'JPY' | 'CNY' | 'KRW' | 'MYR';
 /** Four invented builders. Below 1 is better for energy, keep (upkeep) and faults. */
 export interface Maker { id: string; name: string; cur: Currency; price: number; energy: number; keep: number; faults: number; life: number; days: number; late: number; bend: number }
@@ -43,7 +43,7 @@ export const LEASE = { years: 5, factor: 0.8, max: 10 };        // [I] a fixed t
 export const OLD = { from: 25, perYear: 0.02, sell: 0.45, life: 40 }; // [E] trains cost more to keep with age
 export const MIX = { perFamily: 0.015 };                       // [I] each further builder's family needs its own parts and training
 export const CARS6: Record<'wagon' | 'coach', { price: number; hire: number; keep: number; types: StockId[] }> = { // [E]
-  wagon: { price: 450_000, hire: 5_500, keep: 700, types: ['freightLoco', 'stdFreight'] }, coach: { price: 2_600_000, hire: 22_000, keep: 4_000, types: ['dieselLoco'] },
+  wagon: { price: 450_000, hire: 5_500, keep: 700, types: ['freightLoco', 'stdFreight', 'electricLoco'] }, coach: { price: 2_600_000, hire: 22_000, keep: 4_000, types: ['dieselLoco'] },
 };
 
 // ---- depots and care ----

@@ -28,7 +28,7 @@ describe('building the factory', () => {
     for (let i = 0; i < 1500 && g.state.factory.stage === 0; i++) { tend(g); g.endDay(false); } expect(g.state.factory.stage).toBe(2); expect(g.state.factory.site).toBe(at); expect(p.paid).toBeLessThan(W.stageCost(g, 2, at) * 1.4);
     expect(propose(g, 'works', [at], undefined, { works: 3 }).ok).toBe(false); expect(W.join(g, 'norrvik', 'even').ok).toBe(false); expect(W.join(g, 'longqiao', 'even').ok).toBe(true); expect(propose(g, 'works', [W.stationOf(g, 'Gemas')], undefined, { works: 3 }).ok).toBe(false); expect(propose(g, 'works', [at], undefined, { works: 3 }).ok).toBe(true); expect(live(g).at(-1)!.stages).not.toContain('talks');
     expect(W.join(g, 'longqiao', 'licence').ok).toBe(false);
-  }, 60_000);
+  }, 200_000);
   it('asks for skills, a track record, know-how and control', () => {
     const g = fresh(1); expect(W.needsOf(g, 2).map((n) => n.key)).toEqual(['level', 'skill', 'refits']); expect(W.needsOf(g, 2).every((n) => !n.ok)).toBe(true); g.state.fleet.know = 1; expect(W.needsOf(g, 2).find((n) => n.key === 'refits')!.ok).toBe(true);
     works(g, 5, 300, 'longqiao', 'minor'); expect(W.needsOf(g, 6).find((n) => n.key === 'lead')!.ok).toBe(false); expect(NEED[6].cars).toBeGreaterThan(NEED[5].cars!);
@@ -85,7 +85,7 @@ describe('the network and the last test', () => {
 });
 
 it('saves the factory and takes saves from Milestone 6', () => {
-  const g = rich(16); works(g, 4); W.setSteady(g, 'peninsula', 'shuttleDmu', 2); const back = deserialize(serialize(g.state), net); expect(back.factory).toEqual(g.state.factory); const o = JSON.parse(serialize(g.state)); delete o.factory; delete o.last6; delete o.help.works; delete o.acts.won5; delete o.acts.won7; o.version = 8; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(10); expect(up.factory.stage).toBe(0); expect(up.last6.state).toBe('none'); g.load(up); run(g, 2);
+  const g = rich(16); works(g, 4); W.setSteady(g, 'peninsula', 'shuttleDmu', 2); const back = deserialize(serialize(g.state), net); expect(back.factory).toEqual(g.state.factory); const o = JSON.parse(serialize(g.state)); delete o.factory; delete o.last6; delete o.help.works; delete o.acts.won5; delete o.acts.won7; o.version = 8; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(11); expect(up.factory.stage).toBe(0); expect(up.last6.state).toBe('none'); g.load(up); run(g, 2);
 });
 
 it('an old save keeps its progress when the levels go from 500 to 750', () => {

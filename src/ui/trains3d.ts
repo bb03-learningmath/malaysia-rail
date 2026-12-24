@@ -9,7 +9,7 @@ import type { Network, Station } from '../sim/types';
 import { RoutePath } from './path';
 
 const MAX_CARS = 3000, CAR_M = 20;
-const LIVERY: Record<string, number> = { commuterEmu: 0x35c4b5, expressEmu: 0xd9a21b, dieselLoco: 0x7a3b2e, shuttleDmu: 0xe0521b, ruralRailcar: 0x3f7d3a, coach: 0x8a5a00, freightLoco: 0x5d5344 };
+const LIVERY: Record<string, number> = { commuterEmu: 0x35c4b5, expressEmu: 0xd9a21b, dieselLoco: 0x7a3b2e, shuttleDmu: 0xe0521b, ruralRailcar: 0x3f7d3a, regionalEmu: 0x2f8fc4, electricLoco: 0x4a5a78, coach: 0x8a5a00, freightLoco: 0x5d5344 };
 const BOXES = [0x8b5e3c, 0x4e6b78, 0xa09a86, 0x6f7f5a];
 
 export class TrainLayer implements CustomLayerInterface {

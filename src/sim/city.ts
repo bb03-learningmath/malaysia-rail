@@ -4,6 +4,8 @@ import { BUS } from '../config/works';
 import { CITY, DELEGATE, DRIVERS, METRO, OPERATORS, URBAN, URBAN_SHARE } from '../config/m4';
 import { isMonthEnd } from './calendar';
 import type { Game, Result } from './game';
+import { feederAt } from './power';
+import { outageOf } from './volt';
 import { haversineKm } from './graph';
 import type { BusRoute, UrbanMode } from './types';
 
@@ -38,7 +40,9 @@ export const suggested = (people: number): UrbanMode => (people < CITY.busBelow 
 export const vehiclesOf = (b: BusRoute, jam = 0.3) => Math.max(1, Math.ceil((((roundKm(b) / speedOf(b, jam)) * 60 + 2 * BUS.layoverMin) * b.trips) / D.operatingMinutes));
 export const driversNeeded = (g: Game) => Math.ceil(g.state.buses.filter((b) => b.status === 'running' && (b.operator ?? 'own') === 'own').reduce((a, b) => a + vehiclesOf(b) * DRIVERS.perVehicle, 0));
 /** Share of the trips that really run: the operator's record, and a driver for every bus. */
-export const running = (g: Game, b: BusRoute) => operatorOf(b).reliable * ((b.operator ?? 'own') === 'own' ? Math.min(1, g.state.buses2.drivers / Math.max(1, driversNeeded(g))) : 1);
+export const running = (g: Game, b: BusRoute) => operatorOf(b).reliable * ((b.operator ?? 'own') === 'own' ? Math.min(1, g.state.buses2.drivers / Math.max(1, driversNeeded(g))) : 1) * tramPower(g, b);
+/** Trams stand still where the feeding point of their 750 V is out. */
+const tramPower = (g: Game, b: BusRoute) => (b.mode === 'tram' && Object.keys(g.state.fleet.volt.out).length ? outageOf(g, feederAt(g, b.station)) : 1);
 export function hireDrivers(g: Game, n: number): Result { const cost = n * DRIVERS.cost; if (!(n > 0 && n <= 400)) return g.no('amount'); if (g.state.regions.peninsula.cash < cost) return g.no('noCash'); g.pay('peninsula', 'buses', 'drivers', cost); g.state.buses2.training.push({ day: g.state.day + DRIVERS.train, n }); g.choice(); return { ok: true }; }
 
 export function setOperator(g: Game, id: string, op: string): Result { const b = g.state.buses.find((x) => x.id === id); if (!b || !OPERATORS[op]) return g.no('gone'); if ((b.mode === 'tram' || b.mode === 'metro') && op !== 'own') return g.no('tramOwn'); const spare = g.state.buses2.drivers - driversNeeded(g); b.operator = op; g.crewUp(spare); if (OPERATORS[op].local) relCouncil(g, g.graph.stations.get(b.station)?.district, 2); g.bump(); g.choice(); return { ok: true }; }

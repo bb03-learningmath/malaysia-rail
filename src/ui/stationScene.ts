@@ -12,7 +12,7 @@ export interface Spot { slot: number; x: number; z: number; w: number; d: number
 export type Point = [number, number, number];
 export interface Scene { boxes: Box[]; labels: Label[]; /** Ways out that people walk, as points. */ ways: Point[][]; people: number; length: number; near: number; plotZ: number; farZ: number; /** Angle of the track on the map, with the entrance side turned to the viewer. */ heading: number }
 const C = { ground: 0xe3e6da, ballast: 0xb8b4a6, rail: 0x3a4448, platform: 0xc9cdc4, edge: 0xf0d264, hall: 0x6f8f9b, roof: 0x8fa9b1, stair: 0xd9a43b, bridge: 0x7893a0, build: 0xe0521b, road: 0xf7f7f2, lift: 0x2b8f83, shop: 0xa9604a, bus: 0x1f7a4d, moto: 0x46565b, bay: 0xaeb7ae, canopy: 0x9c4a2c, water: 0x6fa1b5, gate: 0x17262b, dark: 0x1b2a2e };
-const LIVERY: Record<string, number> = { commuterEmu: 0x35c4b5, expressEmu: 0xd9a21b, dieselLoco: 0x7a3b2e, shuttleDmu: 0xe0521b, ruralRailcar: 0x3f7d3a, freightLoco: 0x5d5344 };
+const LIVERY: Record<string, number> = { commuterEmu: 0x35c4b5, expressEmu: 0xd9a21b, dieselLoco: 0x7a3b2e, shuttleDmu: 0xe0521b, ruralRailcar: 0x3f7d3a, regionalEmu: 0x2f8fc4, electricLoco: 0x4a5a78, freightLoco: 0x5d5344 };
 
 export function headingOf(g: Game, id: string): number {
   const s = g.graph.stations.get(id)!, e = g.graph.adj.get(s.node)?.find((x) => x.edge.playable)?.edge; if (!e) return 0;
@@ -54,6 +54,13 @@ export function sceneOf(g: Game, id: string, ghost?: { u: UpgradeId; slot?: numb
   if (has('bridge') && over) { const x = CROSSINGS_AT[at.bridge ?? 2] * L; crossing(x, col('bridge', C.bridge), false, 'bridge'); labels.push({ x, y: deck + 4.5, z: plats[0].z, key: 'up.bridge' }); box((x + hallX) / 2, 0, near + 1.5, Math.abs(x - hallX), 0.2, 2, col('bridge', C.platform)); }
   if (has('cross')) for (const s of [-1, 1]) for (const z of [0, 6.5 * s]) box(s * L * 0.2, 0.3, z + s * 3, 14, 0.2, 0.3, col('cross', C.rail));
   if (has('drainage')) for (const z of [farZ + 7, near + 0.4]) box(0, 0, z, L + 40, 0.12, 1.2, col('drainage', C.water));
+  // Small works that can be seen.
+  if (has('walks')) { box((hallX + PLOTS[0] * L) / 2, 3.1, near + H[2] + 5, Math.abs(PLOTS[0] * L - hallX) + 14, 0.2, 3, col('walks', C.canopy)); box(hallX, 3.1, (near + H[2] + plotZ + 16) / 2, 3, 0.2, plotZ + 14 - near - H[2], col('walks', C.canopy)); }
+  if (has('ramps') && over) for (const p of plats) for (let j = 0; j < 12; j++) box(hallX - 8 - j * 3.4, 0, p.z, 3.4, deck - j * 0.55, 1.8, col('ramps', C.stair));
+  if (has('footpath')) box(L / 2 + 8, 0, 0, 3, 0.45, 2 * near + 6, col('footpath', C.edge));
+  if (has('passage')) box(hallX + H[0] / 2 + 4, 0, (farZ + plotZ) / 2, 5, 0.35, plotZ - farZ + 10, col('passage', C.platform));
+  for (const [u, c, dx] of [['helpPoint', C.edge, 0.08], ['boards', C.lift, 0.2], ['sheet', C.shop, 0.02], ['cool', C.water, -0.1]] as const) if (has(u)) for (const p of plats) box(dx * L, high, p.z, 0.7, 2.2, 0.7, col(u, c));
+  if (has('busStation')) { box(L * 0.3, 0, plotZ + 27, L * 0.3, 0.2, 12, C.bay); for (const i of [-1, 0, 1]) { box(L * 0.3 + i * L * 0.1, 3.4, plotZ + 27, L * 0.08, 0.25, 9, col('busStation', C.canopy)); box(L * 0.3 + i * L * 0.1, 0.4, plotZ + 30, 11, 3, 2.6, C.bus); } }
   // Land beside the station.
   const plot = (u: UpgradeId, draw: (x: number) => void, key: string) => { if (!has(u)) return; const x = PLOTS[at[u] ?? 0] * L; box(x, 0, plotZ, L * 0.18, 0.2, 14, C.bay); draw(x); if (ghost?.u !== u) labels.push({ x, y: 5, z: plotZ, key }); };
   plot('moto', (x) => { const n = Math.max(6, Math.floor((L * 0.17) / 1.5)); for (let r = 0; r < 3; r++) for (let i = 0; i < n; i++) box(x - L * 0.085 + (i + 0.5) * ((L * 0.17) / n), 0.2, plotZ - 4.5 + r * 4.5, 0.6, 1, 1.9, col('moto', C.moto)); box(x, 3, plotZ, L * 0.17, 0.2, 5, col('moto', C.canopy)); }, 'up.moto');
