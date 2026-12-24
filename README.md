@@ -51,7 +51,7 @@ game. The Peninsula, Sabah and Sarawak each have their own money, with a report 
 
 The game has 750 levels. Each third opens a region for large projects:
 
-| Levels | Region | Acts |
+| Levels | Projects open in | Acts |
 |---|---|---|
 | 1 to 249 | Peninsula | 1 to 3 |
 | 250 to 499 | Sabah | 4 and 5 |

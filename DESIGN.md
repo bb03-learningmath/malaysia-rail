@@ -253,7 +253,7 @@ Southern Johor, starting January 2027. The passenger service is paused after ave
 | 1 | Map of all three regions, lines, stations, basic timetable, ridership, money | Time controls; every train stored as an individual asset; data model ready for later systems |
 | 2 | Southern Johor scenario, approvals | Maintenance and breakdowns; levels and quest framework; Act 1; basic feeder buses; basic station view |
 | 3 | Contractors, materials, construction | Full station upgrades |
-| 4 | Rest of the Peninsula, Sabah, Sarawak, trams, closed lines | Sarawak process; Acts 2 to 4; full last-mile systems and quest chain; national timetable tools |
+| 4 | Rest of the Peninsula, Sabah, Sarawak, trams, closed lines | Sarawak process; Acts 2, 3, 4 and 6; full last-mile systems and quest chain; national timetable tools |
 | 5 | Balancing, tutorial, events, languages | Complete translation; check levelling pace |
 | 6 | - | Rolling stock and contracts |
 | 7 | - | Local manufacturing; Acts 5 and 7; final balancing |
