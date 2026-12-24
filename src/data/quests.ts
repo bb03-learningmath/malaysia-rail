@@ -5,6 +5,7 @@
  * `branch` (first matching condition wins) and `end`. Conditions and effects are listed in src/sim/quests.ts.
  * `npm test` runs the validator over this file: unreachable stages, missing texts, unknown facts and impossible numbers.
  */
+import { AFTER } from './after';
 import { QUESTS5 } from './quests5';
 export interface Tx { en: string; ms: string }
 export type Cond = [fact: string, op: '<' | '<=' | '>' | '>=' | '==', value: number] | { all: Cond[] } | { any: Cond[] } | { not: Cond };
@@ -259,6 +260,7 @@ export function questTexts(lang: 'en' | 'ms'): Record<string, string> {
   const out: Record<string, string> = {};
   for (const q of QUESTS_DATA) {
     for (const k of ['title', 'people', 'cause', 'offer'] as const) out[`q.${q.id}.${k}`] = q[k][lang];
+    for (const k of ['lapse', 'later'] as const) out[`q.${q.id}.${k}`] = AFTER[q.id][k][lang === 'en' ? 0 : 1];
     for (const [id, s] of Object.entries(q.stages)) {
       if ('text' in s) out[`q.${q.id}.${id}`] = s.text[lang];
       if (s.type === 'choice') for (const c of s.choices) { for (const k of ['label', 'cost', 'result'] as const) out[`q.${q.id}.${id}.${c.id}.${k}`] = c[k][lang]; for (const e of c.effects) if (e.text) { out[`q.${q.id}.pay.${e.name}.${e.n}`] = e.text[lang]; out[`q.${q.id}.pay.${e.name}`] = e.text[lang]; /* the second key is for older saves */ } }

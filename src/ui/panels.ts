@@ -14,17 +14,19 @@ import { levelOf, lineRiders, majors, onOffer, pointsLeft } from '../sim/progres
 import { firmOf } from '../sim/building';
 import { edgeOf, guardOf, yearlyRisk } from '../sim/crossings';
 import { buildCost, estimateOf, live, measureCost, placeName, objectionRisk, siteOn } from '../sim/projects';
-import { placeOf, questOf, test } from '../sim/quests';
+import { questOf } from '../sim/quests';
 import { SKILLS } from '../data/skills';
-import type { Fault, MeasureId, Part, Project, WorkMethod, WorkType } from '../sim/types';
+import type { Alert, Fault, MeasureId, Part, Project, WorkMethod, WorkType } from '../sim/types';
 import { esc, fixed, int, pct, rm, tag } from './dom';
 import { actNow } from '../sim/acts';
+import { growBoard } from './life';
+import { goingRow, waiting, waitingRow } from './visit';
 import { workersPart } from './people';
 import { masteryPart, seasonPart } from './season';
 import { farPart, renewPart } from './borneo';
 import { latePart } from './network';
 import { DEPUTY, FIRM_CAST, GANG, GROUP_CAST, moodOf } from '../data/cast';
-import { face, loudest, projectScene, questFace, questTalk, talk } from './talk';
+import { face, loudest, projectScene, talk } from './talk';
 import { actPart, busMore, cityEditor, crewPart, modeName } from './south';
 import type { View } from './views';
 
@@ -39,35 +41,43 @@ const needSkill = (id: string) => `<small>${t('skill.needs', { name: t(K('sk.' +
 /** The tab where each step of an act is done. Steps that are not here have no single place. */
 const WHERE: Record<string, string> = { bus: 'buses', halt: 'projects', half: 'projects', city: 'buses', kempas: 'find', fair: 'money', town: 'find', renewLower: 'projects', gorge: 'projects', goods: 'goods', shop: 'works', overhaul: 'works', kits: 'works', parts: 'works', export: 'works', busy: 'works', profit: 'works', fitted: 'buses', meet: 'find' };
 const STEPS = { 2: ACT2_STEPS, 3: ACT3_STEPS, 4: ACT4_STEPS, 5: ACT5_STEPS, 6: ACT6_STEPS, 7: ACT7_STEPS } as const;
+/** The line a step of the story is about, so that its card is open when the player arrives. */
+const LINE_OF: Record<string, string> = { case2: 'pontian', sea: 'mersing', west: 'cross', pontian: 'pontian', dickson: 'dickson', melaka: 'melaka', sitiawan: 'sitiawan', north: 'tuaran', border: 'sipitang', miri: 'miri', serian: 'serian', northline: 'gerik', eastline: 'coast' };
+interface Next { short: string; text: string; button: string; mood: 'calm' | 'worried' | 'glad' }
 /** The one thing that helps most now: an answer somebody waits for, then a request, then the first open step of the act. */
-export function nextPart(g: Game, region: string): string {
-  const st = g.state, q = st.quests, a = actNow(g), tab = (x: string) => `<button class="main" data-tab="${x}" data-k="nx">${t('nx.go', { tab: t(K('tab.' + x)) })}</button>`, say2 = (text: string, button: string, mood: 'calm' | 'worried' | 'glad' = 'calm') => talk(DEPUTY, t('who.deputy'), `${text}${button ? `<div class="row">${button}</div>` : ''}`, mood, 64);
-  const p = live(g).find((x) => x.region === region && (x.ask || x.stage === 'deal')); if (p) return say2(t('nx.ask', { name: esc(projectName(g, p)) }), tab('projects'), 'worried');
-  const r = q.active.find((x) => questOf(x.id).stages[x.stage]?.type === 'choice'), to = (id: string) => `<button class="main" data-goto="${id}" data-k="nx">${t('nx.see')}</button>`; if (r) return say2(t('nx.quest', { name: t(K(`q.${r.id}.title`)) }), to(r.id), 'worried');
-  if (a > 7) return say2(t('nx.free'), '', 'glad'); const s = a === 1 ? ACT1_STEPS.find((x) => !st.act.done.includes(x.id)) : STEPS[a as 2].find((x) => !st.acts.done.includes(x.id) && !x.id.startsWith('target'));
-  if (!s || s.id === 'target') return say2(t('nx.run'), '');
-  if (a === 1 && live(g).some((x) => x.kind === 'halt') && s.id === 'halt') return q.offers.length ? say2(t('nx.offer', { name: t(K(`q.${q.offers[0].id}.title`)) }), to(q.offers[0].id)) : say2(t('nx.run'), '');
-  const w = a === 1 && ['restart', 'trips'].includes(s.id) ? `<button class="main" data-svc="sh2" data-k="nx">${t('nx.see')}</button>` : (WHERE[s.id] ?? 'lines') === 'find' ? '' : tab(WHERE[s.id] ?? 'lines');
-  return say2(t('nx.step', { step: `<b>${t(K('act.' + s.id))}</b>` }), w);
+export function nextUp(g: Game, region: string): Next {
+  const st = g.state, q = st.quests, a = actNow(g), tab = (x: string, line = '') => `<button class="main" data-tab="${x}" ${line ? `data-openline="${line}"` : ''} data-k="nx">${t('nx.do')}</button>`, to = (id: string) => `<button class="main" data-visit="${id}" data-k="nx">${t('vi.talk')}</button>`, quest = (id: string) => t(K(`q.${id}.title`)), free = (text: string, mood: Next['mood'] = 'calm'): Next => ({ short: '', text, button: '', mood });
+  const p = live(g).find((x) => x.region === region && (x.ask || x.stage === 'deal')); if (p) return { short: projectName(g, p), text: `${t('nx.ask', { name: esc(projectName(g, p)) })} ${t('ad.answer')}`, button: tab('projects'), mood: 'worried' };
+  const r = q.active.find((x) => questOf(x.id).stages[x.stage]?.type === 'choice'); if (r) return { short: quest(r.id), text: t('nx.quest', { name: quest(r.id) }), button: to(r.id), mood: 'worried' };
+  if (a > 7) return free(t('nx.free'), 'glad'); const s = a === 1 ? ACT1_STEPS.find((x) => !st.act.done.includes(x.id)) : STEPS[a as 2].find((x) => !st.acts.done.includes(x.id) && !x.id.startsWith('target'));
+  if (!s || s.id === 'target') return free(t('nx.run'));
+  if (a === 1 && live(g).some((x) => x.kind === 'halt') && s.id === 'halt') return q.offers.length ? { short: quest(q.offers[0].id), text: t('nx.offer', { name: quest(q.offers[0].id) }), button: to(q.offers[0].id), mood: 'calm' } : free(t('nx.run'));
+  const w = WHERE[s.id] ?? 'lines', button = a === 1 && ['restart', 'trips'].includes(s.id) ? `<button class="main" data-svc="sh2" data-k="nx">${t('nx.do')}</button>` : w === 'find' ? `<button class="main" data-a="find" data-k="nx">${t('nx.do')}</button>` : tab(w, LINE_OF[s.id]);
+  return { short: t(K('act.' + s.id)), text: `<b>${t('nx.next', { step: t(K('act.' + s.id)) })}</b><br>${t(K('how.' + s.id))}`, button, mood: 'calm' };
+}
+export const nextPart = (g: Game, region: string) => { const n = nextUp(g, region); return talk(DEPUTY, t('who.deputy'), `${n.text}${n.button ? `<div class="row">${n.button}</div>` : ''}`, n.mood, 64); };
+/** One line above every other tab, so that the next step is never out of sight. */
+export const nextStrip = (g: Game, region: string) => { const n = nextUp(g, region); return n.short ? `<button class="strip" data-tab="story" data-k="strip" title="${esc(n.short)}">${t('nx.strip')}</button>` : ''; };
+/** A warning that stopped the clock stays on the map until it is read: what happened, what helps, and a button that goes there. */
+export function adviceHtml(g: Game, a: Alert) {
+  const key = a.msg.key, room = g.creditOf(a.region) - g.state.regions[a.region].loan, sum = Math.min(room, 20e6), borrow = key === 'alert.overdrawn2' && room > 1e6;
+  const tip = key === 'alert.noTrain' ? t('ad.noTrain') : borrow ? t('ad.overdrawn', { n: rm(room) }) : a.target?.kind === 'money' ? t('ad.cash') : key === 'alert.poorTrack' || key === 'alert.rain' ? t('ad.track') : '';
+  return `${talk(DEPUTY, t('who.deputy'), `${esc(say(a.msg))}${tip ? `<br><b>${tip}</b>` : ''}`, a.level === 'info' ? 'calm' : 'worried', 72)}<div class="row">${borrow ? `<button class="main" data-loan="${sum}" data-k="ad-borrow">${t('ad.borrow', { n: rm(sum) })}</button>` : ''}${a.target ? `<button class="${borrow ? '' : 'main'}" data-alert="${a.region}|${a.target.kind}|${a.target.id}" data-k="ad">${t('ad.look')}</button>` : ''}<button data-later="advice" data-k="call-later">${t('ad.fine')}</button></div>`;
 }
 export function storyTab(v: View) {
-  const g = v.game, st = g.state, q = st.quests, now = lineRiders(g), won = st.act.won !== null;
+  const g = v.game, st = g.state, q = st.quests, wait = waiting(g), going = q.active.filter((r) => !wait.some((w) => w.run === r)), now = lineRiders(g), won = st.act.won !== null;
   const steps = ACT1_STEPS.map((s) => { const ok = st.act.done.includes(s.id); return `<li class="${ok ? 'done' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span> ${t(K('act.' + s.id))}${ok ? ` <span class="sr">(${t('qs.past')})</span>` : ''}</li>`; }).join('');
   const board = g.has('promises') ? st.projects.filter((p) => p.kind === 'halt').flatMap((p) => p.measures.filter((m) => !['townHall', 'layout', 'move'].includes(m)).map((m) => `<li>${esc(SITES.find((s) => s.id === p.at)!.name)}: ${t(K('measure.' + m))} <small>(${t(p.stage === 'done' ? 'qs.kept' : 'qs.open')})</small></li>`)).join('') : '';
   const a = actNow(g), first = `<p class="${won ? '' : 'why'}">${t(won ? 'act.won3' : 'act.intro')}</p>
     <p>${t('act.now', { n: int(now), goal: st.act.target })}</p>${bar(now, st.act.target, t('top.goal', { n: int(now), goal: st.act.target }))}<p class="why"><small>${won ? '' : t('act.streak', { n: st.act.streak }) + ' '}${t('act.branch')}</small></p>
     <details class="fold" data-k="f-steps1"><summary>${t('nx.steps', { n: st.act.done.length, all: ACT1_STEPS.length })}</summary><ul class="steps">${steps}</ul></details>`;
   const one = (n: number) => (n === 1 ? `<h2>${t('act.title')}</h2>${first}` : n === 5 || n === 7 ? latePart(g, n) : actPart(g, n as 2)), cur = Math.min(a, 7), old = Array.from({ length: cur - 1 }, (_, i) => cur - 1 - i);
-  return `${one(cur).replace('</h2>', `</h2>${nextPart(g, v.region)}`)}
+  return `${one(cur).replace('</h2>', `</h2>${nextPart(g, v.region)}`)}${cur === 1 ? growBoard(g) : ''}
     ${old.length ? `<details class="fold" data-k="f-old"><summary>${t('nx.old')}</summary>${old.map((n) => `<details data-k="f-act${n}"><summary>${t(n === 1 ? 'act.title' : K('act.name' + n))}</summary>${one(n).replace(/<h2>.*?<\/h2>/, '')}</details>`).join('')}</details>` : ''}
-    ${q.active.length ? `<h3 data-open>${t('qs.active')}</h3>${q.active.map((r) => { const d = questOf(r.id), s = d.stages[r.stage]; return `<article class="card" data-quest="${r.id}"><div class="withface">${questFace(r.id, s.type === 'choice' ? 'unsure' : 'calm')}<h4>${t(K(`q.${r.id}.title`))}</h4></div>${r.result ? `<p>${say(r.result)}</p>` : ''}
-      ${s.type === 'wait' ? `<p>${t(K(`q.${r.id}.${r.stage}`), placeOf(g, r))} <small>${t('days.left', { n: Math.max(0, s.days - (st.day - r.since)) })}</small></p>` : ''}
-      ${s.type === 'choice' ? `<p>${t(K(`q.${r.id}.${r.stage}`), placeOf(g, r))}</p>${s.choices.filter((c) => !c.needs || test(g, c.needs, r)).map((c) => btn(`choose|${r.id}|${c.id}`, `<b>${t(K(`q.${r.id}.${r.stage}.${c.id}.label`), placeOf(g, r))}</b><small>${t(K(`q.${r.id}.${r.stage}.${c.id}.cost`), placeOf(g, r))}</small>`, { cls: 'choice' })).join('')}` : ''}</article>`; }).join('')}` : ''}
-    ${seasonPart(v)}<h3 ${q.offers.length ? 'data-open' : ''}>${t('qs.offers')}</h3>${q.offers.length ? q.offers.map((r) => `<article class="card" data-quest="${r.id}">${questTalk(r.id, t(K(`q.${r.id}.title`)), t(K(`q.${r.id}.offer`), placeOf(g, r)))}
-      <div class="row">${btn(`accept|${r.id}`, t('qs.accept'), { main: true })}${btn(`decline|${r.id}`, t('qs.decline'))}${r.ctx.edge || r.ctx.station ? btn(`show|${r.ctx.edge ? 'edge' : 'station'}|${r.ctx.edge ?? r.ctx.station}`, t('qs.show')) : ''}</div><details data-k="f-why-${r.id}"><summary>${t('nx.why')}</summary><p><small>${t('qs.cause', { why: t(K(`q.${r.id}.cause`), placeOf(g, r)) })} ${t(K(`q.${r.id}.people`), placeOf(g, r))}</small></p></details><p><small>${t('qs.until', { n: Math.max(0, (questOf(r.id).offerDays ?? 90) - (st.day - r.since)) })}</small></p></article>`).join('') : `<p>${t('qs.none')}</p>`}
-    ${st.standing.length ? `<h3>${t('qs.standing')}</h3><table>${st.standing.map((s) => `<tr><td>${say(s.name)}<br><small>${t(s.perMonth < 0 ? 'income.month' : 'cost.month', { n: rm(Math.abs(s.perMonth)) })}</small></td><td class="n">${s.perMonth < 0 ? '' : btn(`standing|${s.id}`, t('qs.stop'))}</td></tr>`).join('')}</table>` : ''}
+    <h3 data-open>${t('qs.offers')}</h3>${wait.length ? wait.map((w) => waitingRow(g, w)).join('') : `<p>${t('qs.none')}</p>`}${going.length ? `<h3>${t('qs.active')}</h3>${going.map((r) => goingRow(g, r)).join('')}` : ''}
+    ${q.past.length ? `<div class="row"><button data-book data-k="book">${t('vi.met', { n: new Set([...q.past, ...q.active, ...q.offers].map((x) => x.id)).size })}</button></div>` : ''}
+    ${seasonPart(v)}    ${st.standing.length ? `<h3>${t('qs.standing')}</h3><table>${st.standing.map((s) => `<tr><td>${say(s.name)}<br><small>${t(s.perMonth < 0 ? 'income.month' : 'cost.month', { n: rm(Math.abs(s.perMonth)) })}</small></td><td class="n">${s.perMonth < 0 ? '' : btn(`standing|${s.id}`, t('qs.stop'))}</td></tr>`).join('')}</table>` : ''}
     ${board ? `<h3>${t('qs.board')}</h3><ul class="plain">${board}</ul>` : ''}
-    ${q.past.length ? `<h3>${t('qs.past')}</h3>${q.past.slice().reverse().map((p) => `<details><summary>${t(K(`q.${p.id}.title`))} <small>${dateName(p.day)}</small></summary><p>${p.end ? t(K(`q.${p.id}.${p.end}`), { station: p.at ? name(g, p.at) : '' }) : t(p.lapsed ? 'qs.lapsed' : 'qs.declined')}</p></details>`).join('')}` : ''}
     <p><span class="why">${t('qs.invented')}</span> ${tag('invented')}</p>`;
 }
 

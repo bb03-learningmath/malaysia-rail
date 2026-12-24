@@ -36,6 +36,7 @@ import { borderCost, borderWait, cableDay } from './cable';
 import { catchments, computeDemand, planTrip, stockOf, type DemandResult } from './demand';
 import { haversineKm, RailGraph, type Way } from './graph';
 import { averageDay, runDay, type DayRun } from './operations';
+import { lifeDay } from './life';
 import { actDay, actMonth, awardMonth, levelOf, lineServices, majors } from './progress';
 import { projectsDay } from './projects';
 import { questsDay } from './quests';
@@ -208,7 +209,7 @@ export class Game {
     for (const s of services) {
       const t = timetable.trains.filter((x) => x.service === s.id); if (!t.length) continue;
       const avg = (f: (x: (typeof t)[0]) => number) => t.reduce((a, x) => a + f(x), 0) / t.length, tripMin = avg((x) => x.end - x.start);
-      shape[s.id] = { km: t.reduce((a, x) => a + x.legs.reduce((b, l) => b + l.step.edge.km, 0), 0), tripMin, heldMin: avg((x) => x.held), sets: setsNeeded(tripMin, s, tune.turnround), trains: t.length };
+      shape[s.id] = { km: t.reduce((a, x) => a + x.legs.reduce((b, l) => b + l.step.edge.km, 0), 0), tripMin, heldMin: avg((x) => x.held - (x.stops[0].dep - x.stops[0].arr)) /* waiting on the way, not before the start */, sets: setsNeeded(tripMin, s, tune.turnround), trains: t.length };
     }
     const f = { timetable, demand, onTime, delay, shape, access, wear };
     if (this.memo.size > 12) this.memo.delete(this.memo.keys().next().value!);
@@ -310,7 +311,7 @@ export class Game {
       if (kind === 'edge') this.alert(st.regions[region].autoCare && !this.focus(id) ? 'info' : 'warning', region, { key: 'alert.poorTrack', args: { part: '@part.' + part, value } }, { kind: 'edge', id });
       else this.alert('info', region, { key: 'alert.poorTrain', args: { id: id.toUpperCase(), value } });
     }, (id) => this.graph.edges.get(id)!.region, (id) => (wear[id] ?? 0) * less(this, 'wear') + this.monsoon(this.graph.edges.get(id)!.region) * CONDITION.wetWear + (st.player.late ? LATE_MODE.wear : 0), MISREAD * (this.has('trackWalk') ? 0.5 : 1), (t) => careOf(this, t));
-    crossingsDay(this, this.trainsOver()); evening(this); projectsDay(this); fundsDay(this); questsDay(this); actDay(this); linesDay(this); govDay(this); roadsDay(this); cityDay(this); actsDay(this); seasonDay(this); roadDay(this); fleetDay(this); factoryDay(this); voltDay(this); cableDay(this); liftsDay(this); finalDay(this); homesDay(this); workersDay(this); econDay(this);
+    crossingsDay(this, this.trainsOver()); evening(this); projectsDay(this); fundsDay(this); questsDay(this); actDay(this); lifeDay(this); linesDay(this); govDay(this); roadsDay(this); cityDay(this); actsDay(this); seasonDay(this); roadDay(this); fleetDay(this); factoryDay(this); voltDay(this); cableDay(this); liftsDay(this); finalDay(this); homesDay(this); workersDay(this); econDay(this);
     if (st.tools.watch && this.has('bridgeWatch')) { const c = st.edgeCondition[st.tools.watch]?.bridges; if (c) { c.known = Math.round(c.now); c.seen = st.day; } }
     if (st.tools.crewsDue === st.day && st.day > 0) { st.regions.peninsula.crews++; this.alert('info', 'peninsula', { key: 'alert.crew' }, { kind: 'care', id: '' }); }
     if (isMonthEnd(st.day)) {
@@ -418,8 +419,8 @@ export class Game {
     if (rs.riders[id]) { rs.riders[id] *= Math.pow(1 - DEMAND.adjustPerMonth, 1 / 30); if (rs.riders[id] < 0.05) delete rs.riders[id]; }
   }
   private watchMoney(r: RegionId) {
-    moneyDay(this, r); const rs = this.state.regions[r], limit = this.creditOf(r), seen = this.state.alerts.some((a) => a.region === r && a.msg.key === 'alert.overdrawn' && monthIndex(a.day) === monthIndex(this.state.day));
-    if (rs.cash < 0 && !seen) this.alert('critical', r, { key: rs.loan < limit ? 'alert.overdrawn' : 'alert.overdrawnNoCredit' }, { kind: 'money', id: r });
+    moneyDay(this, r); const rs = this.state.regions[r], limit = this.creditOf(r), seen = this.state.alerts.some((a) => a.region === r && a.msg.key.startsWith('alert.overdrawn') && monthIndex(a.day) === monthIndex(this.state.day));
+    if (rs.cash < 0 && !seen) this.alert('critical', r, rs.loan < limit ? { key: 'alert.overdrawn2', args: { n: `@rm:${-Math.round(rs.cash)}` } } : { key: 'alert.overdrawnNoCredit' }, { kind: 'money', id: r });
   }
   loanRate(r: RegionId) { return LOAN.annualRate + econ(this).rate / 100 - (this.state.tools.cheapLoan.includes(r) ? 0.003 : 0) + (this.state.regions[r].trouble >= 2 ? TROUBLE.extraRate : 0); }
   /** Diesel price against the average: it swings over the years unless a contract fixes it. */
@@ -577,7 +578,7 @@ export class Game {
     if (tool === 'school') { if (r.cash < 40_000) return no('noCash'); t.schoolAt = arg; t.schoolUntil = st.day + 180; this.pay('peninsula', 'changes', arg, 40_000); }
     if (tool === 'pool') { t.pool = arg; this.pay('peninsula', 'works', arg, 250_000); }
     if (tool === 'watch') { t.watch = arg; this.pay('peninsula', 'works', arg, 30_000); }
-    if (tool === 'culvert') { const e = this.graph.edges.get(arg); if (!e) return no('gone'); if (st.regions[e.region].cash < 60_000) return no('noCash'); for (const [id, c] of Object.entries(st.edgeCondition)) if (c.bridges && this.graph.edges.get(id)!.line === e.line) { c.bridges.known = Math.round(c.bridges.now); c.bridges.seen = st.day; } this.pay(e.region, 'works', arg, 60_000); }
+    if (tool === 'culvert') { const e = this.graph.edges.get(arg); if (!e) return no('gone'); if (st.regions[e.region].cash < 60_000) return no('noCash'); let worst = { n: 101, id: arg }; for (const [id, c] of Object.entries(st.edgeCondition)) if (c.bridges && this.graph.edges.get(id)!.line === e.line) { c.bridges.known = Math.round(c.bridges.now); c.bridges.seen = st.day; if (c.bridges.known < worst.n) worst = { n: c.bridges.known, id }; } this.pay(e.region, 'works', arg, 60_000); this.alert('info', e.region, { key: 'alert.surveyed', args: { value: Math.min(100, worst.n), near: this.nearName(this.graph.edges.get(worst.id)!) } }, { kind: 'edge', id: worst.id }); }
     if (tool === 'strip') { const x = st.trains.find((y) => y.id === arg); if (!x || x.service || x.status !== 'spare' || x.tenure !== 'owned') return no('notSpare'); x.status = 'retired'; const q = st.regions[x.region]; q.parts = Math.min(CREWS[x.region].partsMax, q.parts + 6); }
     if (tool === 'reserveIn') { if (r.cash < 5_000_000) return no('noCash'); r.reserve += 5_000_000; this.post('peninsula', 'reserve', -5_000_000); }
     if (tool === 'reserveOut') { if (!r.reserve) return no('noCash'); this.post('peninsula', 'reserve', r.reserve); r.reserve = 0; }

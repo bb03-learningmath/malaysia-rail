@@ -15,12 +15,15 @@ import { URBAN } from '../config/m4';
 import { away } from '../sim/final';
 import { firstWorks } from './factory';
 import { endPart } from './network';
-import { dateName, getLang, say, setLang, t, type Lang } from '../i18n';
+import { dateName, getLang, isLang, LANGS, loadLang, say, setLang, t, type Lang } from '../i18n';
+import { loadLetters } from './letters';
+import { askGrow, askSave, cheer, ideas, momentHtml, paperCard, paperHtml } from './life';
+import { bookHtml, callerHtml, visitHtml, waiting } from './visit';
 import type { TextKey } from '../i18n/en';
 import { Game, newGame, REGIONS, stationsBetween, type OpeningData, type Result } from '../sim/game';
 import type { DayRun } from '../sim/operations';
 import { deserialize, SaveError, serialize } from '../sim/save';
-import type { Deal, Alert, AlertLevel, Crossing, Detail, LineData, LineId, Network, PopCells, RegionId, StockId, UpgradeId, Upkeep, WorkType } from '../sim/types';
+import type { Deal, Alert, AlertLevel, Crossing, Detail, LineData, LineId, Msg, Network, PopCells, RegionId, StockId, UpgradeId, Upkeep, WorkType } from '../sim/types';
 import { fold, $, esc, hhmm, riders, rm, tag, toMin } from './dom';
 import { GameMap, loadMapFonts } from './map';
 import { C } from './theme';
@@ -39,10 +42,12 @@ import { propose } from '../sim/projects';
 import { Streets, type StreetData } from '../sim/streets';
 import { setCare } from '../sim/city';
 import * as V from './views';
+import { adviceHtml } from './panels';
 import { tryOut, type Patch } from '../sim/preview';
 import { askPaths } from './people';
 import { DEPUTY } from '../data/cast';
 import { talk } from './talk';
+import { deafen, greet, hear, kindOf, sound, soundButtons, soundPart, startEars } from './hear';
 
 type Speed = keyof typeof SPEEDS;
 const SAVE = 'restoring-malayan-rail', LANG = SAVE + '-lang', LOW = SAVE + '-low', DAY = CALENDAR.dayEnd - CALENDAR.dayStart;
@@ -63,8 +68,10 @@ const fleetPlan = firstPlan(), worksPlan = firstWorks();
 const view = (): V.View => ({ game, region, sel, fleetType, tripTo, picked, busAt, busGain, openBus, openLine, planOnMap, linePlan, fleetPlan, worksPlan, city, deal, ringAt, work, live: speed === 'dispatcher' ? map.trains.live.map((x) => ({ service: x.train.service, up: x.train.up, late: x.late })) : null });
 const errorText = (e: unknown) => (e instanceof SaveError ? say(e.msg) : (e as Error).message);
 
+/** Loads the texts and letters of a language and turns to it. */
+async function speakIn(l: Lang) { await Promise.all([loadLang(l), ...(l === 'zh' || l === 'ta' ? [loadLetters(l)] : [])]); setLang(l); document.documentElement.lang = l === 'zh' ? 'zh-Hans' : l; }
 async function boot() {
-  const stored = localStorage.getItem(LANG); setLang(stored === 'ms' || stored === 'en' ? stored : 'en'); document.documentElement.lang = getLang();
+  const stored = localStorage.getItem(LANG); await speakIn(isLang(stored) ? stored : 'en');
   const load = document.createElement('div'); load.className = 'load'; load.textContent = t('app.loading'); $('main').append(load);
   const get = async (f: string) => { const r = await fetch(`./data/${f}.json`); if (!r.ok) throw new Error(`${f}.json: ${r.status}`); return r.json(); };
   try {
@@ -74,11 +81,11 @@ async function boot() {
     let state = newGame(1885, net, opening), restored = false;
     const saved = localStorage.getItem(SAVE);
     if (saved) try { state = deserialize(saved, net); restored = true; } catch (e) { const why = errorText(e); setTimeout(() => toast(t('save.unreadable', { why })), 500); }
-    game = new Game(net, [...cells, ...lines.cells], state, places.features.map((f) => ({ n: f.properties.n, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })), { crossings, around }); seen = state.alerts.at(-1);
+    game = new Game(net, [...cells, ...lines.cells], state, places.features.map((f) => ({ n: f.properties.n, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })), { crossings, around }); seen = state.alerts.at(-1); paperSeen = state.life?.papers ?? 0;
     map = new GameMap($('#map'), net, localStorage.getItem(LOW) === '1', crossings); await map.ready;
     map.onPick = (kind, id) => select({ kind, id }, false); map.onPlace = (lon, lat) => { if (!city) return false; addStop([lon, lat]); return true; };
     map.update(game.graph.net); frame(); setTrains(); render();
-    load.remove(); requestAnimationFrame(tick); keys();
+    load.remove(); requestAnimationFrame(tick); keys(); startEars(() => ({ game, region, running: !paused && !document.hidden, near: map.map.getZoom() > 8.4, station: !!station }));
     if (!restored) { startGuide(); drawGuide(game, ''); intro(); }
     addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
     Object.assign(window, { __game: game, __map: map }); // for browser tests
@@ -89,6 +96,8 @@ let refused = false;
 function save() { try { localStorage.setItem(SAVE, serialize(game.state)); refused = false; } catch { if (!refused) toast(t('save.refused')); refused = true; } }
 let toastT = 0;
 function toast(s: string) { const el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toastT); toastT = window.setTimeout(() => el.classList.remove('on'), 5200); }
+
+function refuse(why: Msg) { sound.play1('no'); toast(say(why)); }
 
 /** Texts that do not change while playing, drawn again when the language changes. */
 function frame() {
@@ -142,16 +151,16 @@ function closeDays(n: number) {
 const cutKey = () => [...game.disrupted(region).blocked.keys()].join() + game.graph.net.stations.length + game.state.projects.length;
 function afterDays(news: Alert[], month: number, always = false) {
   const newMonth = game.state.regions.peninsula.reports.length !== month;
-  if (newMonth) save();
+  if (newMonth) save(); const mile = news.find((x) => x.msg.key === 'alert.mile'); if (mile) { cheer(mile.msg.args!.n as number); sound.play1('level'); }
   if (newMonth || speed === 'dispatcher') setTrains();
   if (always || game.stops(news)) {
     const here = (l: Alert[]) => l.filter((x) => x.region === region).at(-1) ?? l.at(-1), a = here(news.filter((x) => game.stops([x]))) ?? here(news);
-    pause(true); if (news.some((x) => x.msg.key === 'alert.actWon')) won(); for (const a of [2, 3, 4, 5, 6, 7] as const) if (news.some((x) => x.msg.key === `alert.act${a}Won`)) dialog(`<h2>${t(`act.name${a}`)}</h2><p>${t(`act.end${a}`)}</p>${a === 6 ? endPart(game) : ''}<div class="row"><button class="main" data-a="x" autofocus>${t('d.close')}</button></div>`); if (news.some((x) => x.msg.key === 'alert.over')) over(); if (a) toast(`${V.regionName(a.region)}: ${say(a.msg)}`); save();
+    pause(true); if (news.some((x) => x.msg.key === 'alert.actWon')) won(); for (const a of [2, 3, 4, 5, 6, 7] as const) if (news.some((x) => x.msg.key === `alert.act${a}Won`)) dialog(`<h2>${t(`act.name${a}`)}</h2><p>${t(`act.end${a}`)}</p>${a === 6 ? endPart(game) : ''}<div class="row"><button class="main" data-a="x" autofocus>${t('d.close')}</button></div>`); if (news.some((x) => x.msg.key === 'alert.over')) over(); if (a?.target?.kind === 'quest' && a.msg.key.startsWith('alert.quest') && !$<HTMLDialogElement>('#dlg').open) { if (!waiting(game).some((w) => w.run.id === a.target!.id)) visit(a.target.id); } else if (a) { if (a.level === 'info') toast(`${V.regionName(a.region)}: ${say(a.msg)}`); else advice = a; } save();
   }
   render(!always);
 }
 function skip() {
-  if (busy) return; busy = true;
+  if (busy) return; busy = true; advice = null;
   const month = game.state.regions.peninsula.reports.length;
   if (watched) { closeDays(1); watched = false; }
   const news = game.skipToEvent(); part = 0; yesterday = null;
@@ -160,6 +169,8 @@ function skip() {
 }
 function pause(p: boolean) { paused = p; clockButtons(); }
 function setSpeed(s: Speed) {
+  advice = null; answered = null; caller();
+  if (paused) sound.play1('depart', kindOf(sel?.kind === 'service' ? game.service(sel.id) : game.services(region).find((x) => x.status === 'running')));
   const change = (s === 'dispatcher') !== (speed === 'dispatcher'); speed = s; paused = false;
   if (change) { yesterday = null; setTrains(); inspect(); }
   clockButtons();
@@ -205,6 +216,7 @@ function render(daily = false) {
   const using = (q: string) => daily && (pressed || !!$(q).contains(document.activeElement) && document.activeElement!.matches('input,select'));
   if (!using('#panel')) panel();
   if (!using('#inspect') && !(daily && edited)) inspect();
+  caller(); hear(game, !daily); if (!daily) greet();
 }
 /** Explanations are hidden until the player asks for them, and the rarer tabs stand behind one button. */
 let more = false; document.body.classList.toggle('explain', localStorage.getItem('restoring-malayan-rail-explain') === '1');
@@ -231,16 +243,38 @@ function changesOf(form: HTMLFormElement, id: string) {
   return { patch: { tripsPerDay: Number(d.get('trips')), stock, firstDep: toMin(String(d.get('first'))), lastDep: toMin(String(d.get('last'))), ...(d.has('cars') ? { cars: normal ? null : cars } : {}), ...(d.has('peak') ? { peakExtra: Number(d.get('peak')) } : {}), pass: d.has('pass'), priority: d.has('priority') } as Patch, fare: d.has('base') ? { base: Number(d.get('base')), perKm: Number(d.get('perkm')), offPeak: Number(d.get('offpeak') ?? 0) / 100 } : undefined };
 }
 
+// ---- people who want a word ----
+/** Requests the player put off. A reminder in the last days brings the person back. */
+/** `answered` keeps the card of a small question open to show what follows. */
+let advice: Alert | null = null, answered: { id: string; said: 'a' | 'b' } | null = null, paperSeen = 0;
+function paper(n: number) { paperSeen = Math.max(paperSeen, game.state.life?.papers ?? 0); const d = dialog(paperHtml(game, n)); delete d.dataset.visit; d.dataset.paper = '1'; }
+const later = new Set<string>(), laterKey = (w: ReturnType<typeof waiting>[number]) => `${w.run.id}|${w.run.stage}|${w.run.told ?? ''}`;
+function caller() {
+  const el = $('#caller'); if (advice) { const html = adviceHtml(game, advice); el.hidden = false; if (el.dataset.now !== html) { el.innerHTML = html; el.dataset.now = html; } return; }
+  const show = (html: string) => { el.hidden = !$('#guide').hidden; if (el.dataset.now !== html) { el.innerHTML = html; el.dataset.now = html; } };
+  if (answered) { show(momentHtml(answered.id, answered.said)); return; }
+  const w = waiting(game).find((x) => !later.has(laterKey(x))), l = game.state.life; if (!w && l?.now && !later.has('m' + l.now)) { show(momentHtml(l.now)); return; } if (!w && l && l.papers > paperSeen) { show(paperCard(game, l.papers)); return; }
+  el.hidden = !w || !$('#guide').hidden; if (el.hidden || !w) { if (!w) el.innerHTML = ''; return; }
+  const html = callerHtml(game, w); if (el.dataset.now !== html) { el.innerHTML = html; el.dataset.now = html; }
+}
+/** Opens a conversation, or the book of everybody met when nobody is named. */
+function visit(id: string) { const d = dialog(id ? visitHtml(game, id) : bookHtml(game)); delete d.dataset.paper; d.dataset.visit = id || 'book'; }
+$('#dlg').addEventListener('close', (e) => { const d = e.target as HTMLDialogElement; if (d.open) return; delete d.dataset.visit; delete d.dataset.paper; caller(); });
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-visit],[data-book],[data-later],[data-paper]'); if (!b || b.tagName === 'DIALOG') return;
+  if (b.dataset.paper) { paper(+b.dataset.paper); return; } if (b.dataset.later === 'moment') { answered = null; caller(); return; } if (b.dataset.later === 'paper') { paperSeen = game.state.life?.papers ?? 0; caller(); return; }
+  if (b.dataset.later === 'advice') return; if (b.dataset.later) { const w = waiting(game).find((x) => x.run.id === b.dataset.later); if (w) later.add(laterKey(w)); caller(); } else if (b.closest('button')) visit('book' in b.dataset ? '' : b.dataset.visit!);
+});
 function setTab(x: V.Tab, focus = false) { tab = x; render(); $('#panel').scrollTop = 0; $('#panel').classList.remove('closed'); if (focus) $(`#tab-${x}`).focus(); }
 function setRegion(r: RegionId, fly = true) {
-  region = r; sel = null; city = null; tripTo = ''; fleetType = ''; yesterday = null; map.highlight([], null); map.trains.selectedService = null;
+  region = r; sound.go(r); sel = null; city = null; tripTo = ''; fleetType = ''; yesterday = null; map.highlight([], null); map.trains.selectedService = null;
   if (fly) map.goto(r); setTrains(); render(); $('#panel').scrollTop = 0;
 }
 function select(s: V.Sel, fly: boolean) {
   if (s) { const o = s.kind === 'service' ? game.service(s.id) : s.kind === 'station' ? game.graph.stations.get(s.id) : game.graph.edges.get(s.id); if (!o) return; if (o.region !== region) setRegion(o.region, false); }
   sel = s; tripTo = ''; map.trains.selectedService = s?.kind === 'service' ? s.id : null;
   if (!s) map.highlight([], null);
-  else if (s.kind === 'service') { const ids = V.routeEdges(game, game.service(s.id)!); map.highlight(ids, null); if (fly) map.fit(ids); }
+  else if (s.kind === 'service') { const v = game.service(s.id)!; if (v.status === 'running') sound.play1('pass', kindOf(v)); const ids = V.routeEdges(game, game.service(s.id)!); map.highlight(ids, null); if (fly) map.fit(ids); }
   else if (s.kind === 'station') { const x = game.graph.stations.get(s.id)!; map.highlight([], s.id); if (fly) map.focus(x.lon, x.lat); }
   else { map.highlight([s.id], null); if (fly) map.fit([s.id]); }
   panel(); inspect(); $('#inspect').scrollTop = 0; map.map.triggerRepaint();
@@ -260,25 +294,26 @@ function handsOff(e: Event) {
 }
 for (const e of ['click', 'change', 'submit']) document.addEventListener(e, handsOff, true);
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-do]'); if (b?.dataset.do === 'museum') museum(); else if (b) doAct(b); });
-$('#panel').addEventListener('click', (e) => {
-  const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+for (const q of ['#panel', '#caller']) $(q).addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button'); if (!b) return; if (q === '#caller' && !b.dataset.visit) { advice = null; caller(); }
+  if ('grow' in b.dataset || b.dataset.spare) { b.disabled = true; b.textContent = '…'; const id = b.dataset.spare; setTimeout(() => { if (id) { askSave(game, id); inspect(); } else { askGrow(game); panel(); } }, 30); return; }
+  if (b.dataset.openline) openLine = b.dataset.openline as LineId; if (b.dataset.a === 'find') find();
   if (b.dataset.tab) setTab(b.dataset.tab as V.Tab, true);
-  if (b.dataset.goto) document.querySelector(`[data-quest="${b.dataset.goto}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   if (b.dataset.svc) select({ kind: 'service', id: b.dataset.svc }, true);
   if (b.dataset.a === 'new') newService();
   if (b.dataset.upkeep) { game.setUpkeep(region, b.dataset.upkeep as Upkeep); save(); render(); }
   if (b.dataset.paths) { askPaths(b.dataset.paths); render(); return; }
-  if (b.dataset.loan) { const n = +b.dataset.loan, r = n > 0 ? game.borrow(region, n) : game.repay(region, -n); if (!r.ok) toast(say(r.why)); save(); render(); }
+  if (b.dataset.loan) { const n = +b.dataset.loan, r = n > 0 ? game.borrow(region, n) : game.repay(region, -n); if (!r.ok) refuse(r.why); save(); render(); }
   if (b.dataset.alert) {
     const [r, kind, id] = b.dataset.alert.split('|'); if (r !== region) setRegion(r as RegionId);
-    if (kind === 'money') setTab('money'); else if (kind === 'report') setTab('report'); else if (kind === 'project') setTab('projects'); else if (kind === 'quest') setTab('story'); else if (kind === 'care') setTab('care'); else if (kind === 'skills') setTab('skills'); else if (kind === 'fleet') setTab(id === 'works' ? 'works' : 'trains'); else if (kind === 'line') { openLine = id as LineId; setTab('lines'); } else if (kind === 'bus') { openBus = id; setTab('buses'); } else select({ kind: kind as 'edge', id }, true);
+    if (kind === 'money') setTab('money'); else if (kind === 'report') setTab('report'); else if (kind === 'project') setTab('projects'); else if (kind === 'quest') { if (id === 'act') setTab('story'); else visit(id); } else if (kind === 'paper') paper(+id); else if (kind === 'moment') { later.delete('m' + id); caller(); } else if (kind === 'care') setTab('care'); else if (kind === 'skills') setTab('skills'); else if (kind === 'fleet') setTab(id === 'works' ? 'works' : 'trains'); else if (kind === 'line') { openLine = id as LineId; setTab('lines'); } else if (kind === 'bus') { openBus = id; setTab('buses'); } else select({ kind: kind as 'edge', id }, true);
   }
 });
 // The number of trains counts while it is typed, so that the next click on a button is not lost.
 $('#panel').addEventListener('input', (e) => { const x = e.target as HTMLInputElement; if (x.dataset.s === 'fplan' && x.dataset.f === 'n' && +x.value >= 1) { fleetPlan.n = Math.min(30, Math.round(+x.value)); panel(); } });
 $('#panel').addEventListener('change', (e) => {
   const x = e.target as HTMLSelectElement;
-  if (x.dataset.s === 'fleet') { fleetType = x.value; panel(); } if (x.dataset.s === 'busAt') { busAt = x.value; busGain = busAt ? busEffects() : []; panel(); } if (x.dataset.s === 'autoCare') { game.state.regions[region].autoCare = (e.target as HTMLInputElement).checked; save(); } if (x.dataset.s === 'pool') { const r = game.useTool('pool', x.value); if (!r.ok) toast(say(r.why)); save(); render(); }
+  if (x.dataset.s === 'fleet') { fleetType = x.value; panel(); } if (x.dataset.s === 'busAt') { busAt = x.value; busGain = busAt ? busEffects() : []; panel(); } if (x.dataset.s === 'autoCare') { game.state.regions[region].autoCare = (e.target as HTMLInputElement).checked; save(); } if (x.dataset.s === 'pool') { const r = game.useTool('pool', x.value); if (!r.ok) refuse(r.why); save(); render(); }
   if (x.dataset.s === 'lineRoute') { linePlan.route = x.value as 'new'; setTrains(); panel(); } if (x.dataset.s === 'lineDouble') { linePlan.tracks = (e.target as HTMLInputElement).checked ? 2 : 1; panel(); }
   if (x.dataset.s === 'fplan') { if (x.dataset.f === 'type') { fleetPlan.type = x.value as StockId; panel(); } if (x.dataset.f === 'model' || x.dataset.f === 'joint') { fleetPlan[x.dataset.f] = x.value || undefined; panel(); } }
   if (x.dataset.s === 'fspec' || x.dataset.s === 'fterm') { const list = x.dataset.s === 'fspec' ? 'options' : 'terms', id = x.dataset.id!; fleetPlan[list] = (e.target as HTMLInputElement).checked ? [...fleetPlan[list], id] : fleetPlan[list].filter((y) => y !== id); panel(); }
@@ -289,8 +324,8 @@ $('#panel').addEventListener('change', (e) => {
   if (x.dataset.s === 'fpost') { appoint(game, x.dataset.id as 'fleet', x.value); save(); render(); }
   if (x.dataset.s === 'help') { setHelp(game, x.dataset.id as 'buses', (e.target as HTMLInputElement).checked); save(); setTrains(); render(); }
   if (x.dataset.s === 'deal') { const p = game.state.projects.find((q) => q.stage === 'deal' || q.ask === 'deal'); if (p) { deal = { ...dealOf(view(), p), [x.dataset.f!]: ['owner', 'operator', 'over'].includes(x.dataset.f!) ? x.value : Number(x.value) }; panel(); } }
-  if (x.dataset.s === 'operator' || x.dataset.s === 'hands') { openBus = x.dataset.id!; const r = x.dataset.s === 'operator' ? act(game, region, ['operator', x.dataset.id!, x.value]) : game.editBus(x.dataset.id!, { hands: (e.target as HTMLInputElement).checked }); if (!r.ok) toast(say(r.why)); save(); render(); }
-  if (x.dataset.s === 'careBudget') { const r = setCare(game, game.state.buses2.care, Number(x.value) * 1e6); if (!r.ok) toast(say(r.why)); save(); render(); }
+  if (x.dataset.s === 'operator' || x.dataset.s === 'hands') { openBus = x.dataset.id!; const r = x.dataset.s === 'operator' ? act(game, region, ['operator', x.dataset.id!, x.value]) : game.editBus(x.dataset.id!, { hands: (e.target as HTMLInputElement).checked }); if (!r.ok) refuse(r.why); save(); render(); }
+  if (x.dataset.s === 'careBudget') { const r = setCare(game, game.state.buses2.care, Number(x.value) * 1e6); if (!r.ok) refuse(r.why); save(); render(); }
   if (city && x.dataset.s === 'cityStop' && x.value) addStop(city.places[+x.value].at); if (city && x.dataset.s === 'cityRing') { city.ring = (e.target as HTMLInputElement).checked; retrace(); } if (city && x.dataset.s === 'cityTrips') { city.trips = Math.max(1, Math.min(URBAN[city.mode].tripsMax, Math.round(+x.value) || 1)); panel(); }
   if (x.dataset.s === 'pauseAt') { game.state.pauseAt = x.value as AlertLevel; save(); }
 });
@@ -303,7 +338,7 @@ $('#panel').addEventListener('toggle', (e) => { const d = e.target as HTMLDetail
 $('#panel').addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target as HTMLFormElement, [kind, id] = (f.dataset.form ?? '').split('|'), d = new FormData(f); if (kind !== 'bus') return;
   openBus = id; const r = game.editBus(id, { trips: Number(d.get('trips')), fare: Number(d.get('fare')), ...(d.has('hold') ? { hold: Number(d.get('hold')) } : {}), follow: d.has('follow'), council: d.has('council') });
-  if (r.ok) { save(); setTrains(); render(); toast(t('b.saved', { n: rm(5000) })); } else toast(say(r.why));
+  if (r.ok) { save(); setTrains(); render(); toast(t('b.saved', { n: rm(5000) })); } else refuse(r.why);
 });
 /** What each possible route from the chosen station would bring the region. */
 function busEffects() { const n = Math.max(1, Math.min(60, game.trainsAt(busAt).trips)); return game.ideas(busAt).map((i) => game.trial(region, (st) => { st.buses.push({ id: 'try', region, station: busAt, ...i, trips: n, fare: 1, hold: 3, status: 'running', timedTo: game.trainsAt(busAt).mark, follow: false, council: false, since: st.day }); }).demand.total); }
@@ -318,10 +353,11 @@ function doAct(b: HTMLElement) {
   if (['standing', 'busRemove', 'cancelWork'].includes(a[0]) && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = t(a[0] === 'standing' ? 'qs.sure' : 'd.sure'); return; }
   if (a[0] === 'rings') { ringAt = ringAt === a[1] ? '' : a[1]; if (ringAt) { const s = game.graph.stations.get(ringAt)!; map.focus(s.lon, s.lat, 11.6); } setTrains(); inspect(); return; }
   const terms = a[0] === 'signDeal' ? dealOf(view(), game.state.projects.find((p) => p.id === a[1])!) : undefined, r = act(game, region, a, terms, fleetPlan, worksPlan), plan = !!station && $<HTMLDialogElement>('#dlg').open;
-  if (!r.ok) { if (plan) { station!.err = say(r.why); stationDraw(); $('#sperr').scrollIntoView({ block: 'center' }); } else toast(say(r.why)); return; }
+  if (!r.ok) { if (plan) { station!.err = say(r.why); stationDraw(); $('#sperr').scrollIntoView({ block: 'center' }); } else refuse(r.why); return; }
+  if (a[0] === 'meet') answered = { id: a[1], said: a[2] as 'a' };
   if (a[0] === 'signDeal') deal = null; if (a[0] === 'propose') picked.clear(); if (a[0] === 'bus') { openBus = r.id ?? ''; busAt = ''; busGain = []; }
-  if (a[0] === 'accept' || a[0] === 'choose') { const s = game.state.alerts.at(-1); if (s?.msg.key.startsWith('alert.quest')) toast(say(s.msg)); }
-  save(); setTrains(); render(); if (plan) { station!.work = null; station!.err = ''; stationDraw(); $('#spside').focus({ preventScroll: true }); }
+  const met = $<HTMLDialogElement>('#dlg').dataset.visit; if (!met && (a[0] === 'accept' || a[0] === 'choose')) { const s = game.state.alerts.at(-1); if (s?.msg.key.startsWith('alert.quest')) toast(say(s.msg)); }
+  save(); setTrains(); render(); if (met && ['accept', 'choose', 'decline'].includes(a[0])) { visit(a[1]); $('#dlg').scrollTop = 0; } else if (plan) { station!.work = null; station!.err = ''; stationDraw(); $('#spside').focus({ preventScroll: true }); }
   // The pressed button is often gone now. Keep the keyboard in the panel it was in.
   else if (document.activeElement === document.body) { const x = $('#panel [role=tabpanel]'); x.tabIndex = -1; x.focus({ preventScroll: true }); }
 }
@@ -338,7 +374,7 @@ async function cityDo(what: string, x = '') {
     if (what === 'drop') city.stops.splice(+x, 1); if (what === 'up') city.stops.splice(+x - 1, 2, city.stops[+x], city.stops[+x - 1]); if (what === 'clear') city.stops = [];
     if (what === 'go' && city.traced) {
       const b = cityRoute(game, city, ''), r = city.mode === 'bus' ? game.addBus(city.station, b, city.trips, true) : propose(game, 'urban', [city.station], undefined, { bus: b });
-      if (!r.ok) { toast(say(r.why)); return; } if (city.mode === 'bus') openBus = r.id ?? ''; else { tab = 'projects'; $('#panel').scrollTop = 0; } city = null; busAt = ''; busGain = []; save();
+      if (!r.ok) { refuse(r.why); return; } if (city.mode === 'bus') openBus = r.id ?? ''; else { tab = 'projects'; $('#panel').scrollTop = 0; } city = null; busAt = ''; busGain = []; save();
     }
   }
   retrace(); if (document.activeElement === document.body) { const p = $('#panel [role=tabpanel]'); p.tabIndex = -1; p.focus({ preventScroll: true }); }
@@ -354,7 +390,7 @@ function flyIn(id: string) {
   if (!map.dive(x.lon, x.lat, go)) { go(); return; } toast(t('map.skipFlight')); addEventListener('keydown', skipIt, true); addEventListener('pointerdown', skipIt, true);
 }
 async function openStation(id: string) {
-  station = { id, plan: false, work: null, method: 'night', err: '' }; const d = dialog(stationFrame(game, station, speed === 'dispatcher')); d.dataset.plan = id; d.scrollTop = 0;
+  station = { id, plan: false, work: null, method: 'night', err: '' }; const d = dialog(stationFrame(game, station, speed === 'dispatcher')); d.dataset.plan = id; d.scrollTop = 0; sound.play1('chime');
   d.onclose = () => { delete d.dataset.plan; picture?.close(); picture = null; station = null; };
   const [{ StationView: View }, near] = await Promise.all([import('./station3d'), fetch(`./data/near/${id}.json`).then((r) => (r.ok ? r.json() : [])).catch(() => [])]); if (station?.id !== id || picture) return;
   try { picture = new View($('#sv'), $('#svl'), { low: map.low, still: matchMedia('(prefers-reduced-motion: reduce)').matches, text: (k, n) => t(k as TextKey, { n: n ?? '' }) }); } catch { $('#sv').innerHTML = `<p>${t('sp.noGl')}</p>`; return; }
@@ -387,7 +423,7 @@ $('#inspect').addEventListener('input', (e) => { if ((e.target as HTMLElement).c
 $('#inspect').addEventListener('change', (e) => { const x = e.target as HTMLSelectElement; if (x.dataset.s === 'mine') { const s = game.service(x.dataset.id!)!; if ((e.target as HTMLInputElement).checked) s.hands = true; else delete s.hands; save(); } if (x.dataset.s === 'tripTo') { tripTo = x.value; inspect(); } if (x.dataset.s === 'work') { (work as Record<string, string>)[x.name] = x.value as WorkType; inspect(); } });
 $('#inspect').addEventListener('submit', (e) => {
   e.preventDefault(); const form = e.target as HTMLFormElement, d = new FormData(form), [kind, id] = (form.dataset.form ?? '').split('|');
-  if (kind === 'work') { const r = bookWork(game, id, work.type, (d.get('part') as 'track') ?? 'track', work.method, d.has('buses')); if (r.ok) { game.choice(); save(); setTrains(); render(); toast(t('c.booked')); } else toast(say(r.why)); return; }
+  if (kind === 'work') { const r = bookWork(game, id, work.type, (d.get('part') as 'track') ?? 'track', work.method, d.has('buses')); if (r.ok) { game.choice(); save(); setTrains(); render(); toast(t('c.booked')); } else refuse(r.why); return; }
   if (sel?.kind !== 'service') return;
   if (form.id === 'stops') { const s = game.service(sel.id)!, on = new Set(d.getAll('stop')); apply(game.editService(sel.id, { stops: possibleStops(game, s.stops).filter((x) => on.has(x) || x === s.stops[0] || x === s.stops[s.stops.length - 1]) }), 'e.saved'); return; }
   const c = changesOf(form, sel.id); apply(game.editService(sel.id, c.patch, c.fare), 'e.saved');
@@ -398,21 +434,24 @@ function apply(r: Result, msg: TextKey) {
 $('#inspect').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return;
   if (b.dataset.a === 'close') { select(null, false); $('#panel').focus(); return; }
+  if (b.dataset.spare) { b.disabled = true; b.textContent = '…'; const id = b.dataset.spare; setTimeout(() => { askSave(game, id); inspect(); }, 30); return; }
+  if (b.dataset.use) { const x = ideas[+b.dataset.use.split('|')[1]], f = $<HTMLFormElement>('#edit'), set = (n: string, v: unknown) => { const i = f.elements.namedItem(n) as HTMLInputElement | null; if (i && v !== undefined && v !== null) i.value = String(v); }; set('trips', x.patch.tripsPerDay); set('stock', x.patch.stock); set('cars', x.patch.cars); set('base', x.fare?.base); set('perkm', x.fare?.perKm); f.closest('details')?.setAttribute('open', ''); f.scrollIntoView({ block: 'center' }); edited = true; foresee(60); return; }
   if (b.dataset.svc) { select({ kind: 'service', id: b.dataset.svc }, true); return; }
   if (b.dataset.a === 'plan' && sel?.kind === 'station') { flyIn(sel.id); return; }
   if (sel?.kind !== 'service') return;
   const s = game.service(sel.id)!, on = s.status === 'running';
+  if (b.dataset.a === 'toggle' && !on) { map.fit(V.routeEdges(game, s)); sound.play1('depart', kindOf(s)); }
   if (b.dataset.a === 'toggle') apply(game.editService(s.id, { status: on ? 'paused' : 'running' }), on ? 'e.wasPaused' : 'e.wasRestarted');
-  if (b.dataset.a === 'delete') { const r = game.removeService(s.id); if (r.ok) { select(null, false); save(); setTrains(); render(); toast(t('e.deleted')); } else toast(say(r.why)); }
+  if (b.dataset.a === 'delete') { const r = game.removeService(s.id); if (r.ok) { select(null, false); save(); setTrains(); render(); toast(t('e.deleted')); } else refuse(r.why); }
 });
 
 // ---- dialogs. The calendar waits while one is open. ----
-function dialog(html: string): HTMLDialogElement { const d = $<HTMLDialogElement>('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; d.onclick = (e) => { if ((e.target as HTMLElement).dataset.a === 'x') d.close(); }; return d; }
-const langButtons = () => `<div class="row" role="group" aria-label="${t('menu.lang')}">${([['en', 'English'], ['ms', 'Bahasa Melayu']] as [Lang, string][]).map(([l, n]) => `<button data-lang="${l}" lang="${l}" aria-pressed="${l === getLang()}">${n}</button>`).join('')}</div>`;
-function onLang(d: HTMLElement, again: () => void) { d.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => (b.onclick = () => { setLang(b.dataset.lang as Lang); localStorage.setItem(LANG, b.dataset.lang!); document.documentElement.lang = getLang(); frame(); render(); again(); $(`#dlg [data-lang=${b.dataset.lang}]`).focus(); })); }
+function dialog(html: string): HTMLDialogElement { const d = $<HTMLDialogElement>('#dlg'); d.innerHTML = html; if (!d.open) d.showModal(); d.scrollTop = 0; greet(); d.onclick = (e) => { if ((e.target as HTMLElement).dataset.a === 'x') d.close(); }; return d; }
+const langButtons = () => `<div class="row" role="group" aria-label="${t('menu.lang')}">${LANGS.map(([l, n]) => `<button data-lang="${l}" lang="${l === 'zh' ? 'zh-Hans' : l}" aria-pressed="${l === getLang()}">${n}</button>`).join('')}</div>${getLang() === 'en' ? '' : `<p class="draft"><small>${t('menu.draft')}</small></p>`}`;
+function onLang(d: HTMLElement, again: () => void) { d.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => (b.onclick = async () => { b.disabled = true; await speakIn(b.dataset.lang as Lang); localStorage.setItem(LANG, b.dataset.lang!); frame(); render(); again(); $(`#dlg [data-lang=${b.dataset.lang}]`).focus(); })); }
 function intro() {
   const d = dialog(`${langButtons()}${talk(DEPUTY, t('who.deputy'), t('hello.1'), 'glad', 96)}<details><summary>${t('nx.about')}</summary><p>${t('intro.p1')}</p><p>${t('intro.p2')}</p><p>${t('intro.p3')}</p><p class="note">${t('intro.p4')}</p></details>
-    <div class="row"><button class="main" data-a="x" autofocus>${t('intro.go')}</button></div>`);
+    <div class="row"><button class="main" data-a="x" autofocus>${t('intro.go')}</button><span class="sp"></span>${soundButtons(true)}</div>`);
   onLang(d, intro);
 }
 /** The train museum. Choosing a design closes it and fills in the order form. */
@@ -423,7 +462,7 @@ function museum(wing: Wing = 'metre') {
 }
 function menu() {
   const osm = `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${t('menu.osmLink')}</a>`, key = (k: string, v: TextKey) => `<tr><td>${k}</td><td>${t(v)}</td></tr>`;
-  const d = dialog(`<h2>${t('top.menu')}</h2><h3>${t('menu.lang')}</h3>${langButtons()}<p>${t('menu.saves')}</p>
+  const d = dialog(`<h2>${t('top.menu')}</h2><h3>${t('menu.lang')}</h3>${langButtons()}${soundPart()}<h3>${t('so.games')}</h3><p>${t('menu.saves')}</p>
     <div class="row"><button data-m="export">${t('menu.export')}</button><button data-m="import">${t('menu.import')}</button><button data-m="new">${t('menu.new')}</button><button data-m="sandbox">${t('menu.sandbox')}</button></div>
     <details><summary>${t('nx.options')}</summary><label class="check"><input type="checkbox" id="hard"> ${t('menu.hard')}</label><label class="check"><input type="checkbox" id="late"> ${t('opt.late')}: ${t('opt.lateD')}</label><label class="check"><input type="checkbox" id="free"> ${t('menu.free')}</label></details><label class="check"><input type="checkbox" id="low" ${map.low ? 'checked' : ''}> <span title="${esc(t('menu.lowWhy'))}">${t('menu.low')}</span></label><p class="error" id="merr" role="alert"></p>
     <div class="row"><button data-m="guide">${t('tu.again')}</button></div>
@@ -431,7 +470,7 @@ function menu() {
     <details><summary>${t('menu.data')}</summary><p>${t('menu.osm', { link: osm })} ${t('menu.dataText')}</p></details>
     <div class="row"><button class="main" data-a="x" autofocus>${t('d.close')}</button></div><input type="file" id="file" accept=".json,application/json" hidden>`);
   onLang(d, menu);
-  const start = (state: Game['state'], r: RegionId) => { game.load(state); picked.clear(); deal = null; ringAt = ''; planOnMap = ''; busAt = ''; seen = state.alerts.at(-1); part = Math.max(0, (state.minute - CALENDAR.dayStart) / DAY); watched = false; pause(true); save(); d.close(); setRegion(r); };
+  const start = (state: Game['state'], r: RegionId) => { deafen(); advice = answered = null; later.clear(); paperSeen = state.life?.papers ?? 0; game.load(state); picked.clear(); deal = null; ringAt = ''; planOnMap = ''; busAt = ''; seen = state.alerts.at(-1); part = Math.max(0, (state.minute - CALENDAR.dayStart) / DAY); watched = false; pause(true); save(); d.close(); setRegion(r); };
   d.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => (b.onclick = () => {
     if (b.dataset.m === 'export') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([serialize(game.state)], { type: 'application/json' })); a.download = `malayan-rail-${new Date(Date.UTC(2027, 0, 1 + game.state.day)).toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
     if (b.dataset.m === 'import') $('#file').click(); if (b.dataset.m === 'guide') { startGuide(true); d.close(); render(); }

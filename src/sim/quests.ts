@@ -106,11 +106,16 @@ export function test(g: Game, c: Cond, r: QuestRun): boolean {
 const cheap = (g: Game, c: Cond): boolean => (Array.isArray(c) ? c[0] !== 'day' && c[0] !== 'holidayIn' || test(g, c, { id: '', stage: '', since: 0, ctx: {} }) : 'all' in c ? c.all.every((x) => cheap(g, x)) : true);
 /** Blanks that quest texts may use. */
 export const placeOf = (g: Game, r: Pick<QuestRun, 'ctx'>) => ({ station: g.graph.stations.get(r.ctx.station)?.name ?? '' });
+/** Days in which a request can still be answered, today included. */
+export const leftOf = (g: Game, r: QuestRun) => Math.max(0, (questOf(r.id).offerDays ?? QUESTS.offerDays) - (g.state.day - r.since));
 export const questOf = (id: string): Quest => QUESTS_DATA.find((q) => q.id === id)!;
 
 export function questsDay(g: Game) {
   const q = g.state.quests, day = g.state.day;
   for (const k of Object.keys(q.flags)) if (k.startsWith('slowEnd:') && q.flags[k] <= day) { delete g.state.slow[k.slice(8)]; delete q.flags[k]; g.bump(); }
+  // People do not vanish without a word: a last reminder that stops the clock, and a letter some weeks after a good ending.
+  for (const o of q.offers) if (!o.told && leftOf(g, o) <= (questOf(o.id).urgent && questOf(o.id).offerDays! < 14 ? 0 : QUESTS.remind)) { o.told = true; g.alert('warning', regionOf(g, o), { key: 'alert.questLast', args: { title: `@q.${o.id}.title`, n: leftOf(g, o) } }, { kind: 'quest', id: o.id }); }
+  for (const p of q.past) if (p.end && p.wrote === undefined && day - p.day === QUESTS.letterDays && questOf(p.id).stages[p.end]?.type === 'end' && (questOf(p.id).stages[p.end] as { good: boolean }).good) { p.wrote = day; g.alert('info', 'peninsula', { key: 'alert.letter', args: { title: `@q.${p.id}.title` } }, { kind: 'quest', id: p.id }); }
   for (const o of [...q.offers]) if (day - o.since > (questOf(o.id).offerDays ?? QUESTS.offerDays)) { decline(g, o.id); q.past.at(-1)!.lapsed = true; g.alert('info', regionOf(g, o), { key: 'alert.questLapsed', args: { name: `@q.${o.id}.title` } }, { kind: 'quest', id: o.id }); }
   // Each day the search starts at another quest, so that the first in the file do not crowd out the rest.
   const from = Math.floor(rand(g.state.seed, 'questOrder', day) * QUESTS_DATA.length);
@@ -145,7 +150,7 @@ function go(g: Game, r: QuestRun, to: string, quiet = false) {
 const run = (g: Game, list: Effect[] | undefined, r: QuestRun) => list?.forEach((e) => EFFECTS[e.do](g, e, r));
 
 export function accept(g: Game, id: string): Result {
-  const q = g.state.quests, o = q.offers.find((x) => x.id === id); if (!o) return g.no('gone');
+  const q = g.state.quests, o = q.offers.find((x) => x.id === id); if (!o) return g.no('answered');
   q.offers = q.offers.filter((x) => x !== o); q.active.push(o); o.result = { key: `q.${id}.offer`, args: placeOf(g, o) }; go(g, o, questOf(id).start, true); g.choice(); return { ok: true };
 }
 export function decline(g: Game, id: string) {
@@ -154,9 +159,9 @@ export function decline(g: Game, id: string) {
   const f = o.ctx.fault && g.state.faults.find((x) => x.id === o.ctx.fault); if (f) { f.heldBy = undefined; f.left = Math.max(f.left, FAULTS.kinds[f.kind].days); }
 }
 export function choose(g: Game, id: string, choice: string): Result {
-  const r = g.state.quests.active.find((x) => x.id === id); if (!r) return g.no('gone');
-  const s = questOf(id).stages[r.stage]; if (s.type !== 'choice') return g.no('gone');
-  const c = s.choices.find((x) => x.id === choice); if (!c || (c.needs && !test(g, c.needs, r))) return g.no('gone');
+  const r = g.state.quests.active.find((x) => x.id === id); if (!r) return g.no('answered');
+  const s = questOf(id).stages[r.stage]; if (s.type !== 'choice') return g.no('answered');
+  const c = s.choices.find((x) => x.id === choice); if (!c || (c.needs && !test(g, c.needs, r))) return g.no('answered');
   const due = c.effects.filter((e) => e.do === 'pay').reduce((a, e) => a + e.n!, 0); if (due > g.state.regions[regionOf(g, r)].cash) return g.no('noCash');
   const at = r.stage; run(g, c.effects, r); r.result = { key: `q.${id}.${at}.${choice}.result`, args: placeOf(g, r) }; go(g, r, c.next, true); g.choice(); return { ok: true };
 }

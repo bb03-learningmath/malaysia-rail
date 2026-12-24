@@ -142,7 +142,9 @@ export interface RegionState {
 }
 export type FundId = 'stations' | 'track' | 'access';
 export type AlertLevel = 'info' | 'warning' | 'critical';
-export interface Alert { day: number; level: AlertLevel; region: RegionId; msg: Msg; target?: { kind: 'service' | 'station' | 'edge' | 'money' | 'report' | 'project' | 'quest' | 'care' | 'bus' | 'skills' | 'line' | 'fleet'; id: string } }
+export interface Alert { day: number; level: AlertLevel; region: RegionId; msg: Msg; target?: { kind: 'service' | 'station' | 'edge' | 'money' | 'report' | 'project' | 'quest' | 'care' | 'bus' | 'skills' | 'line' | 'fleet' | 'moment' | 'paper'; id: string } }
+/** Small encounters, milestones and the newspaper. Older saves have none. */
+export interface LifeState { met: Record<string, { day: number; said: 'a' | 'b' }>; /** Who is here now. */ now?: string; last: number; mile: number; papers: number }
 
 // ---- Failures and maintenance ----
 
@@ -231,8 +233,8 @@ export interface WorkersState { rule: 'none' | 'promise' | 'check'; recruit: 'fa
 
 // ---- Quests, levels ----
 
-export interface QuestRun { id: string; stage: string; since: number; ctx: Record<string, string>; result?: Msg }
-export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id: string; day: number; end: string; at?: string; /** Nobody answered in time. */ lapsed?: true }[]; flags: Record<string, number>; lastOffer: number }
+export interface QuestRun { id: string; stage: string; since: number; /** The player was told that the time runs out. */ told?: true; ctx: Record<string, string>; result?: Msg }
+export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id: string; day: number; end: string; at?: string; /** Nobody answered in time. */ lapsed?: true; /** Day on which a letter came afterwards. */ wrote?: number }[]; flags: Record<string, number>; lastOffer: number }
 /** A running cost the player has promised to pay, such as a crossing keeper. */
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
@@ -245,7 +247,7 @@ export interface GameState {
   trains: TrainUnit[]; depots: Depot[];
   edgeCondition: Record<string, EdgeCondition>; stationCondition: Record<string, Condition>;
   changes: MapChange[];
-  alerts: Alert[]; pauseAt: AlertLevel;
+  alerts: Alert[]; pauseAt: AlertLevel; life?: LifeState;
   nextId: number;
   /** Condition of each section that today's timetable is planned for: updated monthly and when work ends. */
   planned: Record<string, number>;

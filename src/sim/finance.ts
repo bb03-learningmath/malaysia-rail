@@ -61,7 +61,7 @@ export function askFund(g: Game, r: RegionId, purpose: FundId): Result {
 /** Chance that an application succeeds: relations with the ministry, and whether the region keeps its house in order. */
 /** Days between two applications. */
 export const gapOf = (g: Game) => FUND_RULES.gap - big(g, 'funds');
-export function fundChance(g: Game, r: RegionId): number { const rs = g.state.regions[r]; return Math.min(0.95, Math.max(0.1, 0.25 + g.state.relations.federal / 125 - rs.trouble * 0.12 + ((rs.reports.at(-1)?.onTime ?? 0.8) - 0.8) * 0.5)); }
+export function fundChance(g: Game, r: RegionId): number { const rs = g.state.regions[r]; return Math.min(0.95, Math.max(0.1, 0.25 + g.state.relations.federal / 125 - rs.trouble * 0.12 + ((rs.reports.filter((m) => m.onTime > 0).at(-1)?.onTime ?? 0.8) - 0.8) /* a month without a train says nothing about being on time */ * 0.5)); }
 export function fundsDay(g: Game) {
   const st = g.state; for (const r of ['peninsula', 'sabah', 'sarawak'] as RegionId[]) {
     const rs = st.regions[r]; if (!rs.bid || rs.bid.day > st.day) continue; const { purpose } = rs.bid; rs.bid = null;

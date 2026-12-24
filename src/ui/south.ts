@@ -21,7 +21,7 @@ import { DEV_PLANS, homesYear, landValue, outYear } from '../sim/develop';
 import type { Game } from '../sim/game';
 import { builtAs, coachCost, govShare, gaugeFor, lineCost, lineData, lineName, lineOpen, loopsReady, noRail, notOpen, railRoutes, ruledOut, sharedKm, regionOfLine, reserveCost, studyDays, waitsFor } from '../sim/lines';
 import { feederOf, loads } from '../sim/power';
-import { estimateOf, live, metroOpen } from '../sim/projects';
+import { estimateOf, joinsWire, live, metroOpen } from '../sim/projects';
 import { fuelPrice, spotOf } from '../sim/roads';
 import type { Streets, Traced } from '../sim/streets';
 import { resultOf, supportFor } from '../sim/support';
@@ -152,12 +152,12 @@ export function placePart(v: View, id: string) {
     ${g.has('districts') ? `<details class="card" ${d ? '' : 'open'}><summary>${t(d ? 'dev.change' : 'dev.choose')}</summary>${d ? `<p>${t('dev.now', { plan: t(K('dev.plan.' + d.plan)), firm: DEVELOPERS.find((x) => x.id === d.developer)?.name ?? '' })}</p>` : ''}${DEV_PLANS.map((p) => btn(`develop|${id}|${p}`, `<b>${t(K('dev.plan.' + p))}</b><small>${t(K('dev.d.' + p))} ${t('dev.guess', { homes: spread(homesYear(g, id, p)).lo, more: spread(homesYear(g, id, p)).hi, out: int(outYear(g, id, p)), cost: rm(DEVELOP[p].cost) })}</small>`, { cls: 'choice', pressed: d?.plan === p, off: d?.plan === p })).join('')}<p><small>${t('dev.rule', { n: DEV.relation, max: DEV.maxSites })}</small> ${tag('invented')}</p></details>` : lock('districts')}`;
 }
 export function supportPart(g: Game, s: ServiceSpec) {
-  if (!s.fare) return ''; const deal = g.state.support.find((d) => d.service === s.id), r = resultOf(g, s.id); if (!deal && (r.months < 1 || r.net >= 0)) return ''; const x = supportFor(g, s.id);
+  if (!s.fare || s.status !== 'running' && !g.state.support.some((d) => d.service === s.id)) return ''; const deal = g.state.support.find((d) => d.service === s.id), r = resultOf(g, s.id); if (!deal && (r.months < 1 || r.net >= 0)) return ''; const x = supportFor(g, s.id);
   return `<h3>${t('sup.title')}</h3><p>${t('sup.loss', { n: rm(-r.net), each: r.riders > 0 ? rm(-r.net / (r.riders * 30.4)).replace(/^RM\d+$/, `RM${fixed(-r.net / (r.riders * 30.4), 2)}`) : '–' })}</p>${deal ? `<p>✓ ${t('sup.on', { n: rm(deal.perMonth), trips: Math.ceil(deal.trips * SUPPORT.minTrips), time: pct(SUPPORT.onTime), date: dateName(deal.until), miss: deal.misses })}</p>` : x && x.perMonth >= 1000 ? `<p>${t('sup.offer', { trips: Math.ceil(s.tripsPerDay * SUPPORT.minTrips), time: pct(SUPPORT.onTime), n: SUPPORT.months })}</p>${btn(`support|${s.id}`, t('sup.ask', { n: rm(x.perMonth) }), { main: true })} ${tag('invented')}` : `<p>${t('why.supportEmpty')}</p>`}`;
 }
 export function powerPart(g: Game, edge: string) {
   const e = g.graph.edges.get(edge)!, going = live(g).find((p) => (p.kind === 'wire' || p.kind === 'double') && p.at === edge); if (e.system !== 'metre' || !e.playable || e.status !== 'open') return '';
-  if (!e.electrified) return `<h3>${t('pw.wire')}</h3>${going?.kind === 'wire' ? `<p>${t('pw.going', { stage: t(K('stage.' + going.stage)) })}</p>` : `<p class="why">${t('pw.wireWhy')}</p>${btn(`propose|wire|${edge}`, t('pw.wireGo', costRange(g, estimateOf(g, 'wire', edge))))}`}`;
+  if (!e.electrified) return `<h3>${t('pw.wire')}</h3>${going?.kind === 'wire' ? `<p>${t('pw.going', { stage: t(K('stage.' + going.stage)) })}</p>` : `<p class="why">${t('pw.wireWhy')}</p>${btn(`propose|wire|${edge}`, t('pw.wireGo', costRange(g, estimateOf(g, 'wire', edge))), { off: !joinsWire(g, e) })}${joinsWire(g, e) ? '' : `<p><small>${t('why.wireJoin')}</small></p>`}}`}`;
   const f = loads(g).find((x) => x.id === feederOf(g, edge)); if (!f) return ''; const more = live(g).find((p) => p.kind === 'feeder' && p.at === f.id);
   return `<h3>${t('pw.title')}</h3><p>${t('pw.load', { name: esc(f.name), mw: fixed(f.mw, 1), cap: int(f.cap) })} <b class="${f.level === 'red' ? 'neg' : ''}">${{ green: '✓', amber: '!', red: '!!' }[f.level]} ${t(K('pw.' + f.level))}</b> ${tag('invented')}</p>${bar(f.mw, f.cap, t('pw.load', { name: f.name, mw: fixed(f.mw, 1), cap: int(f.cap) }))}${more ? `<p>${t('pw.going', { stage: t(K('stage.' + more.stage)) })}</p>` : btn(`propose|feeder|${f.id}`, t('pw.more', { n: rm(POWER.upgrade.cost), mw: POWER.upgrade.mw }))}<p class="why"><small>${t('pw.why')}</small></p>`;
 }

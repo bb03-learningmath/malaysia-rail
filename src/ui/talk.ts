@@ -11,12 +11,14 @@ import { portrait, scene, type Look, type Mood, type Place } from './faces';
 
 const K = (k: string) => k as TextKey;
 /** A person says something. `body` is finished HTML. */
-export const talk = (who: Role, role: string, body: string, mood: Mood = 'calm', size = 56) => `<div class="talk">${portrait(who.look, mood, size)}<div><b>${esc(who.name)}</b>${role ? ` <small>${role}</small>` : ''}<div class="say">${body}</div></div></div>`;
+/** For the ear: whose voice, in which mood. */
+export const voice = (look: Look, seed: string, mood: Mood) => `data-say="${esc(seed)}|${mood}|${look.head === 'tudung' || look.wear === 'kurung' || look.young || ['bun', 'long', 'bob', 'pony'].includes(look.hair ?? '') ? 1 : 0}"`;
+export const talk = (who: Role, role: string, body: string, mood: Mood = 'calm', size = 56) => `<div class="talk" ${voice(who.look, who.name, mood)}>${portrait(who.look, mood, size)}<div><b>${esc(who.name)}</b>${role ? ` <small>${role}</small>` : ''}<div class="say">${body}</div></div></div>`;
 export const face = (look: Look, mood: Mood = 'calm', size = 40) => portrait(look, mood, size);
 /** Requests start with a name and a quotation. The name goes on the plate, the words into the bubble. */
 export function questTalk(id: string, title: string, text: string, mood: Mood = 'worried') {
-  const c = QUEST_CAST[id], m = /^([^:“]{2,60}): ?(“[\s\S]*)$/.exec(text); if (!c) return `<h4>${title}</h4><p>${text}</p>`;
-  return `<div class="scenebox">${scene(c.at, c.who.map((look) => ({ look, mood })))}${m ? `<b class="plate">${m[1]}</b>` : ''}</div><h4>${title}</h4>${m ? `<p class="say">${m[2]}</p>` : `<p>${text}</p>`}`;
+  const c = QUEST_CAST[id], m = /^([^:：“]{2,60})[:：] ?(“[\s\S]*)$/.exec(text); if (!c) return `<h4>${title}</h4><p>${text}</p>`;
+  return `<div class="scenebox" ${voice(c.who[0], id, mood)}>${scene(c.at, c.who.map((look) => ({ look, mood })))}${m ? `<b class="plate">${m[1]}</b>` : ''}</div><h4>${title}</h4>${m ? `<p class="say">${m[2]}</p>` : `<p>${text}</p>`}`;
 }
 export const questFace = (id: string, mood: Mood = 'calm', size = 44) => (QUEST_CAST[id] ? face(QUEST_CAST[id].who[0], mood, size) : '');
 export const leader = (g: Game, gov: string): { role: Role; mood: Mood } => { const x = g.state.gov[gov]; return { role: { name: LEADERS[x.leader], look: LEADER_CAST[x.leader % LEADER_CAST.length] }, mood: moodOf((standing(g, gov) - 50) * 2) }; };

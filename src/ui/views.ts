@@ -12,7 +12,7 @@ import { levelOf, lineRiders } from '../sim/progress';
 import { OFFICER } from '../data/cast';
 import { face } from './talk';
 import { possibleStops } from './actions';
-import { bar, btn, busesTab, careTab, projectsTab, skillsTab, storyTab, trackForm, workForm } from './panels';
+import { bar, btn, busesTab, careTab, nextStrip, projectsTab, skillsTab, storyTab, trackForm, workForm } from './panels';
 import { powerOf } from '../sim/power';
 import { actNow } from '../sim/acts';
 import { helpPart } from './season';
@@ -21,6 +21,9 @@ import { worksTab, type WorksPlan } from './factory';
 import { fleetParts, trainButtons, type FleetPlan } from './fleet';
 import { fairPart, goalOf, linesTab, placePart, powerPart, quadPart, supportPart, type CityPlan, type LinePlan } from './south';
 import { dur, esc, fixed, hhmm, int, pct, riders, rm, signedRm, tag } from './dom';
+import { soundButtons } from './hear';
+import { saveBoard } from './life';
+import { waitingButton } from './visit';
 import { C } from './theme';
 
 export type Tab = 'story' | 'services' | 'projects' | 'lines' | 'goods' | 'buses' | 'care' | 'trains' | 'works' | 'money' | 'report' | 'skills' | 'alerts';
@@ -47,20 +50,20 @@ export function top(v: View, unread: number) {
   const st = v.game.state.regions[v.region], sum = st.entries.reduce((a, e) => a + e.amount, 0), last = st.last, a = actNow(v.game), goal = a === 1 ? { label: 'top.line', now: lineRiders(v.game), goal: v.game.state.act.target } : { label: a === 2 ? 'top.act2' : a === 3 ? 'top.act3' : `top.act${a}`, ...goalOf(v.game) };
   return `<h1>${t('app.title')}</h1>
     <div class="regions" role="group" aria-label="${t('region.group')}">${REGIONS.map((x) => `<button data-k="r-${x}" data-region="${x}" aria-pressed="${x === v.region}">${regionName(x)}</button>`).join('')}</div>
-    <div class="stat"><span>${t('top.cash', { region: regionName(v.region) })}</span><b class="${st.cash < 0 ? 'neg' : ''}">${rm(st.cash)}</b></div>
-    <div class="stat"><span>${t('top.month')}</span><b class="${sum < 0 ? 'neg' : ''}">${signedRm(sum)}</b></div>
-    <div class="stat"><span>${t('top.riders')}</span><b>${last && last.riders > 0 ? int(last.riders) : v.game.services(v.region).length ? '–' : t('top.none')}</b></div>
     <button class="stat goal" data-k="story" data-a="story"><span>${t(K(goal.label))}</span><b>${t(a === 6 ? 'top.tonnes' : a > 4 ? 'top.score' : 'top.goal', { n: int(goal.now), goal: int(goal.goal) })}</b>${bar(goal.now, goal.goal, t(K(goal.label)))}</button>
+    <div class="stat"><span>${t('top.cash', { region: regionName(v.region) })}</span><b class="${st.cash < 0 ? 'neg' : ''}">${rm(st.cash)}</b></div>
+    <div class="stat rare"><span>${t('top.month')}</span><b class="${sum < 0 ? 'neg' : ''}">${signedRm(sum)}</b></div>
+    <div class="stat rare"><span>${t('top.riders')}</span><b>${last && last.riders > 0 ? int(last.riders) : v.game.services(v.region).length ? '–' : t('top.none')}</b></div>
     <button class="stat" data-k="skills" data-a="skills"><span>${t('top.level')}</span><b>${levelOf(v.game.state.player.xp).level}</b></button>
     <span class="sp"></span>
-    <button data-k="alerts" data-a="alerts">${t('top.alerts')}${unread ? ` <span class="badge">${unread}</span>` : ''}</button><button data-k="find" data-a="find">${t('top.find')}</button><button data-k="menu" data-a="menu">${t('top.menu')}</button>`;
+    ${waitingButton(v.game)}${soundButtons()}<button data-k="alerts" data-a="alerts">${pic('bell')}<span class="lbl">${t('top.alerts')}</span>${unread ? ` <span class="badge">${unread}</span>` : ''}</button><button data-k="find" data-a="find">${pic('lens')}<span class="lbl">${t('top.find')}</span></button><button data-k="menu" data-a="menu">${pic('lines')}<span class="lbl">${t('top.menu')}</span></button>`;
 }
 /** Tabs that are always in reach. The others stand behind "More" until the story needs them or they are open. */
 const MAIN: Tab[] = ['story', 'services', 'projects', 'buses', 'trains', 'money'];
 const wanted = (g: Game, x: Tab) => { const a = actNow(g), sb = g.state.player.sandbox; return MAIN.includes(x) || (x === 'lines' && a > 1) || (x === 'works' && !sb && a === 5) || (x === 'goods' && !sb && a === 6); };
 export function panel(v: View, tab: Tab, more: boolean) {
   const body = { story: storyTab, projects: projectsTab, lines: linesTab, goods: goodsTab, buses: busesTab, care: careTab, skills: skillsTab, services: servicesTab, trains: trainsTab, works: worksTab, money: moneyTab, report: reportTab, alerts: alertsTab }[tab](v);
-  return `<div class="tabs"><div role="tablist">${TABS.map((x) => `<button role="tab" id="tab-${x}" data-k="tab-${x}" ${more || x === tab || wanted(v.game, x) ? '' : 'hidden'} aria-selected="${x === tab}" tabindex="${x === tab ? 0 : -1}" data-tab="${x}">${t(K('tab.' + x))}</button>`).join('')}</div><button data-k="more" aria-expanded="${more}">${t(more ? 'tab.fewer' : 'tab.more')}</button></div><div role="tabpanel" aria-labelledby="tab-${tab}">${body}</div>`;
+  return `<div class="tabs"><div role="tablist">${TABS.map((x) => `<button role="tab" id="tab-${x}" data-k="tab-${x}" ${more || x === tab || wanted(v.game, x) ? '' : 'hidden'} aria-selected="${x === tab}" tabindex="${x === tab ? 0 : -1}" data-tab="${x}">${t(K('tab.' + x))}</button>`).join('')}</div><button data-k="more" aria-expanded="${more}">${t(more ? 'tab.fewer' : 'tab.more')}</button></div>${tab === 'story' ? '' : nextStrip(v.game, v.region)}<div role="tabpanel" aria-labelledby="tab-${tab}">${body}</div>`;
 }
 
 function servicesTab(v: View) {
@@ -120,6 +123,9 @@ function reportTab(v: View) {
     ${rows.length ? `<h3>${t('r.byService')}</h3><table><thead><tr><th>${t('r.service')}</th><th class="n">${t('r.riders')}</th><th class="n">${t('r.onTime')}</th><th class="n">${t('r.result')}</th></tr></thead>
     ${rows.map(({ s, m }) => `<tr><td><button class="link" data-svc="${s.id}" data-k="r-${s.id}">${esc(serviceName(g, s))}</button></td><td class="n">${riders(m.riders)}</td><td class="n">${pct(m.onTime)}</td><td class="n ${m.fares < m.cost ? 'neg' : 'pos'}">${signedRm(m.fares - m.cost)}</td></tr>`).join('')}</table><p class="why">${t('r.explain')}</p>` : ledger(t('m.accounts', { month: r.month }), r.totals)}`;
 }
+/** Small signs that stand for the words in the top bar where there is little room; the words stay for screen readers. */
+const PICS = { bell: 'M10 2.5a5 5 0 00-5 5c0 4-1.7 5.6-1.7 5.6h13.4S15 11.5 15 7.5a5 5 0 00-5-5zM8.2 15.6a1.9 1.9 0 003.6 0', lens: 'M8.6 3a5.6 5.6 0 110 11.2A5.6 5.6 0 018.6 3zM12.8 12.8L17.2 17.2', lines: 'M3 5.2h14M3 10h14M3 14.8h14' };
+const pic = (k: keyof typeof PICS) => `<svg class="ico" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="${PICS[k]}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 /** Line chart. The scale includes zero, and the first and last values are written out. */
 function chart(title: string, d: [number, number][], fmt: (n: number) => string) {
   const y = d.map((x) => x[1]), lo = Math.min(...y, 0), hi = Math.max(...y, 1), X = (i: number) => 6 + (i / (d.length - 1)) * 330, Y = (n: number) => 78 - ((n - lo) / (hi - lo || 1)) * 66, a = d[0], b = d[d.length - 1];
@@ -129,7 +135,7 @@ function chart(title: string, d: [number, number][], fmt: (n: number) => string)
 /** News of one kind on one day, or small news of one kind, becomes one line. */
 function alertsTab(v: View) {
   const st = v.game.state, list = st.alerts.slice(-90).reverse(), big: { a: (typeof list)[number]; n: number; all: boolean }[] = [], small: typeof big = [];
-  list.forEach((a) => { const to = a.level === 'info' ? small : big, same = to.find((x) => x.a.msg.key === a.msg.key && x.a.level === a.level && (a.level === 'info' || x.a.day === a.day && say(x.a.msg) === say(a.msg))); if (same) { same.n++; same.all ||= same.a.region !== a.region && same.a.day === a.day; } else to.push({ a, n: 1, all: false }); });
+  list.forEach((a) => { const to = a.level === 'info' ? small : big, same = to.find((x) => x.a.msg.key === a.msg.key && x.a.level === a.level && say(x.a.msg) === say(a.msg) && (a.level === 'info' || x.a.day === a.day)); if (same) { same.n++; same.all ||= same.a.region !== a.region && same.a.day === a.day; } else to.push({ a, n: 1, all: false }); });
   const line = ({ a, n, all }: (typeof big)[number], i: number, k: string) => `<li class="${a.level}"><small>${a.level === 'info' ? '' : `<b>${t(K('level.' + a.level))}</b> · `}${dateName(a.day)} · ${all ? t('nx.every') : regionName(a.region)}${n > 1 && !all ? ` · ${t('nx.times', { n })}` : ''}</small><br>${esc(say(a.msg))}${a.target ? ` <button class="link" data-k="al-${k}${i}" data-alert="${a.region}|${a.target.kind}|${a.target.id}">${t('a.show')}</button>` : ''}</li>`, ul = (l: typeof big, k: string) => `<ul class="alerts">${l.map((x, i) => line(x, i, k)).join('')}</ul>`;
   return `<h2>${t('a.title')}</h2>${list.length ? `${ul(big.slice(0, 5), 'a')}${big.length > 5 ? `<details class="fold" data-k="f-older"><summary>${t('nx.older', { n: big.length - 5 })}</summary>${ul(big.slice(5), 'b')}</details>` : ''}${small.length ? `<details class="fold" data-k="f-small" ${big.length ? '' : 'open'}><summary>${t('nx.small', { n: small.length })}</summary>${ul(small, 'c')}</details>` : ''}` : `<p>${t('a.empty')}</p>`}
     <label class="inline">${t('a.pauseAt')} <select data-k="pauseAt" data-s="pauseAt">${(['info', 'warning', 'critical'] as AlertLevel[]).map((x) => `<option value="${x}" ${x === st.pauseAt ? 'selected' : ''}>${t(K('a.' + x))}</option>`).join('')}</select></label>`;
@@ -194,7 +200,7 @@ function serviceView(v: View, s: ServiceSpec, err: string) {
   const g = v.game, m = g.state.regions[s.region].reports.at(-1)?.byService[s.id], fr = STOCK[s.stock].freight, f = g.forecast(s.region), d = f.demand.services[s.id], c = f.shape[s.id], fare = g.fare(s), on = s.status === 'running';
   const live = v.live?.filter((x) => x.service === s.id);
   return `<h2>${esc(serviceName(g, s))}</h2>${s.hasNote && s.src.trips !== 'invented' && s.src.status !== 'invented' ? `<p class="why">${t(K('note.' + s.id))}</p>` : ''}
-    <table data-short="4">${row(t('d.status'), t(on ? 'd.running' : 'd.pausedState'), s.src.status)}${row(t('d.distance'), t('u.km', { n: Math.round(g.graph.routeVia(s.stops, wayOf(s.stock))?.km ?? 0) }))}${row(t('d.stops'), String(s.stops.length), s.src.stops)}
+    <table data-short="4">${row(t('d.status'), t(on ? 'd.running' : 'd.pausedState'))}${row(t('d.distance'), t('u.km', { n: Math.round(g.graph.routeVia(s.stops, wayOf(s.stock))?.km ?? 0) }))}${row(t('d.stops'), String(s.stops.length), s.src.stops)}
     ${c ? row(t('d.time'), dur(c.tripMin), 'estimated') + (c.heldMin >= 1 ? row(t('d.held'), dur(c.heldMin), 'estimated') : '') + row(t('d.sets'), String(c.sets), 'estimated') : ''}
     ${!fr && d && on ? row(t('d.ridersNow'), riders(now(v, s)), 'estimated') + row(t('d.ridersGoal'), riders(d.riders), 'estimated') + row(t('d.busiest'), t('d.ofCap', { n: int(d.peakLoad), cap: STOCK[s.stock].capacity }), 'estimated') : ''}
     ${m ? row(t('d.onTime'), pct(m.onTime), 'estimated') + row(t('d.delay'), t('u.min', { m: fixed(m.delayMin, 1) }), 'estimated') + row(t(fr ? 'd.freight' : 'd.fares'), rm(m.fares)) + row(t('d.cost'), rm(m.cost)) : ''}</table>
@@ -202,14 +208,14 @@ function serviceView(v: View, s: ServiceSpec, err: string) {
     ${on && g.shortOf(s.id) > 0 ? `<p class="neg">${t('d.short', { n: pct(g.shortOf(s.id)) })}</p>` : ''}
     ${err ? `<p class="error" role="alert">${esc(err)}</p>` : ''}
     <h3 data-open>${t('e.title')}</h3><form class="grid" id="edit">
-      <label>${t('e.trips')} ${tag(s.src.trips)}<input name="trips" type="number" min="1" max="${TIMETABLE.sampleTripsMax}" value="${s.tripsPerDay}" required></label>
-      <label>${t('e.stock')}<select name="stock">${stockOptions(s.stock, fr, s.region === 'sarawak')}</select></label>
+      <label>${t('e.trips')} ${s.src.trips === 'invented' ? '' : tag(s.src.trips)}<input name="trips" type="number" min="1" max="${TIMETABLE.sampleTripsMax}" value="${s.tripsPerDay}" required></label>
+      <label class="wide">${t('e.stock')}<select name="stock">${stockOptions(s.stock, fr, s.region === 'sarawak')}</select></label>
       <details class="wide more" data-k="f-form"><summary>${t('nx.form')}</summary><div class="grid">
       <label>${t('e.first')}<input name="first" type="time" value="${hhmm(s.firstDep)}" required></label><label>${t('e.last')}<input name="last" type="time" value="${hhmm(s.lastDep)}" required></label>
       ${fare ? `<label>${t('e.base')} ${tag(fare.src)}<input name="base" type="number" step="0.1" min="0" max="${FARE_LIMITS.baseMax}" value="${fare.base}" required></label><label>${t('e.perKm')}<input name="perkm" type="number" step="0.005" min="0" max="${FARE_LIMITS.perKmMax}" value="${fare.perKm}" required></label>` : ''}
       ${fr ? '' : `<label>${t('e.cars')}<input name="cars" type="number" min="2" max="12" value="${s.cars ?? STOCK[s.stock].cars}" required></label>`}${!fr && g.has('peak') ? `<label>${t('e.peak')}<input name="peak" type="number" min="0" max="20" value="${s.peakExtra ?? 0}"></label>` : ''}${fare && g.has('offPeak') ? `<label>${t('e.offPeak')}<input name="offpeak" type="number" min="0" max="50" value="${Math.round((fare.offPeak ?? 0) * 100)}"></label>` : ''}
       ${!fr && g.has('pass') ? `<label class="check wide"><input name="pass" type="checkbox" ${s.pass ? 'checked' : ''}> ${t('e.pass')}</label>` : ''}${g.has('priority') ? `<label class="check wide"><input name="priority" type="checkbox" ${s.priority ? 'checked' : ''}> ${t('e.priority')}</label>` : ''}
       </div></details><p class="wide note" id="preview" aria-live="polite"></p><div class="wide row act"><button class="main">${t('e.save')}</button><button type="button" data-a="toggle">${t(on ? 'e.pause' : 'e.restart')}</button>${s.category === 'own' ? `<button type="button" data-a="delete">${t('e.delete')}</button>` : ''}</div></form>
-    <p class="why">${t('e.cost', { cost: rm(COSTS.changeServiceFee) })}</p>${supportPart(g, s)}${patternPart(g, s)}${s.fare ? `<label class="check"><input type="checkbox" data-s="mine" data-id="${s.id}" data-k="mine" ${s.hands ? 'checked' : ''}> ${t('hp.mine')}</label>` : ''}
+    <p class="why">${t('e.cost', { cost: rm(COSTS.changeServiceFee) })}</p>${saveBoard(g, s.id)}${supportPart(g, s)}${patternPart(g, s)}${s.fare ? `<label class="check"><input type="checkbox" data-s="mine" data-id="${s.id}" data-k="mine" ${s.hands ? 'checked' : ''}> ${t('hp.mine')}</label>` : ''}
     <h3>${t('d.stops')}</h3>${fr ? `<p>${s.stops.map((x) => esc(stationName(g, x))).join(', ')}</p>` : stopsForm(g, s)}`;
 }

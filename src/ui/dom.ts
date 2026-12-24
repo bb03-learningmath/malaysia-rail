@@ -1,13 +1,9 @@
-import { getLang, int, t } from '../i18n';
+import { int, money as rm, t } from '../i18n';
 import type { Label } from '../sim/types';
 export { int };
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const $ = <T extends HTMLElement = HTMLElement>(q: string, root: ParentNode = document) => root.querySelector(q) as T;
-/** RM with a sensible number of digits: RM950, RM12,300, RM4.20m */
-export function rm(n: number): string {
-  const a = Math.abs(n), s = n < -0.5 ? '−' : '';
-  return s + 'RM' + (a >= 1e6 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + t('u.m') : int(a));
-}
+export { rm };
 export const signedRm = (n: number) => (n > 0.5 ? '+' : '') + rm(n);
 export const pct = (n: number) => `${n > 0 && n < 0.01 ? (n * 100).toFixed(n < 0.001 ? 2 : 1) : Math.round(n * 100)}%`;
 export const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m) % 60).padStart(2, '0')}`;
@@ -26,6 +22,7 @@ export function fold(root: HTMLElement, id: string) {
     while (d.nextSibling && !/^H[23]$/.test(d.nextSibling.nodeName)) d.append(d.nextSibling); s.append(h); d.prepend(s);
   }
   if (root.querySelector('.why')) box.querySelector('h2')?.insertAdjacentHTML('beforebegin', `<button class="help" data-k="explain" aria-pressed="${document.body.classList.contains('explain')}" aria-label="${t('help.explain')}" title="${t('help.explain')}">?</button>`);
+  if (root.querySelector('.tag')) box.insertAdjacentHTML('beforeend', `<p class="why signs"><small>${t('help.signs')}</small></p>`);
 }
 export const tag = (l?: Label) => (l ? `<span class="tag ${l}" role="img" aria-label="${t(`label.${l}`)}" title="${t(`label.${l}`)}"><i>${t(`label.${l}`)}</i></span>` : '');
-export const fixed = (n: number, d: number) => n.toLocaleString(getLang() === 'ms' ? 'ms-MY' : 'en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });
+export const fixed = (n: number, d: number) => n.toLocaleString('en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });

@@ -37,14 +37,14 @@ const T = {
   'pr.title': ['Beyond level 750', 'Melepasi tahap 750'], 'pr.why': ['Each level after 750 opens one more colour for your trains. Colours change nothing else.', 'Setiap tahap selepas 750 membuka satu lagi warna untuk tren anda. Warna tidak mengubah perkara lain.'], 'pr.colour': ['Colour {n}', 'Warna {n}'],
   // ---- tutorial ----
   'tu.title': ['First steps', 'Langkah pertama'], 'tu.step': ['Step {n} of {all}', 'Langkah {n} daripada {all}'], 'tu.skip': ['Close the guide', 'Tutup panduan'], 'tu.next': ['Next', 'Seterusnya'], 'tu.done': ['Start playing', 'Mula bermain'], 'tu.again': ['Show the first steps again', 'Tunjukkan langkah pertama semula'],
-  'tu.1': ['You run the railways of Malaysia, all of them in trouble. The map shows them. Drag it, and zoom with the wheel or two fingers.', 'Anda mengurus kereta api Malaysia, semuanya dalam kesusahan. Peta menunjukkannya. Seret peta, dan zum dengan roda tetikus atau dua jari.'],
-  'tu.2': ['The Story tab holds your goal. The first is a small line in Johor that carries almost nobody.', 'Tab Cerita mengandungi matlamat anda. Yang pertama ialah laluan kecil di Johor yang hampir tiada penumpang.'],
+  'tu.1': ['These are your railways. Drag the map to look around.', 'Ini keretapi anda. Seret peta untuk melihat sekeliling.'],
+  'tu.2': ['Your first goal: a small line in Johor that nobody rides. The Story tab always says what to do next.', 'Matlamat pertama: laluan kecil di Johor yang tiada penumpang. Tab Cerita sentiasa memberitahu langkah seterusnya.'],
   'tu.3': ['Open the Services tab and choose “South: Kempas Baru – Pasir Gudang”.', 'Buka tab Khidmat dan pilih “Selatan: Kempas Baru – Pasir Gudang”.'],
-  'tu.4': ['Set 8 trips each way and save. More trains mean less waiting, but every train costs money.', 'Tetapkan 8 perjalanan bagi setiap arah dan simpan. Lebih banyak tren bermakna kurang menunggu, tetapi setiap tren memerlukan wang.'],
+  'tu.4': ['Set 8 trips each way and press Save. More trains, less waiting, higher costs.', 'Tetapkan 8 perjalanan setiap arah dan simpan. Lebih banyak tren, kurang menunggu, kos lebih tinggi.'],
   'tu.5': ['Press “Restart service”. The trains begin again tomorrow.', 'Tekan “Mulakan semula”. Tren bermula semula esok.'],
-  'tu.6': ['Few people live near the stops. In the Projects tab, propose the halt at Taman Daya. It takes over a year, so start early.', 'Tidak ramai tinggal berhampiran hentian. Di tab Projek, cadangkan hentian di Taman Daya. Ia mengambil lebih setahun, jadi mulakan awal.'],
-  'tu.7': ['Choose Normal at the bottom. Next event runs to the next thing that needs you.', 'Pilih Biasa di bawah. Peristiwa berikut membawa anda ke perkara seterusnya yang memerlukan anda.'],
-  'tu.8': ['More shows the other tabs, and ? explains what is on a panel. Under Services, staff can look after what you do not want to do yourself.', 'Lagi menunjukkan tab lain, dan ? menerangkan isi panel. Di bawah Khidmat, kakitangan boleh menguruskan apa yang anda tidak mahu lakukan sendiri.'],
+  'tu.6': ['Few people live near the stops. In Projects, propose the halt at Taman Daya. It takes over a year, so start today.', 'Tidak ramai tinggal berhampiran hentian. Di Projek, cadangkan hentian di Taman Daya. Ia mengambil lebih setahun, jadi mulakan hari ini.'],
+  'tu.7': ['Press Next event at the bottom. Time runs until somebody needs you.', 'Tekan Peristiwa berikut di bawah. Masa berjalan sehingga ada orang memerlukan anda.'],
+  'tu.8': ['People will come to you with requests. Their faces wait in the top bar. Press ? whenever a word is unclear.', 'Orang akan datang dengan permintaan. Wajah mereka menunggu di bar atas. Tekan ? apabila ada perkataan yang tidak jelas.'],
 } as const;
 const ROMAN = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX'];
 const BIG: Record<string, [string, string, string, string]> = {

@@ -104,7 +104,7 @@ export function propose(g: Game, kind: Project['kind'], at: string[], upgrade?: 
   if (kind === 'siding') { if (!g.graph.stations.has(at[0])) return g.no('gone'); if (st.freight.terminals[at[0]]) return g.no('already'); }
   if (kind === 'renew') { if (!RENEW[at[0]]) return g.no('gone'); if (renewed(g, at[0])) return g.no('already'); if (!renewOpen(g)) return g.no('regionFirst', { name: '@region.sabah', level: REGION_LEVEL.sabah }); }
   if (kind === 'line' || kind === 'coach') { const l = at[0] as LineId, d = lineData(g, l); if (!d) return g.no('gone'); if (!lineOpen(g, l)) return notOpen(g, l); if (waitsFor(g, l, kind === 'line' && plan.route !== 'cable')) return g.no('lineFirst', { name: lineName(g, waitsFor(g, l, kind === 'line' && plan.route !== 'cable')!) }); if (live(g).some((p) => p.at === l)) return g.no('already'); if (kind === 'line' && noRail(g, l)) return g.no(noRail(g, l)!); if (kind === 'coach' ? builtAs(g, l).length : builtAs(g, l).some((c) => c.how === 'rail' || c.how === 'cable')) return g.no('already'); if (kind === 'line' && (d.coach !== (plan.route === 'cable') || !plan.route || plan.route === 'bus' || !d.routes[plan.route])) return g.no('gone'); if (kind === 'line' && !st.lines[l]?.study) return g.no('studyFirst'); if (kind === 'line') plan = plan.route === 'cable' ? { route: 'cable' } : { ...plan, wired: true, gauge: gaugeFor(g, l) }; if (plan.lanes && !g.has('transit')) return g.no('skill'); }
-  if (kind === 'wire') { const e = g.graph.edges.get(at[0]); if (!e || !e.playable || e.status !== 'open' || e.system !== 'metre' || e.use === 'none') return g.no('gone'); if (e.electrified) return g.no('already'); if (![e.a, e.b].some((n) => g.graph.adj.get(n)!.some((x) => x.edge.electrified && x.edge.playable))) return g.no('wireJoin'); }
+  if (kind === 'wire') { const e = g.graph.edges.get(at[0]); if (!e || !e.playable || e.status !== 'open' || e.system !== 'metre' || e.use === 'none') return g.no('gone'); if (e.electrified) return g.no('already'); if (!joinsWire(g, e)) return g.no('wireJoin'); }
   if (kind === 'feeder' && !g.graph.stations.has(at[0])) return g.no('gone');
   if (kind === 'urban' && plan.bus?.mode === 'metro') { if (!metroOpen(g)) return g.no('level', { n: METRO.level }); } else if (kind === 'urban' && !(plan.bus?.mode && plan.bus.mode !== 'bus' && g.has(plan.bus.mode === 'tram' ? 'trams' : 'transit'))) return g.no('skill');
   const region: RegionId = kind === 'halt' ? 'peninsula' : kind === 'renew' ? 'sabah' : kind === 'line' || kind === 'coach' ? regionOfLine(g, at[0] as LineId) : kind === 'wire' ? g.graph.edges.get(at[0])!.region : kind === 'double' ? g.graph.edges.get(at[0])!.region : kind === 'crossing' ? g.graph.edges.get(crossingEdge(g, at[0]))!.region : g.graph.stations.get(at[0])!.region;
@@ -268,6 +268,8 @@ function finishRenewal(g: Game, p: Project) {
 }
 
 const found = new Map<string, { edge: string; km: number; lon: number; lat: number; pop: Pick<Station, 'pop1' | 'pop3' | 'pop8'> } | null>();
+/** Overhead wire can only grow from wire that is already there. */
+export const joinsWire = (g: Game, e: { a: string; b: string }) => [e.a, e.b].some((n) => g.graph.adj.get(n)!.some((x) => x.edge.electrified && x.edge.playable));
 /** Where a site falls on the original track, and who lives there. */
 export function siteOn(g: Game, id: string) {
   const hit = found.get(id); if (hit !== undefined && g.net === lastNet) return hit; if (g.net !== lastNet) { found.clear(); lastNet = g.net; }

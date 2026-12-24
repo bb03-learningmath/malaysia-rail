@@ -124,5 +124,7 @@ export const XP = {
   project: 350, upgrade: 60, promise: 120, quest: 400,
 };
 export const ACT1 = { target: 500, months: 3, reviewYears: 4, trimmedTarget: 320 }; // [I] target approved with the Milestone 2 previews
-export const QUESTS = { maxOffers: 5, offerDays: 90, cooldownYears: 10, gapDays: 21, repeatGap: 500 }; // [I]
+export const QUESTS = { maxOffers: 5, offerDays: 90, /** Days left when the player is reminded. */ remind: 7, /** Days from a good ending to a letter. */ letterDays: 60, cooldownYears: 10, gapDays: 21, repeatGap: 500 }; // [I]
+/** Quiet days before somebody comes by, and the riders a day on the first line that are worth a word. */
+export const LIFE = { quiet: 12, miles: [25, 50, 100, 150, 200, 250, 300, 400, 500] }; // [I]
 export const DIESEL = { swing: 0.12, share: 0.35 }; // [I] yearly swing of the diesel price; share of diesel running cost that is fuel

@@ -215,7 +215,7 @@ export const QUESTS5: Quest[] = [
       passed: end(true, 'xp:420 trust:5 flag:kavitha=1', ['Kavitha drives the 6:10. On the first day she wipes the windscreen before anyone can stop her.', 'Kavitha memandu tren 6:10. Pada hari pertama dia mengelap cermin sebelum sempat dihalang.']),
       missed: end(false, 'xp:80', ['She fell asleep in the simulator. She may try again next year. She has not said whether she will.', 'Dia tertidur di dalam simulator. Dia boleh mencuba lagi tahun depan. Dia belum memberitahu sama ada dia akan mencuba.']),
       lostHer: end(false, 'xp:10', ['Another railway in another country has no such rule.', 'Kereta api lain di negara lain tiada peraturan begitu.']) }),
-  Q('cleaners', 'people', 'busyStation', ['day', '>=', 480], ['The Night Shift', 'Syif Malam'],
+  Q('cleaners', 'people', 'busyStation', ['day', '>=', 480], ['Forty Cleaners', 'Empat Puluh Pencuci'],
     ['Makcik Yah, who speaks for 40 cleaners. Encik Goh, whose firm employs them.', 'Makcik Yah, wakil 40 pencuci. Encik Goh, pemilik syarikat yang mengupah mereka.'],
     ['You chose the cheapest cleaning firm. It has paid its workers late for three months.', 'Anda memilih syarikat pembersihan termurah. Ia lewat membayar pekerjanya selama tiga bulan.'],
     ['Makcik Yah: “We are not angry with you. We only thought you should know what cheap is made of.”', 'Makcik Yah: “Kami tidak marah kepada kamu. Kami cuma fikir kamu patut tahu murah itu diperbuat daripada apa.”'], {

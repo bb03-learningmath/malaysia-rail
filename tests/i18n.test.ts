@@ -23,7 +23,7 @@ it('has a text for every key the simulation can send', () => {
   const open = JSON.parse(readFileSync('public/data/services.json', 'utf8')); for (const s of open.services) if (s.hasNote) expect(isKey('note.' + s.id)).toBe(true);
 });
 it('has a text for every fixed key the screens use, and for every type named in the rules', () => {
-  const src = readdirSync('src/ui').map((f) => readFileSync(`src/ui/${f}`, 'utf8')).join('\n'), keys = [...src.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]);
+  const src = readdirSync('src/ui').filter((f) => f.endsWith('.ts')).map((f) => readFileSync(`src/ui/${f}`, 'utf8')).join('\n'), keys = [...src.matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]);
   expect(keys.length).toBeGreaterThan(200); for (const k of keys) expect(isKey(k), k).toBe(true);
   const sim = readdirSync('src/sim').map((f) => readFileSync(`src/sim/${f}`, 'utf8')).join('\n');
   for (const m of sim.matchAll(/'((?:block|avoid|cause|plog)\.\w+)'/g)) expect(isKey(m[1]), m[1]).toBe(true);
