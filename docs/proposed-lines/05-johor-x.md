@@ -2,7 +2,7 @@
 
 **West: Kukup - Pontian - Skudai - Kempas Baru, and Port of Tanjung Pelepas - Skudai - Kempas Baru. East: Kempas Baru - Pasir Gudang, and Desaru. Link to JB Sentral**
 
-Draft, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
+Reviewed, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
 
 **Main finding.** Four direct routes to JB Sentral carried about 50% more riders than two through services with a change at Kempas Baru, at a slightly lower running cost. The port branch works only after passing loops are added to the freight line: with three loops, the trip from JB falls from 133 to 55 minutes.
 
@@ -216,7 +216,7 @@ Both columns include the three port loops.
    - *Consequence:* starting without them brings objections and delay.
    - *Follow-up:* their answer decides which route stays open.
 
-## 14. Data model needs, gaps and questions
+## 14. Data model needs, gaps and decisions
 
 **Data model needs** (beyond those in line 1): workers as a source of trips; new loops on lines without a station; a map junction at Skudai; freight times that passenger trains cannot take; cross-platform changes with a lower penalty than ordinary ones; delays passed between routes at a junction.
 
@@ -227,6 +227,8 @@ Both columns include the three port loops.
 - The brief asks for passenger trains to the port, but the port line is freight-only and has no loop for 31.7 km.
 - The Pasir Gudang line is the subject of Act 1, so its halts and quests must stay as they are.
 
-**Questions for you**
-1. Do you agree with four direct routes as the default, with through trains as the player's option?
-2. Should Desaru go by Kota Tinggi, with the river bridge kept for later?
+**Decided by the owner, 24 December 2026** (recommended choices accepted)
+
+1. Four direct routes are the default. Through trains are the player's option.
+2. Desaru goes by Kota Tinggi. The river bridge is kept for later.
+3. The port line gets its passing loops before passenger trains start.

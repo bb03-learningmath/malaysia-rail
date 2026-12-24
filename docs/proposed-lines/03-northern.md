@@ -2,7 +2,7 @@
 
 **Sungai Petani - Baling - Gerik - Jeli - Tanah Merah, with Bukit Mertajam - Kulim and Pasir Mas - Rantau Panjang**
 
-Draft, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
+Reviewed, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
 
 **Main finding.** The two ends work as separate local lines. The middle does not work as a railway: the straightest route between Gerik and Jeli climbs to about 1,030 m, and about 95% of it would need tunnels or high viaducts. A timed bus is this draft's recommended permanent answer there.
 
@@ -200,7 +200,7 @@ Stage C needs 14 to 20 bus drivers, because long trips need relief drivers.
    - *Consequence:* clearing them opens the line sooner and loses local support.
    - *Follow-up:* the market helps or harms station income.
 
-## 14. Data model needs, gaps and questions
+## 14. Data model needs, gaps and decisions
 
 **Data model needs** (beyond those in line 1): a long bus as part of a rail trip; a project stage that closes permanently after a refusal; tunnels and viaducts with their own costs; wildlife crossings and night limits; a border station; driver hours.
 
@@ -210,6 +210,7 @@ Stage C needs 14 to 20 bus drivers, because long trips need relief drivers.
 - The brief lists the whole route as a line. This draft recommends against a railway between Gerik and Jeli.
 - The game's map marks Rantau Panjang as an open station, although reports say passenger trains stopped long ago. `services.json` runs none there. The status should be checked.
 
-**Questions for you**
-1. Do you agree that Gerik - Jeli should be a permanent bus, with a railway shown only as a rejected study?
-2. Should Stage E be dropped? It drew fewer than 15 riders a day in every test.
+**Decided by the owner, 24 December 2026** (recommended choices accepted)
+
+1. Gerik - Jeli is a permanent bus. A railway there appears only as a rejected study.
+2. Stage E, Jeli - Tanah Merah, stays optional and is never needed to finish the line.

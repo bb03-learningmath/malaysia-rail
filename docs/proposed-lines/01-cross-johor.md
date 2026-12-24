@@ -266,7 +266,7 @@ These suit Act 2 and use the existing quest format. They need approvals and cons
    - *Consequence:* a better bus gives full quest credit and leaves money for Stage A or another town.
    - *Follow-up:* Kavitha returns after five years with the results.
 
-## 14. Data model needs, gaps and questions
+## 14. Data model needs, gaps and decisions
 
 **Data model needs**
 
@@ -291,8 +291,9 @@ These suit Act 2 and use the existing quest format. They need approvals and cons
 - `DESIGN.md` has no rule for replacing a planned railway with a permanent bus and still finishing the project.
 - Not found: peat depth, flood levels, jetty passenger counts, railway pay, and the official form of the environmental rules.
 
-**Open questions**
+**Decided by the owner, 24 December 2026** (recommended choices accepted)
 
-1. Should Stage D stop at Yong Peng until Muar traffic is proven? This draft assumes the player chooses.
-2. Should a later link from Tangkak to the main line be offered? It is not planned here.
-3. If line 2 is built first, Muar and Batu Pahat already have trains, and Stages D and E lose much of their reason.
+1. The extension uses two branches meeting at Ayer Hitam. The single line through Batu Pahat stays as the player's cheaper alternative.
+2. The player chooses whether to stop Stage D at Yong Peng until Muar traffic is proven.
+3. No link from Tangkak to the main line is planned.
+4. If line 2 is built first, Muar and Batu Pahat already have trains. The game should then warn that Stages D and E lose much of their reason.

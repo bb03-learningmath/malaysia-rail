@@ -2,7 +2,7 @@
 
 **JB - Pontian - Batu Pahat - Muar - Melaka - Port Dickson - Seremban, with Tampin - Melaka**
 
-Draft, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
+Reviewed, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
 
 **Main finding.** The full line carries the second-highest ridership of the six in the game's formula: about 1,200 riders a day, 840 to 2,170 across the range. It is also the longest, and fares still cover only 2 to 5% of running costs. The short stages at each end give more riders for their cost than the middle does, so they come first.
 
@@ -202,7 +202,7 @@ All figures **I**, using about 4 to 5 drivers per train in service. Pay is blank
    - *Consequence:* the coach serves the towns within months and can stay as the permanent answer.
    - *Follow-up:* its passenger counts decide whether Stage D is worth proposing.
 
-## 14. Data model needs, gaps and questions
+## 14. Data model needs, gaps and decisions
 
 **Data model needs** (beyond those in line 1): weekend and visitor demand; reuse of an old track bed with buildings on it; projects that cross three states; loops placed for a chosen timetable; an express that overtakes.
 
@@ -213,6 +213,7 @@ All figures **I**, using about 4 to 5 drivers per train in service. Pay is blank
 - Stage C is the same track as line 5's Pontian arm. It must be built and paid for once.
 - A bypass line from Senawang to Port Klang, reported in July 2026 (**U**, [NST](https://www.nst.com.my/amp/news/nation/2026/07/1493752/loke-senawang%E2%80%93port-klang-rail-bypass-spur-negri-economy)), may change the case for Stage A.
 
-**Questions for you**
-1. Should Stage B come before Stage A, since it scores better?
-2. Should the express wait until there is double track?
+**Decided by the owner, 24 December 2026** (recommended choices accepted)
+
+1. The short end stages come first, and Tampin - Melaka (Stage B) is the suggested start. The player may still open Port Dickson first.
+2. The express starts only when it has places to overtake: loops set for it, or sections of double track.

@@ -2,7 +2,7 @@
 
 **KL - Setia Alam - Kapar - Kuala Selangor - Sekinchan - Sungai Besar - Teluk Intan - Sitiawan - Pantai Remis - Taiping**
 
-Draft, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
+Reviewed, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
 
 **Main finding.** This line carries the most riders of the six: about 2,050 a day on the full route, 1,390 to 2,390 across the range. The best first step is a suburban service from KL through Shah Alam to Setia Alam and Kapar, which needs only 23.1 km of new track. Fares cover 2 to 6% of that service's running cost, and 10 to 15% on the full line.
 
@@ -212,7 +212,7 @@ All figures **I**, using about 4 to 5 drivers per train in service. Pay is blank
    - *Consequence:* reuse takes homes; a small display wins goodwill.
    - *Follow-up:* an old photograph turns up, and the station can show it.
 
-## 14. Data model needs, gaps and questions
+## 14. Data model needs, gaps and decisions
 
 **Data model needs** (beyond those in line 1): limits on night work and lighting; field water levels affected by an embankment; ECRL transfers; visitor and ferry demand; room for extra trains on the KL suburban lines; protected zones with real boundaries.
 
@@ -223,6 +223,8 @@ All figures **I**, using about 4 to 5 drivers per train in service. Pay is blank
 - No 2025 or 2026 plan to reopen Taiping - Port Weld was found. The link depends on the game's own plan for that line.
 - The brief's order puts Taiping - Sitiawan second. The test suggests that Kuala Selangor should come before it.
 
-**Questions for you**
-1. Is Shah Alam acceptable as the junction?
-2. May the suburban line go to Kuala Selangor before Taiping - Sitiawan is started?
+**Decided by the owner, 24 December 2026** (recommended choices accepted)
+
+1. The line leaves the existing network at Shah Alam.
+2. The suburban line may reach Kuala Selangor before Taiping - Sitiawan is started.
+3. Teluk Intan gets a timed bus to Tapah Road first. The old branch stays optional.
