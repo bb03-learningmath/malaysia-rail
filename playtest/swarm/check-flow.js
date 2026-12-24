@@ -1,0 +1,18 @@
+export const meta = { name: 'swarm-check', description: 'One Sonnet groups the findings, 14 Sonnets try to disprove them', phases: [{ title: 'Merge', model: 'sonnet' }, { title: 'Check', model: 'sonnet' }] }
+const D = "__DIR__", N = 14, brief = args.list
+phase('Merge')
+const M = { type: 'object', required: ['groups', 'toolOnly'], properties: { groups: { type: 'array', description: 'Ids that describe the same cause, best described first. Leave out findings that stand alone', items: { type: 'array', items: { type: 'integer' } } }, toolOnly: { type: 'array', description: 'Ids that are only about the test commands', items: { type: 'integer' } } } }
+const m = await agent(`Group these playtest findings by cause. Answer at once from this list, without tools. Return ids only, and do not judge whether they are true.\n${brief.map((f) => `${f.id}: ${f.t}`).join('\n')}`, { label: 'merge', phase: 'Merge', model: 'sonnet', effort: 'low', schema: M })
+const by = Object.fromEntries(brief.map((f) => [f.id, f])), skip = new Set(m ? m.toolOnly : []), seen = new Set(), rank = { high: 0, medium: 1, low: 2 }
+const groups = [...(m ? m.groups : []), ...brief.map((f) => [f.id])].map((g) => g.filter((i) => by[i] && !skip.has(i) && !seen.has(i) && seen.add(i))).filter((g) => g.length)
+const w = (g) => Math.min(...g.map((i) => rank[by[i].s])) + (g.some((i) => by[i].k === 'bug') ? 0 : 1.5) - Math.min(1, (g.length - 1) * 0.25)
+groups.sort((a, b) => w(a) - w(b)); log(`${groups.length} distinct findings to check`)
+phase('Check')
+const V = { type: 'object', required: ['verdicts'], properties: { verdicts: { type: 'array', items: { type: 'object', required: ['id', 'verdict', 'why'], properties: { id: { type: 'integer' }, verdict: { enum: ['confirmed', 'refuted', 'by-design', 'opinion', 'unverified'] }, severity: { enum: ['high', 'medium', 'low'] }, why: { type: 'string' }, cause: { type: 'string', description: 'file:line and what is wrong' }, fix: { type: 'string', description: 'Smallest fix' } } } } } }
+const batches = Array.from({ length: N }, (_, i) => groups.filter((_, j) => j % N === i)).filter((b) => b.length)
+const res = await parallel(batches.map((b, i) => () => agent(`Check these playtest findings about the game in __REPO__. The players are small models and often wrong, so try to disprove each one. All findings are in ${D}/findings.json, a JSON list; read only yours with this command: node -e 'const a=JSON.parse(require("fs").readFileSync("${D}/findings.json"));for(const i of [${b.flat().join(',')}])console.log(JSON.stringify(a.find(x=>x.id===i)))'
+Your groups, worst first (ids in one group share a cause): ${JSON.stringify(b)}. Give one verdict for the first id of each group.
+Read the source, README.md and docs/playtest-1.md to see whether it is a defect, intended, or caused by the test tool in playtest/. Repeat it in a new game when the source does not settle it:
+cd __REPO__ && node ${D}/play.mjs ${D}/checks/c${i}.json new ${501 + i} normal    (modes: normal hard sandbox free act2 … act7), then node ${D}/play.mjs ${D}/checks/c${i}.json "look story" "day 30" …   with the commands given in the finding. The real page: node playtest/browser.mjs ${D}/checks/b${i} desktop click:Start buttons shot:FILE.png
+Say confirmed only if you repeated it or the source proves it. Say opinion for sensible suggestions that are a matter of taste. Do not edit the repository or use git. You have about 12 tool calls and five minutes. When a command says that time is up, send your verdicts at once and call the rest unverified.`, { label: `check ${i + 1}`, phase: 'Check', model: 'sonnet', schema: V })))
+return { groups, tool: [...skip], verdicts: res.filter(Boolean).flatMap((r) => r.verdicts) }

@@ -1,0 +1,6 @@
+// node look.mjs <url> <save.json|-> <out.png> <desktop|phone> "<js run in page>" ["<js>" out2.png …]
+import { createRequire } from 'node:module'; import { readFileSync } from 'node:fs'; const { chromium } = createRequire('/')('playwright'); const [url, save, out, size, ...js] = process.argv.slice(2);
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: size === 'phone' ? { width: 390, height: 844 } : { width: 1280, height: 800 } })).newPage(); p.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
+if (save !== '-') await p.addInitScript((s) => localStorage.setItem('restoring-malayan-rail', s), JSON.parse(readFileSync(save, 'utf8')).save); await p.addInitScript(() => (globalThis.$$ = (q) => document.querySelector(q)));
+await p.goto(url); await p.waitForFunction(() => globalThis.__game, null, { timeout: 45000, polling: 200 }); await p.waitForTimeout(1200); await p.screenshot({ path: out + '-0.png' });
+for (let i = 0; i < js.length; i++) { const r = await p.evaluate(js[i]).catch((e) => e.message.split('\n')[0]); if (r) console.log(r); await p.waitForTimeout(700); await p.screenshot({ path: `${out}-${i + 1}.png` }); } await b.close();
