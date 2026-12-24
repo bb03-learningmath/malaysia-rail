@@ -20,7 +20,7 @@ export function seasonPart(v: View) {
     ${on.map((e) => { const k = EVENTS[e.id]; return `<article class="card"><h4>${t(K('ev.' + e.id))}</h4><p>${t(K('evd.' + e.id))} <small>${t('sn.until', { date: dateName(e.until) })}</small></p>${e.fixed ? `<p>✓ ${t('sn.done')}</p>` : k.fix ? btn(`event|${e.id}`, `${t(K('evf.' + e.id))}: ${rm(k.fix.cost)}`, { cls: 'choice' }) : ''}</article>`; }).join('')}`;
 }
 export function helpPart(v: View) {
-  const st = v.game.state, box = (k: string, on: boolean, text: string, attrs: string) => `<label class="check"><input type="checkbox" ${attrs} data-k="help-${k}" ${on ? 'checked' : ''}> <span><b>${t(K('hp.' + k))}</b><br><small>${text}</small></span></label>`;
+  const st = v.game.state, box = (k: string, on: boolean, text: string, attrs: string) => `<label class="check"><input type="checkbox" ${attrs} data-k="help-${k}" ${on ? 'checked' : ''}> <span><b>${t(K('hp.' + k))}</b><small class="why">${text}</small></span></label>`;
   return `<details class="card" data-k="help"><summary><b>${t('hp.title')}</b></summary><p class="why"><small>${t('hp.why')}</small></p>${(['timetable', 'buses'] as const).map((k) => box(k, st.help[k], t(K('hpd.' + k), { n: rm(HELP[k].perMonth) }), `data-s="help" data-id="${k}"`)).join('')}${box('repairs', st.regions[v.region].autoCare, t('hpd.repairs'), 'data-s="autoCare"')}</details>`;
 }
 export function masteryPart(g: Game) {

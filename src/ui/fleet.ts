@@ -25,7 +25,7 @@ export const firstPlan = (): FleetPlan => ({ type: 'shuttleDmu', n: 4, options: 
 const stages = ['spec', 'tender', 'bids', 'talks', 'build', 'ship', 'test'];
 const types = (g: Game, r: RegionId) => (Object.keys(PRICE) as StockId[]).filter((x) => !tooHeavy(g, r, x) && (!STOCK[x].electric || wireIn(g, r)));
 const row = (a: string, b: string) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`;
-const check = (what: string, id: string, on: boolean, text: string, more = '') => `<label class="check"><input type="checkbox" data-s="${what}" data-id="${id}" data-k="${what}-${id}" ${on ? 'checked' : ''}> <span>${text}${more ? `<br><small>${more}</small>` : ''}</span></label>`;
+const check = (what: string, id: string, on: boolean, text: string, more = '') => `<label class="check"><input type="checkbox" data-s="${what}" data-id="${id}" data-k="${what}-${id}" ${on ? 'checked' : ''}> <span>${text}${more ? `<small class="why">${more}</small>` : ''}</span></label>`;
 const part = (id: string, title: string, body: string, open = false) => `<details class="card" data-k="fl-${id}" ${open ? 'open' : ''}><summary><b>${title}</b></summary>${body}</details>`;
 
 /** One command from a button in these panels. */

@@ -99,7 +99,7 @@ export class GameMap {
   readonly ready: Promise<void>;
   constructor(el: HTMLElement, private net: Network, public low = false, crossings: Crossing[] = []) {
     this.index(net);
-    this.map = new maplibregl.Map({ container: el, style: style(net), ...VIEWS.peninsula, ...(wide() ? { padding: PAD } : {}), maxPitch: 70, minZoom: 5, maxZoom: 16, maxBounds: [[96.5, -2], [122.5, 10.5]], attributionControl: { compact: false } });
+    this.map = new maplibregl.Map({ container: el, style: style(net), ...viewOf('peninsula'), ...(wide() ? { padding: PAD } : {}), maxPitch: 70, minZoom: 5, maxZoom: 16, maxBounds: [[96.5, -2], [122.5, 10.5]], attributionControl: { compact: false } });
     this.map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     this.map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
     this.ready = new Promise((res) => this.map.once('load', () => {
@@ -147,7 +147,7 @@ export class GameMap {
   }
   /** Flies down to a station. False when motion is not wanted, so the caller opens the station at once. */
   dive(lon: number, lat: number, done: () => void): boolean { if (reduced() || this.low) return false; this.map.flyTo({ center: [lon, lat], zoom: 15.4, pitch: 62, padding: NONE, duration: 2200 }); this.map.once('moveend', done); return true; }
-  goto(r: RegionId) { this.map.flyTo({ ...VIEWS[r], padding: wide() ? PAD : NONE, duration: reduced() ? 0 : 1600 }); }
+  goto(r: RegionId) { this.map.flyTo({ ...viewOf(r), padding: wide() ? PAD : NONE, duration: reduced() ? 0 : 1600 }); }
   focus(lon: number, lat: number, zoom = 11.5) { this.map.flyTo({ center: [lon, lat], zoom: Math.max(zoom, this.map.getZoom()), pitch: 52, padding: wide() ? PAD : NONE, duration: reduced() ? 0 : 1100 }); }
   fitTo(path: [number, number][]) { const b = new maplibregl.LngLatBounds(); for (const c of path) b.extend(c); if (!b.isEmpty()) this.map.fitBounds(b, { padding: wide() ? { top: 60, bottom: 60, left: 40, right: 60 } : 30, pitch: 42, duration: reduced() ? 0 : 1100 }); }
   fit(ids: string[]) {
@@ -164,5 +164,7 @@ export class GameMap {
   }
 }
 /** Keeps the middle of the view clear of the side panel. */
+/** A phone shows a small map: it starts further out, so that the whole region is in view. */
+const viewOf = (r: RegionId) => (wide() ? VIEWS[r] : { ...VIEWS[r], zoom: VIEWS[r].zoom - 1 });
 const PAD = { top: 0, bottom: 40, left: 390, right: 0 }, NONE = { top: 0, bottom: 0, left: 0, right: 0 }, wide = () => innerWidth > 820;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

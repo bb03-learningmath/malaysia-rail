@@ -78,7 +78,7 @@ function trainsTab(v: View) {
   const g = v.game, all = g.state.trains.filter((x) => x.region === v.region && x.status !== 'retired'), title = `<h2>${t('t.title', { region: regionName(v.region) })}</h2>`;
   if (!all.length) return `${title}<p>${t('t.none')}</p>${g.state.depots.some((d) => d.region === v.region) ? fleetParts(v) : ''}`;
   const types = [...new Set(all.map((x) => x.type))], list = all.filter((x) => !v.fleetType || x.type === v.fleetType);
-  return `${title}<p>${t('t.intro', { n: all.length, active: all.filter((x) => x.service).length, spare: all.filter((x) => !x.service).length, leased: all.filter((x) => x.tenure === 'leased').length })}</p>${fleetParts(v)}<h3>${t('fl.list')}</h3>
+  return `${title}<p class="why">${t('t.intro', { n: all.length, active: all.filter((x) => x.service).length, spare: all.filter((x) => !x.service).length, leased: all.filter((x) => x.tenure === 'leased').length })}</p>${fleetParts(v)}<h3>${t('fl.list')}</h3>
     <label class="inline">${t('t.filter')} <select data-k="fleet" data-s="fleet"><option value="">${t('t.all')}</option>${types.map((x) => `<option value="${x}" ${x === v.fleetType ? 'selected' : ''}>${stockName(x)}</option>`).join('')}</select></label>
     <table><thead><tr><th>${t('t.id')}</th><th>${t('t.work')}</th><th class="n">${t('t.cond')}</th></tr></thead>${list.map((x) => {
       const s = x.service ? g.service(x.service) : null;
@@ -125,10 +125,13 @@ function chart(title: string, d: [number, number][], fmt: (n: number) => string)
   return `<h3>${title}</h3><svg class="chart" viewBox="0 0 342 98" role="img" aria-label="${t('r.chart', { title, a: fmt(a[1]), am: monthName(a[0]), b: fmt(b[1]), bm: monthName(b[0]) })}"><line x1="6" x2="336" y1="${Y(0)}" y2="${Y(0)}" stroke="#9aa5a2"/><polyline fill="none" stroke="${C.open}" stroke-width="2" points="${y.map((n, i) => `${X(i).toFixed(1)},${Y(n).toFixed(1)}`).join(' ')}"/>${y.map((n, i) => `<circle cx="${X(i)}" cy="${Y(n)}" r="${i === y.length - 1 ? 4 : 2}" fill="${C.open}"><title>${monthName(d[i][0])}: ${fmt(n)}</title></circle>`).join('')}<text x="6" y="95" font-size="12" fill="#526267">${monthShort(a[0])}: ${fmt(a[1])}</text><text x="336" y="95" font-size="12" text-anchor="end" fill="#526267">${monthShort(b[0])}: ${fmt(b[1])}</text></svg>`;
 }
 
+/** News of one kind on one day, or small news of one kind, becomes one line. */
 function alertsTab(v: View) {
-  const st = v.game.state, list = st.alerts.slice(-60).reverse();
-  return `<h2>${t('a.title')}</h2><label class="inline">${t('a.pauseAt')} <select data-k="pauseAt" data-s="pauseAt">${(['info', 'warning', 'critical'] as AlertLevel[]).map((x) => `<option value="${x}" ${x === st.pauseAt ? 'selected' : ''}>${t(K('a.' + x))}</option>`).join('')}</select></label>
-    ${list.length ? `<ul class="alerts">${list.map((a, i) => `<li class="${a.level}"><small>${a.level === 'info' ? '' : `<b>${t(K('level.' + a.level))}</b> · `}${dateName(a.day)} · ${regionName(a.region)}</small><br>${esc(say(a.msg))}${a.target ? ` <button class="link" data-k="al-${i}" data-alert="${a.region}|${a.target.kind}|${a.target.id}">${t('a.show')}</button>` : ''}</li>`).join('')}</ul>` : `<p>${t('a.empty')}</p>`}`;
+  const st = v.game.state, list = st.alerts.slice(-90).reverse(), big: { a: (typeof list)[number]; n: number; all: boolean }[] = [], small: typeof big = [];
+  list.forEach((a) => { const to = a.level === 'info' ? small : big, same = to.find((x) => x.a.msg.key === a.msg.key && x.a.level === a.level && (a.level === 'info' || x.a.day === a.day && say(x.a.msg) === say(a.msg))); if (same) { same.n++; same.all ||= same.a.region !== a.region && same.a.day === a.day; } else to.push({ a, n: 1, all: false }); });
+  const line = ({ a, n, all }: (typeof big)[number], i: number, k: string) => `<li class="${a.level}"><small>${a.level === 'info' ? '' : `<b>${t(K('level.' + a.level))}</b> · `}${dateName(a.day)} · ${all ? t('nx.every') : regionName(a.region)}${n > 1 && !all ? ` · ${t('nx.times', { n })}` : ''}</small><br>${esc(say(a.msg))}${a.target ? ` <button class="link" data-k="al-${k}${i}" data-alert="${a.region}|${a.target.kind}|${a.target.id}">${t('a.show')}</button>` : ''}</li>`, ul = (l: typeof big, k: string) => `<ul class="alerts">${l.map((x, i) => line(x, i, k)).join('')}</ul>`;
+  return `<h2>${t('a.title')}</h2>${list.length ? `${ul(big.slice(0, 5), 'a')}${big.length > 5 ? `<details class="fold" data-k="f-older"><summary>${t('nx.older', { n: big.length - 5 })}</summary>${ul(big.slice(5), 'b')}</details>` : ''}${small.length ? `<details class="fold" data-k="f-small" ${big.length ? '' : 'open'}><summary>${t('nx.small', { n: small.length })}</summary>${ul(small, 'c')}</details>` : ''}` : `<p>${t('a.empty')}</p>`}
+    <label class="inline">${t('a.pauseAt')} <select data-k="pauseAt" data-s="pauseAt">${(['info', 'warning', 'critical'] as AlertLevel[]).map((x) => `<option value="${x}" ${x === st.pauseAt ? 'selected' : ''}>${t(K('a.' + x))}</option>`).join('')}</select></label>`;
 }
 
 // ---- details ----
@@ -141,7 +144,7 @@ function conditionRows(items: [string, Condition | null][]) { return items.filte
 function stationView(v: View, id: string) {
   const g = v.game, s = g.graph.stations.get(id)!, on = g.state.regions[s.region].boardings[id] ?? (g.state.day === 0 && s.playable ? g.forecast(s.region).demand.boardings[id] : 0), kind = t(s.kind === 'halt' ? 'st.halt' : 'st.station');
   const calls = g.services(s.region).filter((x) => x.stops.includes(id)), passenger = calls.some((x) => x.status === 'running' && !STOCK[x.stock].freight);
-  return `<h2>${esc(s.name)}</h2><p>${s.district ? t('st.in', { kind, district: esc(s.district), state: esc(s.state) }) : kind}</p><table>
+  return `<h2>${esc(s.name)}</h2><p>${s.district ? t('st.in', { kind, district: esc(s.district), state: esc(s.state) }) : kind}</p><table data-short="3">
     ${row(t('d.status'), t(K('status.' + s.status)), s.src.status)}
     ${s.playable && s.status === 'open' ? row(t('st.boardings'), on ? riders(on) : t('st.none'), on ? 'estimated' : undefined) : ''}
     ${([1, 3, 8] as const).map((km) => row(t('st.pop', { km }), int(s[`pop${km}`]), s.src.population)).join('')}
@@ -172,7 +175,7 @@ function edgeView(v: View, id: string) {
   const g = v.game, e = g.graph.edges.get(id)!, name = (n: string) => { const x = g.graph.stationAtNode.get(n); return x ? stationName(g, x) : null; };
   const a = name(e.a), b = name(e.b), users = e.playable ? g.services(e.region).filter((s) => routeEdges(g, s).includes(id)) : [], c = g.state.edgeCondition[id];
   if (e.system === 'road' || e.system === 'cable') return `<h2>${t(e.system === 'cable' ? 'line.cable' : 'line.coach')}</h2><p>${a && b ? t('line.between', { a: esc(a), b: esc(b) }) : ''}</p><table>${row(t('line.length'), t('u.km', { n: fixed(e.km, 1) }), e.src.km)}${row(t('line.limit'), t('u.kmh', { n: e.maxKmh ?? 0 }), 'estimated')}</table>${users.length ? `<h3>${t('line.services')}</h3>${users.map((s) => svcButton(v, s)).join('')}` : ''}`;
-  return `<h2>${esc(e.line || t('line.unnamed'))}</h2><p>${a && b ? t('line.between', { a: esc(a), b: esc(b) }) : a || b ? t('line.next', { a: esc(a || b) }) : t('line.junctions')}</p><table>
+  return `<h2>${esc(e.line || t('line.unnamed'))}</h2><p>${a && b ? t('line.between', { a: esc(a), b: esc(b) }) : a || b ? t('line.next', { a: esc(a || b) }) : t('line.junctions')}</p><table data-short="3">
     ${row(t('d.status'), t(K('status.' + e.status)), e.src.status)}${row(t('line.length'), t('u.km', { n: fixed(e.km, 1) }), e.src.km)}${row(t('line.track'), t(e.tracks === 4 ? 'line.four' : e.tracks === 2 ? 'line.double' : 'line.single'), e.src.tracks)}
     ${row(t('line.wire'), t(K('pw.k.' + powerOf(e))), powerOf(e) === 'dc750' ? 'estimated' : e.src.electrified)}${row(t('line.gauge'), e.gaugeMm ? `${int(e.gaugeMm)} mm` : t('line.unknown'), e.gaugeMm ? e.src.gaugeMm : undefined)}
     ${row(t('line.limit'), e.maxKmh ? t('u.kmh', { n: e.maxKmh }) : t('line.noLimit'), e.maxKmh ? e.src.maxKmh : undefined)}${e.playable && e.status === 'open' ? row(t('line.use'), t(K('line.' + e.use)), e.src.use) : ''}</table>
@@ -189,8 +192,8 @@ export const stockOptions = (cur: StockId, freight: boolean, wide = false) => (O
 function serviceView(v: View, s: ServiceSpec, err: string) {
   const g = v.game, m = g.state.regions[s.region].reports.at(-1)?.byService[s.id], fr = STOCK[s.stock].freight, f = g.forecast(s.region), d = f.demand.services[s.id], c = f.shape[s.id], fare = g.fare(s), on = s.status === 'running';
   const live = v.live?.filter((x) => x.service === s.id);
-  return `<h2>${esc(serviceName(g, s))}</h2>${s.hasNote && s.src.trips !== 'invented' && s.src.status !== 'invented' ? `<p>${t(K('note.' + s.id))}</p>` : ''}
-    <table>${row(t('d.status'), t(on ? 'd.running' : 'd.pausedState'), s.src.status)}${row(t('d.distance'), t('u.km', { n: Math.round(g.graph.routeVia(s.stops, wayOf(s.stock))?.km ?? 0) }))}${row(t('d.stops'), String(s.stops.length), s.src.stops)}
+  return `<h2>${esc(serviceName(g, s))}</h2>${s.hasNote && s.src.trips !== 'invented' && s.src.status !== 'invented' ? `<p class="why">${t(K('note.' + s.id))}</p>` : ''}
+    <table data-short="4">${row(t('d.status'), t(on ? 'd.running' : 'd.pausedState'), s.src.status)}${row(t('d.distance'), t('u.km', { n: Math.round(g.graph.routeVia(s.stops, wayOf(s.stock))?.km ?? 0) }))}${row(t('d.stops'), String(s.stops.length), s.src.stops)}
     ${c ? row(t('d.time'), dur(c.tripMin), 'estimated') + (c.heldMin >= 1 ? row(t('d.held'), dur(c.heldMin), 'estimated') : '') + row(t('d.sets'), String(c.sets), 'estimated') : ''}
     ${!fr && d && on ? row(t('d.ridersNow'), riders(now(v, s)), 'estimated') + row(t('d.ridersGoal'), riders(d.riders), 'estimated') + row(t('d.busiest'), t('d.ofCap', { n: int(d.peakLoad), cap: STOCK[s.stock].capacity }), 'estimated') : ''}
     ${m ? row(t('d.onTime'), pct(m.onTime), 'estimated') + row(t('d.delay'), t('u.min', { m: fixed(m.delayMin, 1) }), 'estimated') + row(t(fr ? 'd.freight' : 'd.fares'), rm(m.fares)) + row(t('d.cost'), rm(m.cost)) : ''}</table>
@@ -200,11 +203,12 @@ function serviceView(v: View, s: ServiceSpec, err: string) {
     <h3 data-open>${t('e.title')}</h3><form class="grid" id="edit">
       <label>${t('e.trips')} ${tag(s.src.trips)}<input name="trips" type="number" min="1" max="${TIMETABLE.sampleTripsMax}" value="${s.tripsPerDay}" required></label>
       <label>${t('e.stock')}<select name="stock">${stockOptions(s.stock, fr, s.region === 'sarawak')}</select></label>
+      <details class="wide more" data-k="f-form"><summary>${t('nx.form')}</summary><div class="grid">
       <label>${t('e.first')}<input name="first" type="time" value="${hhmm(s.firstDep)}" required></label><label>${t('e.last')}<input name="last" type="time" value="${hhmm(s.lastDep)}" required></label>
       ${fare ? `<label>${t('e.base')} ${tag(fare.src)}<input name="base" type="number" step="0.1" min="0" max="${FARE_LIMITS.baseMax}" value="${fare.base}" required></label><label>${t('e.perKm')}<input name="perkm" type="number" step="0.005" min="0" max="${FARE_LIMITS.perKmMax}" value="${fare.perKm}" required></label>` : ''}
       ${fr ? '' : `<label>${t('e.cars')}<input name="cars" type="number" min="2" max="12" value="${s.cars ?? STOCK[s.stock].cars}" required></label>`}${!fr && g.has('peak') ? `<label>${t('e.peak')}<input name="peak" type="number" min="0" max="20" value="${s.peakExtra ?? 0}"></label>` : ''}${fare && g.has('offPeak') ? `<label>${t('e.offPeak')}<input name="offpeak" type="number" min="0" max="50" value="${Math.round((fare.offPeak ?? 0) * 100)}"></label>` : ''}
       ${!fr && g.has('pass') ? `<label class="check wide"><input name="pass" type="checkbox" ${s.pass ? 'checked' : ''}> ${t('e.pass')}</label>` : ''}${g.has('priority') ? `<label class="check wide"><input name="priority" type="checkbox" ${s.priority ? 'checked' : ''}> ${t('e.priority')}</label>` : ''}
-      <div class="wide row"><button class="main">${t('e.save')}</button><button type="button" data-a="toggle">${t(on ? 'e.pause' : 'e.restart')}</button>${s.category === 'own' ? `<button type="button" data-a="delete">${t('e.delete')}</button>` : ''}</div></form>
-    <p>${t('e.cost', { cost: rm(COSTS.changeServiceFee) })}</p>${supportPart(g, s)}${patternPart(g, s)}${s.fare ? `<label class="check"><input type="checkbox" data-s="mine" data-id="${s.id}" data-k="mine" ${s.hands ? 'checked' : ''}> ${t('hp.mine')}</label>` : ''}
+      </div></details><p class="wide note" id="preview" aria-live="polite"></p><div class="wide row act"><button class="main">${t('e.save')}</button><button type="button" data-a="toggle">${t(on ? 'e.pause' : 'e.restart')}</button>${s.category === 'own' ? `<button type="button" data-a="delete">${t('e.delete')}</button>` : ''}</div></form>
+    <p class="why">${t('e.cost', { cost: rm(COSTS.changeServiceFee) })}</p>${supportPart(g, s)}${patternPart(g, s)}${s.fare ? `<label class="check"><input type="checkbox" data-s="mine" data-id="${s.id}" data-k="mine" ${s.hands ? 'checked' : ''}> ${t('hp.mine')}</label>` : ''}
     <h3>${t('d.stops')}</h3>${fr ? `<p>${s.stops.map((x) => esc(stationName(g, x))).join(', ')}</p>` : stopsForm(g, s)}`;
 }

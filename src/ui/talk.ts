@@ -7,7 +7,7 @@ import { standing, stateOf } from '../sim/gov';
 import type { Game } from '../sim/game';
 import type { Project } from '../sim/types';
 import { esc } from './dom';
-import { portrait, scene, type Look, type Mood, type Place } from './people';
+import { portrait, scene, type Look, type Mood, type Place } from './faces';
 
 const K = (k: string) => k as TextKey;
 /** A person says something. `body` is finished HTML. */

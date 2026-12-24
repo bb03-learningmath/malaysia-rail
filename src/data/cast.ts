@@ -1,5 +1,5 @@
 /** What the people of the game look like. All of them are invented, and no picture shows a real person. */
-import type { Look, Mood, Place } from '../ui/people';
+import type { Look, Mood, Place } from '../ui/faces';
 const L = (skin: Look['skin'], top: string, wear: Look['wear'], colour: string, more: Partial<Look> = {}): Look => { const [a, b] = top.split(':'); return { skin, wear, colour, ...(b ? { head: a as 'tudung', cloth: b } : { hair: a as 'short' }), ...more }; };
 export interface Role { name: string; look: Look }
 

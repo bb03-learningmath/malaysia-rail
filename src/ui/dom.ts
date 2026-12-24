@@ -17,11 +17,15 @@ export const riders = (n: number) => (n < 1 && n > 0 ? t('svc.under1') : int(n))
 /** Puts every section of a panel behind its heading. Sections marked data-open, and everything before the first heading, stay in view. */
 export function fold(root: HTMLElement, id: string) {
   const box = root.querySelector('[role=tabpanel]') ?? root;
+  // Tables marked data-short show their first rows. The rest stands behind a button.
+  root.querySelectorAll<HTMLTableElement>('table[data-short]').forEach((tb, i) => {
+    const n = +tb.dataset.short!, rows = [...tb.rows]; if (rows.length < n + 3) return; const d = document.createElement('details'), s = document.createElement('summary'), rest = document.createElement('table'); d.className = 'rest'; d.dataset.k = `f-rest-${id}-${i}`; s.dataset.k = 's' + d.dataset.k; s.textContent = `${t('nx.more')} (${rows.length - n})`; rest.append(...rows.slice(n)); d.append(s, rest); tb.after(d);
+  });
   for (const h of [...box.children].filter((x) => x.tagName === 'H3' && !(x as HTMLElement).hasAttribute('data-open'))) {
     const d = document.createElement('details'), s = document.createElement('summary'); d.className = 'fold'; d.dataset.k = `f-${id}-${h.textContent}`; s.dataset.k = 's' + d.dataset.k; h.replaceWith(d);
     while (d.nextSibling && !/^H[23]$/.test(d.nextSibling.nodeName)) d.append(d.nextSibling); s.append(h); d.prepend(s);
   }
   if (root.querySelector('.why')) box.querySelector('h2')?.insertAdjacentHTML('beforebegin', `<button class="help" data-k="explain" aria-pressed="${document.body.classList.contains('explain')}" aria-label="${t('help.explain')}" title="${t('help.explain')}">?</button>`);
 }
-export const tag = (l?: Label) => (l ? `<span class="tag ${l}">${t(`label.${l}`)}</span>` : '');
+export const tag = (l?: Label) => (l ? `<span class="tag ${l}" role="img" aria-label="${t(`label.${l}`)}" title="${t(`label.${l}`)}"><i>${t(`label.${l}`)}</i></span>` : '');
 export const fixed = (n: number, d: number) => n.toLocaleString(getLang() === 'ms' ? 'ms-MY' : 'en-MY', { minimumFractionDigits: d, maximumFractionDigits: d });

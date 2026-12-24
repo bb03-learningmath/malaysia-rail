@@ -416,7 +416,7 @@ export class Game {
   loanRate(r: RegionId) { return LOAN.annualRate - (this.state.tools.cheapLoan.includes(r) ? 0.003 : 0) + (this.state.regions[r].trouble >= 2 ? TROUBLE.extraRate : 0); }
   /** Diesel price against the average: it swings over the years unless a contract fixes it. */
   dieselPrice() { const m = this.state.day / 365, ph = rand(this.state.seed, 'diesel', 0) * 6.28; return 1 + DIESEL.swing * (0.7 * Math.sin(m * 3.1 + ph) + 0.3 * Math.sin(m * 7.7 + 2 * ph)); }
-  private fuel() { return 1 + DIESEL.share * ((this.state.tools.fuelFixed > this.state.day ? 1 : this.dieselPrice()) - 1); }
+  fuel() { return 1 + DIESEL.share * ((this.state.tools.fuelFixed > this.state.day ? 1 : this.dieselPrice()) - 1); }
   private closeMonth(r: RegionId) {
     const rs = this.state.regions[r], totals: MonthReport['totals'] = {}, by: Record<string, ServiceStats> = {}, n = rs.days.length;
     for (const e of rs.entries) totals[e.cat] = (totals[e.cat] ?? 0) + e.amount;
