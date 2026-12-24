@@ -1,11 +1,13 @@
 /** Milestone 4b: Sabah and Sarawak, governments, goods, the way to the station, tickets. */
 import { describe, expect, it } from 'vitest';
 import { BORNEO, CUSTOMERS, DEAL, GOV, LAST } from '../src/config/m4b';
-import { careFor, claim, claimNeed, goodwill, renewCost, renewEdges, signDeal } from '../src/sim/borneo';
+import { careFor, claim, claimNeed, goodwill, renewCost, renewEdges, renewOpen, signDeal } from '../src/sim/borneo';
 import { loadOf, offerFor, priceOf, signFreight, tonnesAt } from '../src/sim/freight';
 import { agreed, brief, FIRST_DEAL, govDay, scoreDeal, standing } from '../src/sim/gov';
 import { hubFits, lastGain, minutesTo, patternOf, reachScore, rings, setLast, setLive, setTicket } from '../src/sim/last';
 import { changesFor, firstService, lineCost, lineOpen, studyLine } from '../src/sim/lines';
+import { waitLevel } from '../src/sim/acts';
+import { xpForLevel } from '../src/sim/progress';
 import { propose, live } from '../src/sim/projects';
 import { deserialize, serialize } from '../src/sim/save';
 import type { Deal, LineId, Project } from '../src/sim/types';
@@ -23,7 +25,12 @@ describe('new lines in Sabah and Sarawak', () => {
   });
   it('trains cannot run through where the gauge changes', () => { const g = laid(laid(east(), 'kidurong', 'new', 1435), 'miri', 'new', 1000); expect(g.addService({ region: 'sarawak', stock: 'shuttleDmu', stops: ['n-bintulu', 'n-miri'], tripsPerDay: 2, base: 1, perKm: 0.1 })).toMatchObject({ ok: false, why: { key: 'why.gauge' } }); });
   it('standard gauge costs more, and the line to Miri waits for the first one', () => { const g = east(); expect(lineCost(g, 'kidurong', 'new', { gauge: 1435 })).toBeGreaterThan(lineCost(g, 'kidurong', 'new')); expect(studyLine(g, 'miri')).toMatchObject({ ok: false, why: { key: 'why.lineFirst' } }); });
-  it('Sarawak opens by results or by level', () => { const g = fresh(1); expect(lineOpen(g, 'kidurong')).toBe(false); g.state.acts.done.push('renewLower', 'north'); expect(lineOpen(g, 'kidurong')).toBe(true); expect(lineOpen(g, 'tuaran')).toBe(false); });
+  it('Sabah opens at level 250 and Sarawak at level 500, each with one grant', () => {
+    const g = fresh(1), to = (l: number) => { let n = 0; for (let i = 1; i < l; i++) n += xpForLevel(i); g.state.player.xp = n; run(g, 1); }; g.state.act.won = 1; Object.assign(g.state.acts, { won2: 1, won3: 1 });
+    to(249); expect(lineOpen(g, 'tuaran')).toBe(false); expect(renewOpen(g)).toBe(false); expect(waitLevel(g)).toBe(250); expect(propose(g, 'renew', ['lower'])).toMatchObject({ ok: false, why: { key: 'why.regionFirst' } }); expect(studyLine(g, 'kidurong')).toMatchObject({ ok: false, why: { key: 'why.regionFirst' } });
+    const before = g.state.regions.sabah.cash; to(250); expect(lineOpen(g, 'tuaran')).toBe(true); expect(renewOpen(g)).toBe(true); expect(waitLevel(g)).toBe(null); expect(g.state.regions.sabah.cash).toBeGreaterThan(before + 70e6); const after = g.state.regions.sabah.cash; run(g, 2); expect(g.state.regions.sabah.cash).toBeLessThan(after + 5e6);
+    to(499); expect(lineOpen(g, 'kidurong')).toBe(false); to(500); expect(lineOpen(g, 'kidurong')).toBe(true); expect(g.state.acts.done).toContain('open-sarawak');
+  });
 });
 describe('land and agreements', () => {
   it('nothing is built without the agreement of both governments', () => { const g = east(2), p = start(g); expect(p.stages.slice(0, 2)).toEqual(['route', 'deal']); run(g, 200); expect(p.stage).toBe('deal'); expect(signDeal(g, p.id, { ...FIRST_DEAL, fed: 0.9, state: 0.05, owner: 'state' })).toMatchObject({ ok: false }); expect(negotiate(g, p.id)).toMatchObject({ ok: true }); run(g, 10); expect(p.stage).toBe('submission'); });
@@ -53,5 +60,5 @@ describe('the way to the station and tickets', () => {
   it('counts who reaches a station in 15, 30 and 45 minutes', () => { const g = fresh(1), at = id(g, 'Kluang'), r = rings(g, at), s = g.graph.stations.get(at)!; expect(r.some((x) => x.ring === 0) && r.some((x) => x.ring === 3)).toBe(true); const far = minutesTo(g, at, s.lon + 0.03, s.lat, 3.3); g.state.last[at] = { bike: true }; expect(minutesTo(g, at, s.lon + 0.03, s.lat, 3.3)).toBeLessThan(far); const x = reachScore(g, 'peninsula'); expect(x.near / x.all).toBeGreaterThan(0.02); expect(x.near / x.all).toBeLessThan(0.6); });
   it('ready-made timetables run on the hour, and rides between meeting points are checked', () => { const g = fresh(1); g.state.act.won = 1; const s = g.service('sh2')!; expect(g.editService('sh2', { status: 'running', ...patternOf(60) }).ok).toBe(true); expect([s.tripsPerDay, (s.lastDep - s.firstDep) / (s.tripsPerDay - 1)]).toEqual([17, 60]); expect(hubFits(g, 'sh2')).toEqual([]); g.state.hubs[s.stops[1]] = true; const f = hubFits(g, 'sh2'); expect(f.length).toBeGreaterThan(0); for (const x of f) expect(x.want).toBeGreaterThanOrEqual(x.min); });
   it('delay mode makes trains later', () => { const a = fresh(1), b = fresh(1); b.state.player.late = true; const avg = (g: typeof a) => Object.values(g.forecast('peninsula').onTime).reduce((x, y) => x + y, 0); expect(avg(b)).toBeLessThan(avg(a) - 0.5); });
-  it('takes saves from Milestone 4a', () => { const g = fresh(3); run(g, 2); const o = JSON.parse(serialize(g.state)); for (const k of ['gov', 'deals', 'freight', 'last', 'ticket', 'live']) delete o[k]; delete o.acts.won4; o.version = 5; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(9); expect(up.gov.Sabah.wants).toHaveLength(2); g.load(up); run(g, 2); });
+  it('takes saves from Milestone 4a', () => { const g = fresh(3); run(g, 2); const o = JSON.parse(serialize(g.state)); for (const k of ['gov', 'deals', 'freight', 'last', 'ticket', 'live']) delete o[k]; delete o.acts.won4; o.version = 5; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(10); expect(up.gov.Sabah.wants).toHaveLength(2); g.load(up); run(g, 2); });
 });

@@ -140,7 +140,7 @@ function afterDays(news: Alert[], month: number, always = false) {
   if (newMonth || speed === 'dispatcher') setTrains();
   if (always || game.stops(news)) {
     const here = (l: Alert[]) => l.filter((x) => x.region === region).at(-1) ?? l.at(-1), a = here(news.filter((x) => game.stops([x]))) ?? here(news);
-    pause(true); if (news.some((x) => x.msg.key === 'alert.actWon')) won(); for (const a of [2, 3, 4, 5, 6] as const) if (news.some((x) => x.msg.key === `alert.act${a}Won`)) dialog(`<h2>${t(`act.name${a}`)}</h2><p>${t(`act.end${a}`)}</p>${a === 6 ? endPart(game) : ''}<div class="row"><button class="main" data-a="x" autofocus>${t('d.close')}</button></div>`); if (news.some((x) => x.msg.key === 'alert.over')) over(); if (a) toast(`${V.regionName(a.region)}: ${say(a.msg)}`); save();
+    pause(true); if (news.some((x) => x.msg.key === 'alert.actWon')) won(); for (const a of [2, 3, 4, 5, 6, 7] as const) if (news.some((x) => x.msg.key === `alert.act${a}Won`)) dialog(`<h2>${t(`act.name${a}`)}</h2><p>${t(`act.end${a}`)}</p>${a === 6 ? endPart(game) : ''}<div class="row"><button class="main" data-a="x" autofocus>${t('d.close')}</button></div>`); if (news.some((x) => x.msg.key === 'alert.over')) over(); if (a) toast(`${V.regionName(a.region)}: ${say(a.msg)}`); save();
   }
   render(!always);
 }

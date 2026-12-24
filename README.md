@@ -2,7 +2,7 @@
 
 A browser game about running a fictional rail agency in Peninsular Malaysia, Sabah and Sarawak.
 **Status:** all seven planned milestones are built, and the story has a beginning and an end. You run the
-existing network, rebuild stations, add new lines and city routes, buy trains, build your own trains, and play the six chapters of the story, called
+existing network, rebuild stations, add new lines and city routes, buy trains, build your own trains, and play the seven chapters of the story, called
 acts. Test programs have played every act on its own. No person has played the game to the end yet.
 [DESIGN.md](DESIGN.md) has the full plan.
 
@@ -47,7 +47,17 @@ Choose one in the left panel to change it, or start a new one between two statio
 | Fast | 2 seconds | The same, quicker |
 
 The **Next event** button in the bottom bar runs to the next alert or the end of the month. The Alerts tab sets which alerts pause the
-game. The Peninsula, Sabah and Sarawak each have their own money, with a report every month. Sarawak has no railway at the start. You can build the first one in Act 4.
+game. The Peninsula, Sabah and Sarawak each have their own money, with a report every month. Sarawak has no railway at the start. You can build the first one in Act 6.
+
+The game has 750 levels. Each third opens a region for large projects:
+
+| Levels | Region | Acts |
+|---|---|---|
+| 1 to 249 | Peninsula | 1 to 3 |
+| 250 to 499 | Sabah | 4 and 5 |
+| 500 to 750 | Sarawak | 6 and 7 |
+
+Sabah's existing trains are yours from the first day. If you finish an act before the next region opens, requests, stations and better services raise your level. After level 750 only new colours for your trains follow.
 
 ### Act 1: Six Passengers
 
@@ -77,13 +87,12 @@ the steps of each act. The numbered points under each act below are tips for get
 
 ### Act 4: Across the Sea
 
-Act 4 opens when you win Act 3. Some of it also opens by level: work on the old line in Sabah, from Tanjung Aru to Beaufort and Tenom, at level 170, and new lines in Sarawak at level 250. You need four of its six steps, and then 4,000 riders a day in Sabah and 45,000 tonnes of goods a month in Sarawak, three months in a row. Choose the region at the top of the screen first.
+Act 4 is about Sabah. It opens when you win Act 3, and its large projects open at level 250. You need three of its four steps, and then 4,000 riders a day in Sabah, three months in a row. Choose Sabah at the top of the screen first.
 
-1. **Projects, Sabah:** renew the old line in three parts, so that trains can run faster and more often.
-2. **Lines:** study a line and propose a railway. In Sarawak you also choose the track width: 1,000 mm like the rest of the network, or 1,435 mm. Trains cannot run from one to the other.
-3. **Projects:** before the route is fixed, meet the communities and map who uses the land. Then propose an agreement to the federal and state governments. The card shows what each of them thinks of your terms. Later you settle each claim to land: pay, share the income, move the route, or ask the state to take the land. The last is slow, and people remember it.
-4. **Goods:** when a line reaches a customer, build the terminals and sign a contract. Customers compare the whole price by train with the price by lorry.
-5. **Money:** see who leads each government, what they care about and when the next election is.
+1. **Projects:** renew the old line from Tanjung Aru to Beaufort and Tenom in three parts, so that trains can run faster and more often.
+2. **Lines:** study the lines to Tuaran and Sindumin, then propose a railway or prepare a coach.
+3. **Projects:** before the route of a railway is fixed, meet the communities and map who uses the land. Then propose an agreement to the federal and state governments. The card shows what each of them thinks of your terms. Later you settle each claim to land: pay, share the income, move the route, or ask the state to take the land. The last is slow, and people remember it.
+4. **Money:** see who leads each government, what they care about and when the next election is.
 
 ### Act 5: Made in Malaysia
 
@@ -97,13 +106,22 @@ Act 5 opens when you win Act 4. You need four of its seven steps, and then a tra
 
 You can also leave the factory to a manager for a monthly wage.
 
-### Act 6: Former Glory
+### Act 6: First Rails
 
-Act 6 opens when you win Act 5. You need four of its seven steps, and a network score of at least 60 of 100 for six months in a row. The score covers six layers: long-distance trains, expresses, regional trains, commuter trains, city lines and buses. The Lines tab shows each of them.
+Act 6 is about Sarawak. It opens when you win Act 5, and its lines open at level 500. You need three of its five steps, and then 45,000 tonnes of goods a month, three months in a row. Choose Sarawak at the top of the screen first.
+
+1. **Lines:** start with the railway from Bintulu to Samalaju. You also choose the track width: 1,000 mm like the rest of the network, or 1,435 mm. Trains cannot run from one to the other.
+2. **Projects:** meet the communities, agree with both governments and settle the claims to land, as in Act 4.
+3. **Goods:** when a line reaches a customer, build the terminals and sign a contract. Customers compare the whole price by train with the price by lorry.
+4. **Lines:** Miri and Serian can be reached by coach as well as by train.
+
+### Act 7: Former Glory
+
+Act 7 opens when you win Act 6. You need four of its seven steps, and a network score of at least 60 of 100 for six months in a row. The score covers six layers: long-distance trains, expresses, regional trains, commuter trains, city lines and buses. The Lines tab shows each of them.
 
 1. **Lines:** thirteen more lines are ready to study. Three of the seven steps ask for lines on the west coast, across the north and along the east coast. A coach that meets the trains counts as much as a railway.
 2. **Lines, trains that run through:** two trains that end at the same station can become one line, so that people in the middle no longer change.
-3. **Buses:** metros open at level 331. The game shows how many people would ride in the busiest hour and how many a metro is meant for, and a metro with too few riders loses money every year.
+3. **Buses:** metros open at level 400. The game shows how many people would ride in the busiest hour and how many a metro is meant for, and a metro with too few riders loses money every year.
 4. **Story, the last test:** the railway runs for 90 days without you, through a flood, a freeze of public money and a loss of staff. You can only watch. It is judged by money, punctuality, repairs, trust, staff, safety and small towns. If it fails, you can try again after half a year.
 
 There are five endings. The one you get depends on what your railway does best. The game goes on after it.
@@ -147,7 +165,7 @@ When a timetable needs more trains, the game leases them by the month. You can w
 - **Story:** people send requests for help. You can say no. Some promises cost money every month.
 - **Holidays and events:** the Story tab announces long holidays, when long-distance trains fill up, and you can plan extra trains for them. Haze, heat, a cup final and other events last some days, and most have an answer you can pay for.
 - **Let staff do it:** at the end of the Services tab. For a monthly wage, staff keep the timetables or the feeder buses in order. You can keep single services in your own hands.
-- **Skills:** good results earn experience points (XP). Each level brings a point to spend in the Skills tab, and larger unlocks come at every tenth level up to 80 and at level 100. From level 51, most levels bring a point for small lasting gains, such as track that wears more slowly. Larger skills go on up to level 500, and each level after that opens a colour for your trains.
+- **Skills:** good results earn experience points (XP). Each level brings a point to spend in the Skills tab, and larger unlocks come at every tenth level up to 80 and at level 100. From level 51, most levels bring a point for small lasting gains, such as track that wears more slowly. Larger skills go on up to level 750, and each level after that opens a colour for your trains.
 
 The Menu starts a sandbox game with every skill open, with or without money. It also holds hard mode, and a low-detail setting for slower computers.
 
@@ -162,7 +180,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - Station layouts are invented, even at real stations. Only the buildings around them come from map data.
 - For the first 18 months or so of Act 1 the line stays below about 80 riders a day, because no halt is open yet.
 - Act 1 may be too easy if trains to Pasir Gudang start at JB Sentral, the main station of Johor Bahru, instead of Kempas Baru.
-- The skill for building a passing loop, where trains on single track can pass each other, comes at level 40, and second tracks come at level 45. A scripted player, a test program that plays by fixed rules, won Act 1 at about level 30, so you will probably win before you can build one.
+- The skill for building a passing loop, where trains on single track can pass each other, comes at level 40, and second tracks come at level 45. A scripted player, a test program that plays by fixed rules, wins Act 1 at about level 50, so both come late in that act.
 - A service that needs more trains leases them at once, whatever their number. In life such trains would be hard to find.
 - The price of a new train starts from one press report about ten electric sets for Johor. All other prices are estimated from it. The builders, their quality, the managers, depot sizes and the effect of each contract term are invented.
 - When part of the power supply fails, diesel trains in the same area slow down too.
@@ -172,7 +190,7 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - Trams and rapid buses are simplified: jams slow them, but single junctions, tram depots and accidents are not simulated.
 - A study assumes one simple timetable. Your own timetable can do much better or worse, mostly because trains wait for each other on single track.
 - The new railway across the strait to Singapore only changes how many people start a trip at JB Sentral. Its trains are not shown.
-- Scripted test players won Act 2 in about 3 game years and Act 3 in about 2, with coaches and rapid buses only. One scripted player won Act 4 in about 9 more, with both a railway in Sabah and goods in Sarawak. Nobody has played any of these acts by hand from start to finish.
+- A scripted player won Act 2 in about 3 game years and Act 3 in about 2, with coaches and rapid buses only. It won Act 4 in Sabah in about 4, and Act 6 in Sarawak in about 5. Nobody has played any of these acts by hand from start to finish.
 - In Sabah and Sarawak, goods customers, claims to land, leaders and elections are invented. The state governments there are judged by the same rules as every other government in the game.
 - Approvals are simplified, and the laws behind them were not read in full. See [APPROVALS.md](APPROVALS.md).
 - The train factory is simplified. The ratings of its sites, the partners, the customers abroad and the local suppliers are invented. Costs and output are judged from reports about one real plant.
@@ -180,8 +198,8 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - Trains that run through a city must already end at the same station. Rush-hour delays on shared track are estimated for the hour as a whole.
 - A metro is simplified in the same way as a tram: no single stations, tunnels or depots are drawn. The existing metros stay with their operators.
 - High-speed trains are not in the game.
-- The scripted player won Act 6 in about 3 game years, with coaches and rapid buses. Its game began with the money and level expected at that point, not with a game played through from Act 1.
-- The game has 500 levels and aims for about 100 hours of play. A calculation from the scripted players gives only about 48 hours of running time. It leaves out the time a person needs to read and decide, and no person has played that far.
+- The scripted player won Act 7 in about 3 game years, with coaches and rapid buses. Its game began with the money and level expected at that point, not with a game played through from Act 1.
+- The game aims for about 100 hours of play. A calculation from the scripted players gives about 76 hours of running time to level 750. The story fills about 27 of them, and the rest is free play. It leaves out the time a person needs to read and decide, and no person has played that far.
 - The dates of moving holidays such as Hari Raya and Chinese New Year are estimates and can be a day or two off. How many people travel then is invented.
 - An overnight train and an early train of the next day can overlap on single track, because each game day starts at 4 am.
 
@@ -208,9 +226,9 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 | `src/config/works.ts` | The same for repairs, buses, projects, levels and Act 1 |
 | `src/config/m4.ts` | The same for roads, new lines, city routes, land, support, power and Acts 2 and 3 |
 | `src/config/m6.ts` | The number is the milestone. The same for buying trains, contracts, depots, crews, own buses and electricity |
-| `src/config/m7.ts` | The same for the train factory and Acts 5 and 6 |
+| `src/config/m7.ts` | The same for the train factory and Acts 5 and 7 |
 | `src/config/m5.ts` | The same for holidays, events, staff help and levels beyond 50 |
-| `src/config/m4b.ts` | The same for Sabah and Sarawak, governments, goods, tickets and Act 4 |
+| `src/config/m4b.ts` | The same for Sabah and Sarawak, governments, goods, tickets and Acts 4 and 6 |
 | `src/config/m3.ts` | The same for station works, builders, grants, second tracks and level crossings |
 | `src/data/` | Halt sites, skills, story steps and requests |
 | `src/sim/` | The simulation. No browser code, no UI imports |

@@ -34,7 +34,7 @@ const T = {
   'ms.title': ['Lasting gains', 'Kelebihan kekal'], 'ms.points': ['{n} {n|point|points} to spend here', '{n} mata untuk digunakan di sini'], 'ms.why': ['From level 51, every level without a skill or a large unlock brings a point. Each point makes one thing a little better, for good.', 'Dari tahap 51, setiap tahap tanpa kemahiran atau pembukaan besar membawa satu mata. Setiap mata memperbaiki satu perkara sedikit, untuk selamanya.'],
   'ms.rank': ['{n} of {max}: {now} now', '{n} daripada {max}: {now} sekarang'], 'ms.add': ['Add a point', 'Tambah mata'], 'ms.next': ['Next large unlocks', 'Pembukaan besar seterusnya'],
   'ms.wear': ['Track wears more slowly', 'Landasan haus lebih perlahan'], 'ms.repair': ['Track work costs less', 'Kerja landasan lebih murah'], 'ms.energy': ['Trains use less energy', 'Tren menggunakan kurang tenaga'], 'ms.recovery': ['Fewer small delays', 'Kurang kelewatan kecil'], 'ms.lease': ['Trains cost less to keep', 'Kos menyimpan tren lebih rendah'], 'ms.build': ['Building costs less', 'Pembinaan lebih murah'], 'ms.stations': ['Stations cost less to run', 'Kos stesen lebih rendah'], 'ms.buses': ['Buses cost less to run', 'Kos bas lebih rendah'], 'ms.approvals': ['Approvals take less time', 'Kelulusan lebih cepat'], 'ms.trust': ['Good work earns more trust', 'Kerja baik meraih lebih kepercayaan'],
-  'pr.title': ['Beyond level 500', 'Melepasi tahap 500'], 'pr.why': ['Each level after 500 opens one more colour for your trains. Colours change nothing else.', 'Setiap tahap selepas 500 membuka satu lagi warna untuk tren anda. Warna tidak mengubah perkara lain.'], 'pr.colour': ['Colour {n}', 'Warna {n}'],
+  'pr.title': ['Beyond level 750', 'Melepasi tahap 750'], 'pr.why': ['Each level after 750 opens one more colour for your trains. Colours change nothing else.', 'Setiap tahap selepas 750 membuka satu lagi warna untuk tren anda. Warna tidak mengubah perkara lain.'], 'pr.colour': ['Colour {n}', 'Warna {n}'],
   // ---- tutorial ----
   'tu.title': ['First steps', 'Langkah pertama'], 'tu.step': ['Step {n} of {all}', 'Langkah {n} daripada {all}'], 'tu.skip': ['Close the guide', 'Tutup panduan'], 'tu.next': ['Next', 'Seterusnya'], 'tu.done': ['Start playing', 'Mula bermain'], 'tu.again': ['Show the first steps again', 'Tunjukkan langkah pertama semula'],
   'tu.1': ['You run the railways of Malaysia, all of them in trouble. The map shows them. Drag it, and zoom with the wheel or two fingers.', 'Anda mengurus kereta api Malaysia, semuanya dalam kesusahan. Peta menunjukkannya. Seret peta, dan zum dengan roda tetikus atau dua jari.'],
@@ -46,16 +46,16 @@ const T = {
   'tu.7': ['Choose Normal at the bottom. Next event runs to the next thing that needs you.', 'Pilih Biasa di bawah. Peristiwa berikut membawa anda ke perkara seterusnya yang memerlukan anda.'],
   'tu.8': ['Money, repairs and buses have their own tabs. Under Services, staff can look after what you do not want to do yourself.', 'Wang, pembaikan dan bas ada tab sendiri. Di bawah Khidmat, kakitangan boleh menguruskan apa yang anda tidak mahu lakukan sendiri.'],
 } as const;
-const ROMAN = ['', ' II', ' III', ' IV', ' V'];
+const ROMAN = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII', ' IX'];
 const BIG: Record<string, [string, string, string, string]> = {
   crew: ['Another track crew', 'Satu lagi kru landasan', 'One more repair crew in every region that has one.', 'Satu lagi kru pembaikan di setiap wilayah yang ada kru.'],
-  credit: ['A better name at the banks', 'Nama lebih baik di bank', 'Every region may borrow 10% more.', 'Setiap wilayah boleh meminjam 10% lebih.'],
-  study: ['Surveyors on the staff', 'Juruukur sebagai kakitangan', 'Studies of new lines take 10% less time.', 'Kajian laluan baharu 10% lebih cepat.'],
-  funds: ['A desk for grants', 'Meja geran', 'You may apply for building grants 40 days sooner.', 'Anda boleh memohon geran pembinaan 40 hari lebih awal.'],
+  credit: ['A better name at the banks', 'Nama lebih baik di bank', 'Every region may borrow 6% more.', 'Setiap wilayah boleh meminjam 6% lebih.'],
+  study: ['Surveyors on the staff', 'Juruukur sebagai kakitangan', 'Studies of new lines take 6% less time.', 'Kajian laluan baharu 6% lebih cepat.'],
+  funds: ['A desk for grants', 'Meja geran', 'You may apply for building grants 25 days sooner.', 'Anda boleh memohon geran pembinaan 25 hari lebih awal.'],
   lasting: ['Friends in every party', 'Kawan dalam setiap parti', 'Less trust is lost when a government changes.', 'Kurang kepercayaan hilang apabila kerajaan bertukar.'],
-  access: ['An open door', 'Pintu terbuka', 'Governments hear you 15 days sooner after a briefing.', 'Kerajaan menerima anda 15 hari lebih awal selepas taklimat.'],
-  support: ['Proof of what lines are worth', 'Bukti nilai laluan', 'The budget for lines that lose money grows by 8%.', 'Bajet untuk laluan yang rugi bertambah 8%.'],
-  rush: ['Holiday crews', 'Kru cuti', '6% more extra trains at long holidays, when you plan any.', '6% lebih tren tambahan pada cuti panjang, jika anda merancangnya.'],
+  access: ['An open door', 'Pintu terbuka', 'Governments hear you 10 days sooner after a briefing.', 'Kerajaan menerima anda 10 hari lebih awal selepas taklimat.'],
+  support: ['Proof of what lines are worth', 'Bukti nilai laluan', 'The budget for lines that lose money grows by 5%.', 'Bajet untuk laluan yang rugi bertambah 5%.'],
+  rush: ['Holiday crews', 'Kru cuti', '4% more extra trains at long holidays, when you plan any.', '4% lebih tren tambahan pada cuti panjang, jika anda merancangnya.'],
 };
 const bigTexts = (l: 0 | 1) => Object.fromEntries(BIG_SKILLS.flatMap((s) => { const n = Number(s.id.slice(-1)), k = BIG[s.id.slice(0, -1)]; return [['sk.' + s.id, k[l] + ROMAN[n - 1]], ['skd.' + s.id, k[2 + l]]]; })) as Record<string, string>;
 type Text = Record<keyof typeof T, string>;

@@ -47,7 +47,7 @@ export function top(v: View, unread: number) {
     <div class="stat"><span>${t('top.cash', { region: regionName(v.region) })}</span><b class="${st.cash < 0 ? 'neg' : ''}">${rm(st.cash)}</b></div>
     <div class="stat"><span>${t('top.month')}</span><b class="${sum < 0 ? 'neg' : ''}">${signedRm(sum)}</b></div>
     <div class="stat"><span>${t('top.riders')}</span><b>${last && last.riders > 0 ? int(last.riders) : v.game.services(v.region).length ? '–' : t('top.none')}</b></div>
-    <button class="stat goal" data-k="story" data-a="story"><span>${t(K(goal.label))}</span><b>${t(a > 4 ? 'top.score' : 'top.goal', { n: int(goal.now), goal: int(goal.goal) })}</b>${bar(goal.now, goal.goal, t(K(goal.label)))}</button>
+    <button class="stat goal" data-k="story" data-a="story"><span>${t(K(goal.label))}</span><b>${t(a === 6 ? 'top.tonnes' : a > 4 ? 'top.score' : 'top.goal', { n: int(goal.now), goal: int(goal.goal) })}</b>${bar(goal.now, goal.goal, t(K(goal.label)))}</button>
     <button class="stat" data-k="skills" data-a="skills"><span>${t('top.level')}</span><b>${levelOf(v.game.state.player.xp).level}</b></button>
     <span class="sp"></span>
     <button data-k="alerts" data-a="alerts">${t('top.alerts')}${unread ? ` <span class="badge">${unread}</span>` : ''}</button><button data-k="find" data-a="find">${t('top.find')}</button><button data-k="menu" data-a="menu">${t('top.menu')}</button>`;

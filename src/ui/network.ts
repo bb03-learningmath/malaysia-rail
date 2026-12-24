@@ -1,6 +1,6 @@
 /** The layers of the network, trains that run through a city, and the last two acts with the final test. */
-import { ACT5, ACT6, FINAL, LAYERS, THROUGH, TOPICS6, type Layer } from '../config/m7';
-import { ACT5_STEPS, ACT6_STEPS } from '../data/acts';
+import { ACT5, ACT7, FINAL, LAYERS, THROUGH, TOPICS6, type Layer } from '../config/m7';
+import { ACT5_STEPS, ACT7_STEPS } from '../data/acts';
 import { t } from '../i18n';
 import type { TextKey } from '../i18n/en';
 import { lateSteps } from '../sim/acts';
@@ -33,8 +33,8 @@ function testPart(g: Game) {
   if (away(g)) return `<article class="card"><h3>${t('fn.title')}</h3><p><b>${t('fn.on', { n: Math.max(0, f.until - g.state.day) })}</b></p>${bar(g.state.day - f.from, FINAL.days, t('fn.title'))}${btn('final|stop', t('fn.stop'))}</article>`;
   return `<article class="card"><h3>${t('fn.title')}</h3><p>${t('fn.why', { n: FINAL.days })}</p><h4>${t('fn.now')} ${tag('estimated')}</h4>${topics(scores(g))}<p><small>${t('fn.rule', { least: FINAL.least, pass: FINAL.pass })}</small></p>${f.tries && Object.keys(f.scores).length ? `<details data-k="lasttest"><summary>${t('fn.last')}</summary>${topics(f.scores)}</details>` : ''}${btn('final|start', t('fn.start', { n: FINAL.days }), { main: true, off: !!why })}${why ? `<p><small>${t(K('why.' + why), { n: Math.max(0, f.again - g.state.day) })}</small></p>` : ''}</article>`;
 }
-export function latePart(g: Game, a: 5 | 6) {
-  const st = g.state.acts, won = (a === 5 ? st.won5 : st.won6) !== null, head = `<h2>${t(K('act.name' + a))}</h2><p>${t(K(`act.${won ? 'end' : 'intro'}${a}`))}</p>${steps(g, a === 5 ? ACT5_STEPS : ACT6_STEPS)}`, need = a === 5 ? ACT5.need : ACT6.need, n = lateSteps(g, a), all = `<p>${t('act.need', { n, need })}</p>`;
+export function latePart(g: Game, a: 5 | 7) {
+  const st = g.state.acts, won = (a === 5 ? st.won5 : st.won7) !== null, head = `<h2>${t(K('act.name' + a))}</h2><p>${t(K(`act.${won ? 'end' : 'intro'}${a}`))}</p>${steps(g, a === 5 ? ACT5_STEPS : ACT7_STEPS)}`, need = a === 5 ? ACT5.need : ACT7.need, n = lateSteps(g, a), all = `<p>${t('act.need', { n, need })}</p>`;
   if (a === 5) return `${head}${all}${bar(n, need, t('act.need', { n, need }))}<p>${t('act.designRuns', { word: t(g.state.trains.some((x) => x.design && x.service) ? 'act.yes' : 'act.no'), n: signedRm(profitLast(g, ACT5.profitMonths)) })}</p><p><small>${t('act.count5')}</small></p>`;
-  const m = Math.round(layerMean(g)); return `${head}${all}<p>${t('act.layersNow', { n: m, goal: ACT6.layers })} ${won ? '' : t('act.held', { n: st.streak, need: ACT6.months })}</p>${bar(m, 100, t('act.layersNow', { n: m, goal: ACT6.layers }))}<details data-k="act6layers"><summary>${t('ly.title')}</summary>${layersPart(g)}</details><p><small>${t('act.count6', { n: ACT6.months })}</small></p>${testPart(g)}`;
+  const m = Math.round(layerMean(g)); return `${head}${all}<p>${t('act.layersNow', { n: m, goal: ACT7.layers })} ${won ? '' : t('act.held', { n: st.streak, need: ACT7.months })}</p>${bar(m, 100, t('act.layersNow', { n: m, goal: ACT7.layers }))}<details data-k="act7layers"><summary>${t('ly.title')}</summary>${layersPart(g)}</details><p><small>${t('act.count7', { n: ACT7.months })}</small></p>${testPart(g)}`;
 }

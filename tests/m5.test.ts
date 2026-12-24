@@ -10,7 +10,7 @@ import { isMonthEnd, yearOf } from '../src/sim/calendar';
 import { big, bigCount, gain, master, masteryLeft, masteryPoints, paints, setPaint } from '../src/sim/mastery';
 import { DEV_PLANS, devDay, develop } from '../src/sim/develop';
 import type { DevPlan, DevSite } from '../src/sim/types';
-import { hoursTo, levelOf, monthlyXp, xpForLevel } from '../src/sim/progress';
+import { levelOf, monthlyXp, xpForLevel } from '../src/sim/progress';
 import { accept, choose, FACTS, FINDERS, questOf, questsDay, test, validate } from '../src/sim/quests';
 import { deserialize, serialize } from '../src/sim/save';
 import { answerEvent, holidayOn, holidaysOf, moodOf, setRush } from '../src/sim/season';
@@ -59,15 +59,16 @@ describe('balance', () => {
     const all = Object.fromEntries(DEV_PLANS.map((p) => [p, go(p)])) as Record<DevPlan, DevSite>;
     expect(all.market.out).toBeGreaterThan(all.compact.out); expect(all.compact.out).toBeGreaterThan(all.affordable.out); expect(all.market.runoff).toBeGreaterThan(all.compact.runoff); expect(all.market.runoff).toBeLessThan(0.4); expect(all.protect.homes).toBe(0); expect(all.capture.earned).toBeGreaterThan(3 * all.compact.earned / 2); expect(all.traders.traders).toBeGreaterThan(all.market.traders + 0.3); expect(all.compact.homes).toBeLessThan(2500); expect(all.compact.homes).toBeGreaterThan(200);
   }, 60_000);
-  it('the six acts, then steady play, reach level 500 in 45 to 110 hours of running time', () => {
-    // Measured with the scripted players, who never hesitate: game years and XP of Acts 1 to 4, of Act 5 and of Act 6. People need longer.
-    // The second part of the factory opens at level 331, so steady play fills the gap before it.
-    const years = 15.3, xp = 230_500, perYear = 1 / 1.2, all = Array.from({ length: 499 }, (_, i) => xpForLevel(i + 1)).reduce((a, b) => a + b, 0), quests = 5 * 300, monthly = 12 * monthlyXp(60_000, 0.88, true), works = 4 * XP.project + 6 * XP.upgrade;
-    const act5 = [11.8, 101_900], act6 = [3, 111_800], rest = (all - xp - act5[1] - act6[1]) / (monthly + quests + works), hours = (years + act5[0] + act6[0] + rest) * perYear; if (process.env.LOG) writeFileSync(process.env.LOG, String(hours)); expect(hours).toBeGreaterThan(45); expect(hours).toBeLessThan(110); expect(levelOf(xp).level).toBeGreaterThan(220); expect(levelOf(xp).level).toBeLessThan(330);
+  it('the seven acts, then steady play, reach level 750 in 65 to 110 hours of running time, without long waits for a region', () => {
+    // Measured with the scripted players, who never hesitate: game years and XP of Acts 1 to 3 together and of Acts 4 to 7. People need longer.
+    const acts = [[6.3, 125_700], [3.9, 57_200], [11.8, 101_900], [5.1, 67_000], [3, 129_800]], gate: Record<number, number> = { 1: 250, 3: 500 }, perYear = 1 / 1.2, upTo = (l: number) => Array.from({ length: l - 1 }, (_, i) => xpForLevel(i + 1)).reduce((a, b) => a + b, 0), steady = 5 * 300 + 12 * monthlyXp(60_000, 0.88, true) + 4 * XP.project + 6 * XP.upgrade;
+    let years = 0, xp = 0; const waits: number[] = [], ends: number[] = []; acts.forEach(([y, gain], i) => { if (gate[i]) { const w = Math.max(0, upTo(gate[i]) - xp) / steady; waits.push(w); years += w; xp += w * steady; } years += y; xp += gain; ends.push(levelOf(xp).level); });
+    const story = years * perYear, hours = (years + (upTo(750) - xp) / steady) * perYear; if (process.env.LOG) writeFileSync(process.env.LOG, JSON.stringify({ hours, story, waits, ends }));
+    for (const w of waits) expect(w).toBeLessThan(4); expect(hours).toBeGreaterThan(65); expect(hours).toBeLessThan(110); expect(ends[0]).toBeGreaterThan(200); expect(ends[4]).toBeLessThan(750);
   });
 });
 describe('levels', () => {
-  it('level 500 takes about 100 hours, with a large unlock every ten levels', () => { expect(hoursTo(499)).toBeGreaterThan(95); expect(hoursTo(499)).toBeLessThan(105); expect(BIG_SKILLS.map((s) => s.level)).toEqual(Array.from({ length: 40 }, (_, i) => 110 + 10 * i)); expect(bigCount(500, 'crew')).toBe(5); expect(masteryPoints(500)).toBeLessThanOrEqual(Object.keys(MASTERY).length * RANKS); });
-  it('points buy small gains, and colours open after level 500', () => { const g = fresh(1); g.addXp(Array.from({ length: 120 }, (_, i) => xpForLevel(i + 1)).reduce((a, b) => a + b, 0)); expect(levelOf(g.state.player.xp).level).toBe(121); expect(big(g, 'crew')).toBe(1); const n = masteryLeft(g); expect(n).toBeGreaterThan(40); expect(master(g, 'energy').ok).toBe(true); expect(masteryLeft(g)).toBe(n - 1); expect(gain(g, 'energy')).toBeCloseTo(MASTERY.energy.max / RANKS); expect(setPaint(g, 1).ok).toBe(false); g.addXp(XP.perMinute * 60 * 120); expect(paints(g)).toBeGreaterThan(1); expect(setPaint(g, 1).ok).toBe(true); });
-  it('takes saves from Milestone 4', () => { const g = fresh(3); run(g, 2); const o = JSON.parse(serialize(g.state)); for (const k of ['rush', 'events', 'help']) delete o[k]; delete o.player.mastery; delete o.player.paint; o.version = 6; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(9); g.load(up); run(g, 3); expect(serialize(deserialize(serialize(g.state), net))).toBe(serialize(g.state)); });
+  it('750 levels, with a large unlock every ten', () => { expect(XP.levels).toBe(750); expect(BIG_SKILLS.map((s) => s.level)).toEqual(Array.from({ length: 65 }, (_, i) => 110 + 10 * i)); expect(bigCount(750, 'crew')).toBe(9); expect(masteryPoints(750)).toBeLessThanOrEqual(Object.keys(MASTERY).length * RANKS); });
+  it('points buy small gains, and colours open after level 750', () => { const g = fresh(1); g.addXp(Array.from({ length: 120 }, (_, i) => xpForLevel(i + 1)).reduce((a, b) => a + b, 0)); expect(levelOf(g.state.player.xp).level).toBe(121); expect(big(g, 'crew')).toBe(1); const n = masteryLeft(g); expect(n).toBeGreaterThan(40); expect(master(g, 'energy').ok).toBe(true); expect(masteryLeft(g)).toBe(n - 1); expect(gain(g, 'energy')).toBeCloseTo(MASTERY.energy.max / RANKS); expect(setPaint(g, 1).ok).toBe(false); g.addXp(XP.perMinute * 60 * 145); expect(paints(g)).toBeGreaterThan(1); expect(setPaint(g, 1).ok).toBe(true); });
+  it('takes saves from Milestone 4', () => { const g = fresh(3); run(g, 2); const o = JSON.parse(serialize(g.state)); for (const k of ['rush', 'events', 'help']) delete o[k]; delete o.player.mastery; delete o.player.paint; o.version = 6; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(10); g.load(up); run(g, 3); expect(serialize(deserialize(serialize(g.state), net))).toBe(serialize(g.state)); });
 });

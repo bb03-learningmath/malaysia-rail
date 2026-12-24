@@ -78,12 +78,17 @@ describe('the network and the last test', () => {
     const p = N.pairs(g, 'peninsula'); expect(Array.isArray(p)).toBe(true); const r = N.runThrough(g, xi, yi); expect(r.ok).toBe(true); expect(g.service(yi)).toBeUndefined(); expect(g.service(xi)!.stops).toHaveLength(3); expect(N.trackUse(g, g.service(xi)!).room).toBeGreaterThan(0);
   });
   it('the test takes 90 days, scores seven topics, and a failed one costs only time', () => {
-    const g = rich(15); expect(N.startFinal(g).ok).toBe(false); g.state.acts.won5 = 1; g.state.acts.streak = 6; expect(N.startFinal(g).ok).toBe(true); expect(N.startFinal(g).ok).toBe(false); run(g, FINAL.days + 1); const f = g.state.last6; expect(Object.keys(f.scores).sort()).toEqual([...TOPICS6].sort()); expect(f.lost).toBeGreaterThan(0); expect(g.state.player.over).toBeNull();
+    const g = rich(15); expect(N.startFinal(g).ok).toBe(false); g.state.acts.won5 = 1; g.state.acts.won6 = 1; g.state.acts.streak = 6; expect(N.startFinal(g).ok).toBe(true); expect(N.startFinal(g).ok).toBe(false); run(g, FINAL.days + 1); const f = g.state.last6; expect(Object.keys(f.scores).sort()).toEqual([...TOPICS6].sort()); expect(f.lost).toBeGreaterThan(0); expect(g.state.player.over).toBeNull();
     expect(f.state).toBe('none'); expect(f.again).toBeGreaterThan(g.state.day); g.state.acts.streak = 6; expect(N.canTest(g)).toBe('testLater');
   }, 90_000);
   it('endings follow what the railway does best, and every one has a text', () => { const s = (x: Partial<Record<string, number>>) => ({ ...Object.fromEntries(TOPICS6.map((k) => [k, 62])), ...x }) as Record<string, number>; expect(N.endingOf(s(Object.fromEntries(TOPICS6.map((k) => [k, 90]))))).toBe('glory'); expect(N.endingOf(s({ money: 95 }))).toBe('solid'); expect(N.endingOf(s({ trust: 90, access: 90 }))).toBe('people'); expect(N.passes(s({}))).toBe(true); expect(N.passes(s({ staff: 30 }))).toBe(false); for (const e of ['glory', 'solid', 'clock', 'hands', 'people']) expect(isKey('end.d.' + e)).toBe(true); });
 });
 
 it('saves the factory and takes saves from Milestone 6', () => {
-  const g = rich(16); works(g, 4); W.setSteady(g, 'peninsula', 'shuttleDmu', 2); const back = deserialize(serialize(g.state), net); expect(back.factory).toEqual(g.state.factory); const o = JSON.parse(serialize(g.state)); delete o.factory; delete o.last6; delete o.help.works; delete o.acts.won5; delete o.acts.won6; o.version = 8; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(9); expect(up.factory.stage).toBe(0); expect(up.last6.state).toBe('none'); g.load(up); run(g, 2);
+  const g = rich(16); works(g, 4); W.setSteady(g, 'peninsula', 'shuttleDmu', 2); const back = deserialize(serialize(g.state), net); expect(back.factory).toEqual(g.state.factory); const o = JSON.parse(serialize(g.state)); delete o.factory; delete o.last6; delete o.help.works; delete o.acts.won5; delete o.acts.won7; o.version = 8; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(10); expect(up.factory.stage).toBe(0); expect(up.last6.state).toBe('none'); g.load(up); run(g, 2);
+});
+
+it('an old save keeps its progress when the levels go from 500 to 750', () => {
+  const g = fresh(3); run(g, 2); const o = JSON.parse(serialize(g.state)); o.version = 9; o.player.xp = 230_000; o.player.mastery = { wear: 20 }; o.acts = { done: ['deal', 'target6'], streak: 0, won2: 1, won3: 2, won4: 3, won5: 4, won6: 5 };
+  const up = deserialize(JSON.stringify(o), net); expect(up.acts).toMatchObject({ won4: 3, won5: 4, won6: 3, won7: 5 }); expect(up.acts.done).toEqual(['deal', 'target7', 'target6', 'open-sabah', 'open-sarawak']); expect(up.player.mastery.wear).toBe(30); g.load(up); const cash = g.state.regions.sabah.cash; run(g, 2); expect(g.state.regions.sabah.cash).toBeLessThan(cash + 5e6);
 });

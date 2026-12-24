@@ -1,5 +1,5 @@
-/** Act 6: the layers of the network, small towns, trains that run through a city, and the last test, in which the railway has to work without the player. */
-import { ACT6, FINAL, FINAL_XP, LAYER, LAYERS, SHARED, SUITS, THROUGH, TOPICS6, TOWN_BELOW, type Layer } from '../config/m7';
+/** Act 7: the layers of the network, small towns, trains that run through a city, and the last test, in which the railway has to work without the player. */
+import { ACT7, FINAL, FINAL_XP, LAYER, LAYERS, SHARED, SUITS, THROUGH, TOPICS6, TOWN_BELOW, type Layer } from '../config/m7';
 import { cityLoad } from './city';
 import { crewNeed, techsNeeded } from './fleet';
 import { stockOf } from './demand';
@@ -74,7 +74,7 @@ const since = (g: Game) => g.state.day - g.state.last6.from;
 export const flooding = (g: Game) => away(g) && since(g) >= FINAL.flood[0] && since(g) < FINAL.flood[1];
 /** Months without a decision change how people travel: a flood, a freeze of federal money, and people who leave. */
 export const finalMood = (g: Game) => (flooding(g) ? { want: FINAL.want, late: FINAL.late } : { want: 1, late: 0 });
-export function canTest(g: Game): string | null { const f = g.state.last6; return f.state === 'on' ? 'already' : f.state === 'done' ? 'already' : g.state.acts.won5 === null || g.state.acts.streak < ACT6.months ? 'testNotYet' : g.state.day < f.again ? 'testLater' : null; }
+export function canTest(g: Game): string | null { const f = g.state.last6; return f.state === 'on' ? 'already' : f.state === 'done' ? 'already' : g.state.acts.won6 === null || g.state.acts.streak < ACT7.months ? 'testNotYet' : g.state.day < f.again ? 'testLater' : null; }
 export function startFinal(g: Game): Result {
   const why = canTest(g); if (why) return g.no(why, { n: Math.max(0, g.state.last6.again - g.state.day) }); const r = REGS.map((x) => g.state.regions[x]);
   g.state.last6 = { ...newFinal(), state: 'on', from: g.state.day, until: g.state.day + FINAL.days, tries: g.state.last6.tries + 1, cash: sum(r.map((x) => x.cash - x.loan)), before: sum(r.map((x) => x.last?.riders ?? 0)) }; g.choice(); g.alert('warning', 'peninsula', { key: 'alert.testOn', args: { n: FINAL.days } }, { kind: 'quest', id: 'act' }); return { ok: true };
@@ -103,5 +103,5 @@ export function finalDay(g: Game) {
   if (n >= FINAL.freeze[0] && n < FINAL.freeze[1]) for (const r of REGS) { const x = (st.regions[r].reports.at(-1)?.totals.grant ?? 0) / 30; if (x > 0) g.post(r, 'grant', -x, 'freeze'); }
   if (n === FINAL.quitDay) { for (const r of REGS) { const c = st.fleet.crew[r]; c.drivers *= 1 - FINAL.quit; c.techs *= 1 - FINAL.quit; } g.alert('warning', 'peninsula', { key: 'alert.testQuit' }, { kind: 'quest', id: 'act' }); }
   if (st.day < f.until) return; f.scores = scores(g); const ok = passes(f.scores) && REGS.every((r) => st.regions[r].cash >= 0);
-  if (ok) { f.state = 'done'; f.end = endingOf(f.scores); st.acts.won6 = st.day; st.acts.done.push('target6'); g.addXp(FINAL_XP); g.alert('critical', 'peninsula', { key: 'alert.act6Won' }, { kind: 'quest', id: 'act' }); } else { f.state = 'none'; f.again = st.day + FINAL.retry; g.alert('critical', 'peninsula', { key: 'alert.testFailed' }, { kind: 'quest', id: 'act' }); }
+  if (ok) { f.state = 'done'; f.end = endingOf(f.scores); st.acts.won7 = st.day; st.acts.done.push('target7'); g.addXp(FINAL_XP); g.alert('critical', 'peninsula', { key: 'alert.act7Won' }, { kind: 'quest', id: 'act' }); } else { f.state = 'none'; f.again = st.day + FINAL.retry; g.alert('critical', 'peninsula', { key: 'alert.testFailed' }, { kind: 'quest', id: 'act' }); }
 }

@@ -229,7 +229,7 @@ export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 9; seed: number;
+  version: 10; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -273,7 +273,7 @@ export interface GameState {
   concession: boolean; dev: Record<string, DevSite>; support: SupportDeal[];
   /** Extra megawatts by feeding point. */ feeders: Record<string, number>;
   buses2: { care: 0 | 1 | 2; budget: number; drivers: number; training: { day: number; n: number }[] };
-  acts: { done: string[]; streak: number; won2: number | null; won3: number | null; won4: number | null; won5: number | null; won6: number | null };
+  acts: { done: string[]; streak: number; won2: number | null; won3: number | null; won4: number | null; won5: number | null; won6: number | null; won7: number | null };
   /** Governments by name: 'federal' or the state. */ gov: Record<string, Gov>;
   /** Agreements in force, by line. */ deals: Partial<Record<LineId, Deal>>;
   freight: { deals: FreightDeal[]; terminals: Record<string, true> };
@@ -285,7 +285,7 @@ export interface GameState {
   /** Simple modes: what staff look after. */ help: { buses: boolean; timetable: boolean; fleet: boolean; works: boolean };
   /** Everything about owning trains, buses and the power supply. */ fleet: FleetState;
   /** The agency's own train factory. */ factory: FactoryState;
-  /** The last test of Act 6. */ last6: FinalState;
+  /** The last test of Act 7. */ last6: FinalState;
 }
 // ---- Rolling stock ----
 export interface TrainBid { maker: string; /** For one set, RM. */ price: number; days: number; /** How much the builder will give in talks. */ bend: number; /** Only for the agency's own factory: how good its trains are today. */ own?: { energy: number; keep: number; faults: number; life: number } }
@@ -324,5 +324,5 @@ export interface FactoryState {
   now: WorksBook; books: WorksBook[]; idle: number; margin: number; steady: { type: StockId; n: number; region: RegionId; next: number } | null;
   design: { focus: string[]; due: number; done: boolean; /** Cars built before it. */ from: number } | null; /** Work and pay in the current month. */ worked: number; able: number;
 }
-/** The test at the end of Act 6: a hard season in which nobody asks the player anything. */
+/** The test at the end of Act 7: a hard season in which nobody asks the player anything. */
 export interface FinalState { state: 'none' | 'on' | 'done'; from: number; until: number; tries: number; again: number; days: number; onTime: number; riders: number; before: number; lost: number; cash: number; scores: Record<string, number>; end: string }

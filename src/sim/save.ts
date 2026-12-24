@@ -15,7 +15,7 @@ export function deserialize(text: string, net?: Network): GameState {
   let o: any;
   try { o = JSON.parse(text); } catch { fail('notJson'); }
   if (o?.game !== 'restoring-malayan-rail') fail('notSave');
-  if (![2, 3, 4, 5, 6, 7, 8, 9].includes(o.version)) fail('version', { version: String(o.version) });
+  if (![2, 3, 4, 5, 6, 7, 8, 9, 10].includes(o.version)) fail('version', { version: String(o.version) });
   const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x), list = Array.isArray;
   const good = num(o.seed) && num(o.day) && num(o.minute) && num(o.nextId) && [o.services, o.fares, o.trains, o.depots, o.changes, o.alerts].every(list) && o.edgeCondition && o.stationCondition &&
     REGIONS.every((r) => { const x = o.regions?.[r]; return x && num(x.cash) && num(x.loan) && ['low', 'normal', 'high'].includes(x.upkeep) && list(x.entries) && list(x.days) && list(x.reports) && x.riders; }) &&
@@ -34,6 +34,7 @@ export function deserialize(text: string, net?: Network): GameState {
     if (o.version === 6) o = { ...newSeason(), ...o, player: { mastery: {}, paint: 0, ...o.player }, version: 7 };
     if (o.version === 7) o = { ...o, help: { fleet: false, ...o.help }, fleet: newFleet(o), version: 8 };
     if (o.version === 8) o = { ...o, help: { works: false, ...o.help }, acts: { won5: null, won6: null, ...o.acts }, factory: newFactory(o.day), last6: newFinal(), version: 9 };
+    if (o.version === 9) o = upgrade9(o);
   }
   const { game: _g, ...state } = o;
   return state as GameState;
@@ -49,4 +50,9 @@ function upgrade(o: any, net: Network): any {
 function upgrade3(o: any): any {
   for (const r of REGIONS) o.regions[r] = { ...newMoney(), ...o.regions[r] };
   return { ...o, player: { ...newRules(), ...o.player }, tools: { supplyUntil: -1, supplyPrice: 1, ...o.tools }, flow: o.flow ?? {}, guards: o.guards ?? {}, version: 4 };
+}
+/** Before version 10 one act covered Sabah and Sarawak, and the last act was the sixth. A gain now has 60 ranks, not 40. */
+function upgrade9(o: any) {
+  const a = o.acts, open = a.won3 !== null, done = a.done.map((x: string) => (x === 'target6' ? 'target7' : x)); if (a.won4 !== null) done.push('target6');
+  return { ...o, acts: { ...a, won6: a.won4, won7: a.won6, done: [...done, ...(open ? ['open-sabah', 'open-sarawak'] : [])] }, player: { ...o.player, mastery: Object.fromEntries(Object.entries(o.player.mastery).map(([k, n]) => [k, Math.round((n as number) * 1.5)])) }, version: 10 };
 }

@@ -62,7 +62,7 @@ export const newMoney = () => ({ trouble: 0 as const, until: -1, funds: [], bid:
 export const newRules = () => ({ hard: false, over: null, freeMoney: false });
 export function newRegion(r: RegionId): RegionState { return { cash: REGION_BUDGET[r].cash, loan: 0, upkeep: 'normal', rescues: 0, entries: [], days: [], reports: [], last: null, riders: {}, boardings: {}, crews: CREWS[r].crews, parts: CREWS[r].parts, partsOnOrder: [], autoCare: true, reserve: 0, ...newMoney() }; }
 /** Everything Milestone 4a added to a saved game. */
-export const newSouth = () => ({ lines: {}, hubs: {}, roads: { fuel: 1, wide: {}, rts: false }, concession: false, dev: {}, support: [], feeders: {}, buses2: { care: 0 as const, budget: 1_500_000, drivers: DRIVERS.start, training: [] }, acts: { done: [], streak: 0, won2: null, won3: null, won4: null, won5: null, won6: null } });
+export const newSouth = () => ({ lines: {}, hubs: {}, roads: { fuel: 1, wide: {}, rts: false }, concession: false, dev: {}, support: [], feeders: {}, buses2: { care: 0 as const, budget: 1_500_000, drivers: DRIVERS.start, training: [] }, acts: { done: [], streak: 0, won2: null, won3: null, won4: null, won5: null, won6: null, won7: null } });
 /** Everything Milestone 4b added. */
 export const newSeason = () => ({ rush: 0 as const, events: { active: [], last: {}, count: {} }, help: { buses: false, timetable: false, fleet: false, works: false } });
 export const newBorneo = (seed: number, day = 0) => ({ gov: newGovs(seed, day), deals: {}, freight: { deals: [], terminals: {} }, last: {}, ticket: 0 as const, live: false });
@@ -83,7 +83,7 @@ export function newExtras(seed: number, net: Network, cond: GameState['edgeCondi
 export function newGame(seed: number, net: Network, open: OpeningData): GameState {
   const g = new RailGraph(net), edgeCondition = firstEdgeConditions(seed, g);
   const st: GameState = {
-    version: 9, seed, day: 0, minute: CALENDAR.dayStart,
+    version: 10, seed, day: 0, minute: CALENDAR.dayStart,
     regions: { peninsula: newRegion('peninsula'), sabah: newRegion('sabah'), sarawak: newRegion('sarawak') },
     services: structuredClone(open.services), fares: structuredClone(open.fares), trains: [], depots: makeDepots(g), fleet: null as unknown as GameState['fleet'],
     edgeCondition, stationCondition: Object.fromEntries(net.stations.filter((s) => s.playable && s.status === 'open').map((s) => [s.id, firstCondition(seed, s.id)])),

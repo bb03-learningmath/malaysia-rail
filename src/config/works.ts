@@ -108,8 +108,11 @@ export const MEASURES: Record<MeasureId, { cost: number; days: number; own: numb
 };
 
 /** Levels. XP is measured in minutes of normal play, 100 XP a minute. */
+/** The Peninsula fills the first third of the levels, Sabah opens with the second and Sarawak with the last. Sabah's existing trains run from the first day. */
+export const REGION_LEVEL: Record<RegionId, number> = { peninsula: 1, sabah: 250, sarawak: 500 };
 export const XP = {
-  perMinute: 100, baseMin: 5, growMin: 14, levels: 500,       // minutes for level L = 5 + 14 L / 500, which adds up to 100 hours
+  /** Minutes of good, steady play that a level takes at levels 0, 250, 500 and 750, with a straight line between them. Acts pay faster than that. */
+  perMinute: 100, minutes: [3, 6, 9, 33], levels: 750,
   playMix: { dispatcher: 0.40, normal: 0.45, fast: 0.15 },    // [I] how a normal hour of play is split between speeds
   /** Monthly awards. */
   riders: 85, ridersAt: 45_000, ridersMax: 1.6,              // 85 for 45,000 riders a day, rising with the square root

@@ -1,5 +1,6 @@
 /** Panels added with Milestone 4b: goods, land and agreements in Sabah and Sarawak, governments, the way to a station, tickets and ready-made timetables. */
-import { ACT4, BORNEO, CUSTOMERS, DEAL, GOODS, GOV, LAST, LEADERS, LIVE, RENEW, RENEWAL, TICKET } from '../config/m4b';
+import { REGION_LEVEL } from '../config/works';
+import { ACT6, BORNEO, CUSTOMERS, DEAL, GOODS, GOV, LAST, LEADERS, LIVE, RENEW, RENEWAL, TICKET } from '../config/m4b';
 import { dateName, t } from '../i18n';
 import type { TextKey } from '../i18n/en';
 import { claimPay, renewCost, renewed, renewKm, renewOpen, renewShare } from '../sim/borneo';
@@ -50,9 +51,9 @@ function dealForm(v: View, p: Project) {
 }
 export function renewPart(v: View) {
   const g = v.game; if (v.region !== 'sabah') return '';
-  return `<h3>${t('rn.title')}</h3><p>${t('rn.why')}</p>${Object.entries(RENEW).map(([id, k]) => { const p = live(g).find((x) => x.kind === 'renew' && x.at === id); return `<article class="card"><h4>${esc(k.from)} – ${esc(k.to)}</h4>${renewed(g, id) ? `<p>✓ ${t('rn.done', { kmh: k.kmh, trips: DEAL.running.minTrips, n: rm(renewKm(g, id) * RENEWAL.running) })}</p>` : p ? `<p>${t('pw.going', { stage: t(K('stage.' + p.stage)) })}</p>` : renewOpen(g) ? btn(`propose|renew|${id}`, t('rn.go', { km: fixed(renewKm(g, id), 0), kmh: k.kmh, n: rm(renewCost(g, id) * (1 - renewShare(g))), share: pct(renewShare(g)) }), { cls: 'choice' }) : `<p><small>${t('rn.locked', { n: RENEWAL.minLevel })}</small></p>`}</article>`; }).join('')}<p>${tag('invented')}</p>`;
+  return `<h3>${t('rn.title')}</h3><p>${t('rn.why')}</p>${Object.entries(RENEW).map(([id, k]) => { const p = live(g).find((x) => x.kind === 'renew' && x.at === id); return `<article class="card"><h4>${esc(k.from)} – ${esc(k.to)}</h4>${renewed(g, id) ? `<p>✓ ${t('rn.done', { kmh: k.kmh, trips: DEAL.running.minTrips, n: rm(renewKm(g, id) * RENEWAL.running) })}</p>` : p ? `<p>${t('pw.going', { stage: t(K('stage.' + p.stage)) })}</p>` : renewOpen(g) ? btn(`propose|renew|${id}`, t('rn.go', { km: fixed(renewKm(g, id), 0), kmh: k.kmh, n: rm(renewCost(g, id) * (1 - renewShare(g))), share: pct(renewShare(g)) }), { cls: 'choice' }) : `<p><small>${t('rn.locked', { n: REGION_LEVEL.sabah })}</small></p>`}</article>`; }).join('')}<p>${tag('invented')}</p>`;
 }
-export const tonnesPart = (g: Game) => { const n = tonnesIn(g, 'sarawak'), s = t('act.tonnes', { n: int(n), goal: int(ACT4.tonnes) }); return `<p>${s}</p>${bar(n, ACT4.tonnes, s)}`; };
+export const tonnesPart = (g: Game) => { const n = tonnesIn(g, 'sarawak'), s = t('act.tonnes', { n: int(n), goal: int(ACT6.target) }); return `<p>${s}</p>${bar(n, ACT6.target, s)}`; };
 
 // ---- governments ----
 export function govPart(v: View) {

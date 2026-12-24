@@ -6,7 +6,8 @@ import { fits } from './gov';
 import { priceOf, tonnesAt } from './freight';
 import { big } from './mastery';
 import type { Game, Result } from './game';
-import { levelOf } from './progress';
+import { levelOf, regionOpen } from './progress';
+import { REGION_LEVEL } from '../config/works';
 import { setsNeeded } from './timetable';
 import type { CaseId, CaseOption, LineData, LineId, MapChange, RouteId, RegionId, ServiceSpec, StockId } from './types';
 import { stopOf, nodeOf } from './world';
@@ -22,7 +23,12 @@ export const lineName = (g: Game, id: LineId) => { const l = lineData(g, id); re
 /** How a line has been built so far. */
 export const builtAs = (g: Game, id: LineId) => g.state.changes.filter((c): c is Extract<MapChange, { kind: 'addLine' }> => c.kind === 'addLine' && c.id === id);
 /** Studies open with the act they belong to, or from its first level. */
-export const lineOpen = (g: Game, id: LineId) => { const a = L.act[id], p = g.state.player; return p.sandbox || (a === 6 ? g.state.acts.won5 !== null : a === 2 ? g.state.act.won !== null : a === 3 ? g.state.acts.won2 !== null : lineData(g, id).region === 'sarawak' ? g.state.acts.done.filter((x) => ['renewLower', 'gorge', 'north'].includes(x)).length >= 2 || levelOf(p.xp).level >= L.sarawakLevel : g.state.acts.won3 !== null) || lineData(g, id).region !== 'sarawak' && levelOf(p.xp).level >= L.level[a]; };
+export const lineOpen = (g: Game, id: LineId): boolean => {
+  const a = L.act[id], x = g.state.acts, r = lineData(g, id).region; if (r) return regionOpen(g, r);
+  return g.state.player.sandbox || (a === 7 ? x.won6 : a === 3 ? x.won2 : g.state.act.won) !== null || levelOf(g.state.player.xp).level >= L.level[a as 2 | 3 | 7];
+};
+/** Why a line cannot be started yet. */
+export const notOpen = (g: Game, id: LineId): Result => { const r = lineData(g, id).region, a = L.act[id]; return r ? g.no('regionFirst', { name: '@region.' + r, level: REGION_LEVEL[r] }) : g.no('actFirst', { n: a, level: L.level[a as 2 | 3 | 7] }); };
 export const railRoutes = (g: Game, id: LineId) => (['old', 'road', 'new'] as RouteId[]).filter((r) => lineData(g, id).routes[r]);
 
 export interface LinePlan { wired?: boolean; tracks?: 1 | 2; gauge?: 1000 | 1435 }
@@ -70,7 +76,7 @@ export const caseFor = (g: Game, id: LineId): CaseOption[] => [NOTHING, ...answe
 
 export const studyDays = (g: Game) => Math.round(L.study.days * (1 - big(g, 'study')));
 export function studyLine(g: Game, id: LineId): Result {
-  const st = g.state, x = st.lines[id], r = regionOfLine(g, id); if (!lineOpen(g, id)) return g.no('actFirst', { n: L.act[id], level: r === 'sarawak' ? L.sarawakLevel : L.level[L.act[id]] }); if (waitsFor(g, id)) return g.no('lineFirst', { name: lineName(g, waitsFor(g, id)!) }); if (x?.due) return g.no('already');
+  const st = g.state, x = st.lines[id], r = regionOfLine(g, id); if (!lineOpen(g, id)) return notOpen(g, id); if (waitsFor(g, id)) return g.no('lineFirst', { name: lineName(g, waitsFor(g, id)!) }); if (x?.due) return g.no('already');
   if (st.regions[r].cash < L.study.cost) return g.no('noCash'); g.pay(r, 'projects', id, L.study.cost); st.lines[id] = { ...x, due: st.day + studyDays(g) }; g.choice(); return { ok: true };
 }
 /** Buys the right to a strip of land long before anything is built. It lapses after some years. */

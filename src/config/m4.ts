@@ -48,9 +48,8 @@ export const LINES = {
     muar: ['Batu Pahat', 'Parit Raja', 'Ayer Hitam', 'Kluang'], kukup: ['Pontian', 'Pekan Nanas', 'Kangkar Pulai', 'Kempas Baru', 'JB Sentral'], masjidtanah: ['Port Dickson', 'Lukut', 'Seremban'], selangor: ['Klang', 'Shah Alam', 'Subang Jaya', 'KL Sentral'], telukintan: ['Sabak Bernam', 'Sekinchan', 'Kuala Selangor', 'Kapar', 'Klang', 'Shah Alam', 'KL Sentral'],
     kotatinggi: ['Kempas Baru', 'JB Sentral'], endau: ['Kota Tinggi', 'Ulu Tiram', 'Kempas Baru', 'JB Sentral'], kuantan: ['Endau', 'Mersing', 'Jemaluang', 'Kota Tinggi', 'Kempas Baru', 'JB Sentral'], penawar: [], muadzam: [],
     kulim: ['Bukit Mertajam', 'Butterworth'], gerik: ['Sungai Petani', 'Bukit Mertajam', 'Butterworth'], jeli: ['Gerik', 'Baling', 'Kuala Ketil', 'Sungai Petani', 'Bukit Mertajam', 'Butterworth'] } as Record<LineId, string[]>,
-  act: { cross: 2, mersing: 2, pontian: 2, dickson: 3, melaka: 3, sitiawan: 3, tuaran: 4, sipitang: 4, kidurong: 4, miri: 4, serian: 4, muar: 6, kukup: 6, masjidtanah: 6, selangor: 6, telukintan: 6, kotatinggi: 6, endau: 6, kuantan: 6, penawar: 6, muadzam: 6, kulim: 6, gerik: 6, jeli: 6 } as Record<LineId, 2 | 3 | 4 | 6>,
-  level: { 2: 51, 3: 121, 4: 170, 6: 431 } as Record<2 | 3 | 4 | 6, number>,
-  sarawakLevel: 250,
+  act: { cross: 2, mersing: 2, pontian: 2, dickson: 3, melaka: 3, sitiawan: 3, tuaran: 4, sipitang: 4, kidurong: 6, miri: 6, serian: 6, muar: 7, kukup: 7, masjidtanah: 7, selangor: 7, telukintan: 7, kotatinggi: 7, endau: 7, kuantan: 7, penawar: 7, muadzam: 7, kulim: 7, gerik: 7, jeli: 7 } as Record<LineId, 2 | 3 | 4 | 6 | 7>,
+  level: { 2: 71, 3: 151, 7: 621 } as Record<2 | 3 | 7, number>, // the lines of an act open at this level if the act before it is not won yet
   wide: { kmh: 1.3, cost: 1.18 },           // [E] standard gauge against metre gauge
   borneoTrips: { rail: 10, coach: 14, lanes: 24 }, // [I] in a study
 };
@@ -66,7 +65,7 @@ export const URBAN: Record<UrbanMode, { kmh: number; jam: number; capacity: numb
   tram: { kmh: 24, jam: 0.15, capacity: 210, costPerKm: 15,  vehicle: 78_000, build: 62_000_000, days: 260, daysPerKm: 34, tripsMax: 180, like: 6, local: 0.085, peak: 12_000 },
   metro: { kmh: 34, jam: 0, capacity: 900, costPerKm: 62, vehicle: 260_000, build: 460_000_000, days: 720, daysPerKm: 60, tripsMax: 320, like: 9, local: 0.13, peak: 45_000 }, // build: recent metro lines around the capital cost roughly RM400 to 550 million a km
 };
-export const METRO = { level: 331, share: 0.93, from: 1_200_000 }; // [I] the federal government pays almost all of a metro; from: people around that suggest one
+export const METRO = { level: 400, share: 0.93, from: 1_200_000 }; // [I] the federal government pays almost all of a metro; from: people around that suggest one
 export const URBAN_SHARE = 0.75;            // [I] part of the building cost carried by state and council
 export const CITY = { reachKm: 0.7, peakShare: 0.11, busBelow: 150_000, tramBelow: 600_000, fare: 1.5, kmMax: 14, stopsMax: 14 }; // [E] the two sizes are only a first guide
 /** Who drives the buses. All firms are invented. */

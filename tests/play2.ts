@@ -7,7 +7,7 @@ import { setCare } from '../src/sim/city';
 import { askSupport, supportFor } from '../src/sim/support';
 import { careFor, claim, signDeal } from '../src/sim/borneo';
 import { agreed, brief, scoreDeal, stateOf } from '../src/sim/gov';
-import { ACT4 } from '../src/config/m4b';
+import { FUND } from '../src/config/m4b';
 import { signFreight } from '../src/sim/freight';
 import type { Deal, LineId, MeasureId } from '../src/sim/types';
 
@@ -62,17 +62,21 @@ export function playAct3(g: Game) {
   const end = g.net.lines!.melaka.stops.at(-1)!.id; if (g.graph.stations.has(end) && !g.state.dev[end]) develop(g, end, 'affordable');
 }
 /** A game as it stands after an act: money, level and trust of a sensible player. */
-export function after(g: Game, act: 1 | 2 | 3) { const st = g.state; g.editService('sh2', { status: 'running', tripsPerDay: 8, firstDep: 330, lastDep: 1320 }); st.act.won = 1; st.player.xp = 0; for (let l = 1; l < (act === 1 ? 31 : act === 2 ? 80 : 171); l++) st.player.xp += xpForLevel(l); st.regions.peninsula.cash = 62e6; if (act > 1) st.acts.won2 = 1; if (act > 2) { st.acts.won3 = 1; for (const r of ['sabah', 'sarawak'] as const) st.regions[r].cash += ACT4.fund[r]; } return g; }
+export function after(g: Game, act: 1 | 2 | 3) { const st = g.state; g.editService('sh2', { status: 'running', tripsPerDay: 8, firstDep: 330, lastDep: 1320 }); st.act.won = 1; st.player.xp = act === 1 ? 16_300 : act === 2 ? 48_000 : 125_700; st.regions.peninsula.cash = 62e6; if (act > 1) st.acts.won2 = 1; if (act > 2) { st.acts.won3 = 1; st.acts.done.push('open-sabah'); st.regions.sabah.cash += FUND.sabah; } return g; }
 import { actServices } from '../src/sim/acts';
-import { xpForLevel } from '../src/sim/progress';
 
-/** One day of Act 4: renew the old line, a railway through Kota Kinabalu, then Bintulu to Samalaju for goods. */
+/** One day of Act 4: renew the old line and build a railway through Kota Kinabalu. */
 export function playAct4(g: Game) {
-  tend(g); if (g.state.day % 10) return; const st = g.state; if (st.regions.peninsula.cash < 15e6) g.borrow('peninsula', 40e6); if (st.regions.sabah.cash < 6e6) g.borrow('sabah', 5e6); if (st.regions.sarawak.cash < 12e6 && st.lines.kidurong) g.borrow('sarawak', 20e6); if (pointsLeft(g) > 0) { const s = onOffer(g)[0]; if (s) learn(g, s.id); }
+  tend(g); if (g.state.day % 10) return; const st = g.state; if (st.regions.peninsula.cash < 15e6) g.borrow('peninsula', 40e6); if (st.regions.sabah.cash < 6e6) g.borrow('sabah', 5e6); if (pointsLeft(g) > 0) { const s = onOffer(g)[0]; if (s) learn(g, s.id); }
   for (const s of g.services('sabah')) if ((supportFor(g, s.id)?.perMonth ?? 0) > 5_000) askSupport(g, s.id);
   if (!live(g).some((p) => p.region === 'sabah')) for (const k of st.regions.sabah.cash > 35e6 ? ['lower', 'gorge'] : []) if (propose(g, 'renew', [k], undefined, { method: 'night' }).ok) break;
   study(g, 'tuaran'); if (st.lines.tuaran?.study && st.regions.sabah.cash > 4e6) propose(g, 'line', ['tuaran'], undefined, { route: 'new' }); open(g, 'tuaran', 'rail', 14); buses(g, 'tuaran', 10);
+  if (st.regions.sabah.cash > 12e6 && !st.lines.sipitang?.since) propose(g, 'coach', ['sipitang'], undefined, { lanes: false }); open(g, 'sipitang', 'coach', 6);
   const sb = g.service('sb1'); if (sb && st.changes.some((c) => c.kind === 'edge' && c.set.maxKmh === 80) && sb.tripsPerDay < 6) g.editService('sb1', { tripsPerDay: 6 });
+}
+/** One day of Act 6: Bintulu to Samalaju for goods, then a coach to Serian. */
+export function playAct6(g: Game) {
+  tend(g); if (g.state.day % 10) return; const st = g.state; if (st.regions.sarawak.cash < 12e6 && st.lines.kidurong) g.borrow('sarawak', 20e6);
   study(g, 'kidurong'); if (st.lines.kidurong?.study) propose(g, 'line', ['kidurong'], undefined, { route: 'new' });
-  if (st.lines.kidurong?.since !== undefined) { for (const n of ['Kidurong', 'Samalaju']) if (!st.freight.terminals[id(g, n)]) propose(g, 'siding', [id(g, n)]); signFreight(g, 'tanjungraw', 1); signFreight(g, 'tanjungout', 1); }
+  if (st.lines.kidurong?.since !== undefined) { for (const n of ['Kidurong', 'Samalaju']) if (!st.freight.terminals[id(g, n)]) propose(g, 'siding', [id(g, n)]); signFreight(g, 'tanjungraw', 1); signFreight(g, 'tanjungout', 1); if (!st.lines.serian?.since) propose(g, 'coach', ['serian'], undefined, { lanes: false }); open(g, 'serian', 'coach', 8); }
 }

@@ -60,13 +60,13 @@ describe('stations', () => {
   });
 });
 describe('levels and quests', () => {
-  it('levels take longer and longer, and level 500 needs about 100 hours of play', () => { expect(xpForLevel(400)).toBeGreaterThan(2 * xpForLevel(1)); expect(hoursTo(500)).toBeGreaterThan(90); expect(hoursTo(500)).toBeLessThan(110); });
+  it('levels take longer and longer, and the first third of the 750 is the quickest', () => { for (let l = 1; l < XP.levels; l++) expect(xpForLevel(l + 1)).toBeGreaterThanOrEqual(xpForLevel(l)); expect(xpForLevel(400)).toBeGreaterThan(2 * xpForLevel(1)); expect(hoursTo(249)).toBeLessThan(25); expect(hoursTo(499)).toBeLessThan(60); });
   it('steady good play earns XP at about the pace the curve expects', () => {
     // One hour with the planned split of speeds; Dispatcher and paused time move the calendar very little.
     const days = 3600 * (XP.playMix.dispatcher / 300 + XP.playMix.normal / SPEEDS.normal + XP.playMix.fast / SPEEDS.fast), months = days / 30.4;
     // A mid-game year: 70,000 riders a day, 85% on time, nine safe months of twelve, four projects, six station works, two requests, four promises.
     const month = monthlyXp(70_000, 0.85, false) + XP.safe * 0.75 + (4 * XP.project + 6 * XP.upgrade + 2 * XP.quest + 4 * XP.promise) / 12;
-    const hours = (hoursTo(500) * 60 * XP.perMinute) / (month * months); console.log('hours to level 500', hours); expect(hours).toBeGreaterThan(80); expect(hours).toBeLessThan(125);
+    const perHour = (month * months) / (60 * XP.perMinute); expect(perHour).toBeGreaterThan(0.8); expect(perHour).toBeLessThan(1.25);
   });
   it('no skill can be learned without a point', () => { const g = fresh(); expect(pointsLeft(g)).toBeGreaterThanOrEqual(0); while (pointsLeft(g) > 0) learn(g, onOffer(g)[0].id); expect(learn(g, onOffer(g)[0].id).ok).toBe(false); });
   it('waiting earns nothing', () => { const g = fresh(); const xp = g.state.player.xp; run(g, 10); expect(g.state.player.xp).toBe(xp); });
@@ -76,5 +76,5 @@ it('a sandbox game has every skill', () => { const g = fresh(); g.state.player.s
 it('all halt sites can be proposed', () => { const g = fresh(); for (const s of SITES) expect(propose(g, 'halt', [s.id]).ok, s.id).toBe(true); });
 it('reads a Milestone 1 save', () => {
   const g = fresh(), { rev: _r, planned: _p, faults: _f, past: _q, works: _w, buses: _b, projects: _j, standing: _s, quests: _u, player: _l, tools: _t, act: _a, relations: _e, trust: _v, fit: _i, ...old } = JSON.parse(serialize(g.state));
-  const up = deserialize(JSON.stringify({ ...old, version: 2 }), net); expect(up.version).toBe(9); expect(up.act.done).toEqual([]); g.load(up); run(g, 5); expect(g.state.day).toBe(5);
+  const up = deserialize(JSON.stringify({ ...old, version: 2 }), net); expect(up.version).toBe(10); expect(up.act.done).toEqual([]); g.load(up); run(g, 5); expect(g.state.day).toBe(5);
 });

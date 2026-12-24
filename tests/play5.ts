@@ -1,13 +1,12 @@
 import type { Game } from '../src/sim/game';
 import { live, propose } from '../src/sim/projects';
-import { xpForLevel } from '../src/sim/progress';
 import * as W from '../src/sim/factory';
 import { SUPPLIERS } from '../src/config/m7';
 import { after, tend } from './play2';
 
 /** A game as it stands when Act 5 opens. */
 export function after5(g: Game): Game {
-  after(g, 3); const st = g.state; st.acts.won4 = 1; st.player.xp = 0; for (let l = 1; l < 331; l++) st.player.xp += xpForLevel(l); for (const k of ['strip', 'apprentices']) if (!st.player.skills.includes(k)) st.player.skills.push(k);
+  after(g, 3); const st = g.state; st.acts.won4 = 1; st.player.xp = 175_000; for (const k of ['strip', 'apprentices']) if (!st.player.skills.includes(k)) st.player.skills.push(k);
   st.regions.peninsula.cash = 1.5e8; st.help.fleet = true; st.fleet.know = 1; return g;
 }
 /** One day of Act 5: the manager runs the halls, the player builds the next stage when it is allowed and affordable. */

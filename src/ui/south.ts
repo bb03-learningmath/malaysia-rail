@@ -1,19 +1,21 @@
 /** Panels added with Milestone 4a: new lines, city routes, drivers and managers, land around stations, support, power, and Acts 2 and 3. */
+import { tonnesIn } from '../sim/freight';
+import { levelOf } from '../sim/progress';
 import { ACT2, ACT3, CITY, COACH, DELEGATE, DEV, DEVELOP, DEVELOPERS, DRIVERS, HUB, LINE_COST, LINES, OPERATORS, POWER, QUAD, SUPPORT, URBAN } from '../config/m4';
-import { ACT4 } from '../config/m4b';
-import { ACT2_STEPS, ACT3_STEPS, ACT4_STEPS } from '../data/acts';
+import { ACT4, ACT6 } from '../config/m4b';
+import { ACT2_STEPS, ACT3_STEPS, ACT4_STEPS, ACT6_STEPS } from '../data/acts';
 import { tonnesPart } from './borneo';
-import { dateName, t } from '../i18n';
+import { dateName, say, t } from '../i18n';
 import type { TextKey } from '../i18n/en';
-import { ACT5, ACT6, SUITS } from '../config/m7';
+import { ACT5, ACT7, SUITS } from '../config/m7';
 import { METRO } from '../config/m4';
-import { actNow, actRiders, lateSteps } from '../sim/acts';
+import { actNow, actRiders, lateSteps, waitLevel } from '../sim/acts';
 import { layerMean } from '../sim/final';
 import { networkPart } from './network';
 import { cityCost, cityLoad, cityShare, council, driversNeeded, localRiders, modeOf, reached, running, suggested } from '../sim/city';
 import { DEV_PLANS, homesYear, landValue, outYear } from '../sim/develop';
 import type { Game } from '../sim/game';
-import { builtAs, coachCost, govShare, LINE_IDS, lineCost, lineData, lineName, lineOpen, railRoutes, regionOfLine, reserveCost, studyDays, waitsFor } from '../sim/lines';
+import { builtAs, coachCost, govShare, LINE_IDS, lineCost, lineData, lineName, lineOpen, notOpen, railRoutes, regionOfLine, reserveCost, studyDays, waitsFor } from '../sim/lines';
 import { feederOf, loads } from '../sim/power';
 import { estimateOf, live, metroOpen } from '../sim/projects';
 import { fuelPrice, spotOf } from '../sim/roads';
@@ -37,7 +39,7 @@ export interface CityPlan { station: string; streets: Streets; places: { at: [nu
 // ---- new lines ----
 const stateOf = (g: Game, id: LineId) => {
   const x = g.state.lines[id], p = live(g).find((q) => q.at === id && (q.kind === 'line' || q.kind === 'coach')), built = builtAs(g, id), wait = waitsFor(g, id); if (wait) return t('nl.waits', { name: lineName(g, wait) });
-  return p ? t('nl.building', { stage: t(K('stage.' + p.stage)) }) : built.length ? t(built.some((c) => c.how === 'rail') ? 'nl.openRail' : 'nl.openCoach') : x?.due !== undefined ? t('nl.studying', { n: Math.max(1, x.due - g.state.day) }) : x?.study ? t('nl.studied') : lineOpen(g, id) ? t('nl.fresh') : t('nl.locked', { n: LINES.act[id], level: regionOfLine(g, id) === 'sarawak' ? LINES.sarawakLevel : LINES.level[LINES.act[id]] });
+  return p ? t('nl.building', { stage: t(K('stage.' + p.stage)) }) : built.length ? t(built.some((c) => c.how === 'rail') ? 'nl.openRail' : 'nl.openCoach') : x?.due !== undefined ? t('nl.studying', { n: Math.max(1, x.due - g.state.day) }) : x?.study ? t('nl.studied') : lineOpen(g, id) ? t('nl.fresh') : whyNot(g, id);
 };
 function caseTable(list: CaseOption[]) {
   const m = (n: number) => `${n < 0 ? '−' : '+'}RM${fixed(Math.abs(n) / 1e6, Math.abs(n) < 1e7 ? 1 : 0)}${t('u.m')}`;
@@ -62,15 +64,19 @@ function lineCard(v: View, id: LineId) {
 }
 export function linesTab(v: View) {
   const g = v.game, mine = LINE_IDS.filter((l) => regionOfLine(g, l) === v.region);
-  return `<h2>${t('nl.title')}</h2><p>${t('nl.intro')}</p>${networkPart(g, v.region)}${([2, 3, 4, 6] as const).filter((a) => mine.some((l) => LINES.act[l] === a)).map((a) => `<h3>${t(K('act.name' + a))}</h3>${mine.filter((l) => LINES.act[l] === a).map((l) => lineCard(v, l)).join('')}`).join('')}`;
+  return `<h2>${t('nl.title')}</h2><p>${t('nl.intro')}</p>${networkPart(g, v.region)}${([2, 3, 4, 6, 7] as const).filter((a) => mine.some((l) => LINES.act[l] === a)).map((a) => `<h3>${t(K('act.name' + a))}</h3>${mine.filter((l) => LINES.act[l] === a).map((l) => lineCard(v, l)).join('')}`).join('')}`;
 }
 
 // ---- acts 2 and 3 ----
-export const goalOf = (g: Game) => { const a = actNow(g); if (a === 5) return { act: a, now: lateSteps(g, 5), goal: ACT5.need }; if (a > 5) return { act: a, now: Math.round(layerMean(g)), goal: ACT6.layers }; const k = a > 3 ? ACT4 : a === 3 ? ACT3 : ACT2; return { act: a, now: actRiders(g, a > 3 ? 4 : a === 3 ? 3 : 2), goal: k.target }; };
-export function actPart(g: Game, a: 2 | 3 | 4) {
-  const k = a === 2 ? ACT2 : a === 3 ? ACT3 : ACT4, list = a === 2 ? ACT2_STEPS : a === 3 ? ACT3_STEPS : ACT4_STEPS, st = g.state.acts, n = actRiders(g, a), won = (a === 2 ? st.won2 : a === 3 ? st.won3 : st.won4) !== null, done = list.filter((s) => !s.id.startsWith('target') && st.done.includes(s.id)).length;
-  return `<h2>${t(K('act.name' + a))}</h2><p>${t(won ? K('act.end' + a) : K('act.intro' + a))}</p><ul class="steps">${list.map((s) => { const ok = st.done.includes(s.id); return `<li class="${ok ? 'done' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span> ${t(K('act.' + s.id), { n: int(k.target) })}${ok ? ` <span class="sr">(${t('qs.past')})</span>` : ''}</li>`; }).join('')}</ul>
-    <p>${t('act.need', { n: done, need: k.need })} ${t('act.nowAct', { n: int(n), goal: int(k.target) })}</p>${bar(n, k.target, t('act.nowAct', { n: int(n), goal: int(k.target) }))}${a === 4 ? tonnesPart(g) : ''}<p><small>${won ? '' : t('act.streak', { n: st.streak }) + ' '}${t(K('act.count' + a))}</small></p>`;
+const whyNot = (g: Game, id: LineId) => { const r = notOpen(g, id); return r.ok ? '' : say(r.why); };
+const ACTS = { 2: [ACT2, ACT2_STEPS], 3: [ACT3, ACT3_STEPS], 4: [ACT4, ACT4_STEPS], 6: [ACT6, ACT6_STEPS] } as const;
+/** What the act counts each month: goods in Sarawak, riders everywhere else. */
+const countOf = (g: Game, a: 2 | 3 | 4 | 6) => (a === 6 ? tonnesIn(g, 'sarawak') : actRiders(g, a));
+export const goalOf = (g: Game) => { const a = actNow(g); if (a === 5) return { act: a, now: lateSteps(g, 5), goal: ACT5.need }; if (a > 6) return { act: a, now: Math.round(layerMean(g)), goal: ACT7.layers }; const k = a === 1 ? 2 : (a as 2 | 3 | 4 | 6); return { act: a, now: countOf(g, k), goal: ACTS[k][0].target }; };
+export function actPart(g: Game, a: 2 | 3 | 4 | 6) {
+  const [k, list] = ACTS[a], st = g.state.acts, n = countOf(g, a), won = st[`won${a}`] !== null, done = list.filter((s) => !s.id.startsWith('target') && st.done.includes(s.id)).length, wait = actNow(g) === a ? waitLevel(g) : null;
+  return `<h2>${t(K('act.name' + a))}</h2><p>${t(won ? K('act.end' + a) : K('act.intro' + a))}</p>${wait ? `<p class="note">${t('act.wait', { name: t(a === 4 ? 'region.sabah' : 'region.sarawak'), level: wait, now: levelOf(g.state.player.xp).level })}</p>` : ''}<ul class="steps">${list.map((s) => { const ok = st.done.includes(s.id); return `<li class="${ok ? 'done' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span> ${t(K('act.' + s.id), { n: int(k.target) })}${ok ? ` <span class="sr">(${t('qs.past')})</span>` : ''}</li>`; }).join('')}</ul>
+    <p>${t('act.need', { n: done, need: k.need })} ${a === 6 ? '' : t('act.nowAct', { n: int(n), goal: int(k.target) })}</p>${a === 6 ? tonnesPart(g) : bar(n, k.target, t('act.nowAct', { n: int(n), goal: int(k.target) }))}<p><small>${won ? '' : t('act.streak', { n: st.streak }) + ' '}${t(K('act.count' + a))}</small></p>`;
 }
 
 // ---- city routes ----

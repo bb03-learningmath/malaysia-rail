@@ -49,12 +49,12 @@ export const MASTERY: Record<string, { branch: Branch; max: number }> = {
   shopfloor: { branch: 'manufacturing', max: 0.12 }, suppliers: { branch: 'manufacturing', max: 0.08 },
   approvals: { branch: 'community', max: 0.12 }, trust: { branch: 'community', max: 0.2 },
 };
-export const RANKS = 40, MASTERY_FROM = 51;
-/** A larger unlock every ten levels from 110 to 500: eight kinds, five times each. */
+export const RANKS = 60, MASTERY_FROM = 51;
+/** A larger unlock every ten levels from 110 to 750: eight kinds in turn. */
 export const BIG: Record<string, { branch: Branch; per: number }> = {
-  crew: { branch: 'engineering', per: 1 }, credit: { branch: 'finance', per: 0.1 }, study: { branch: 'community', per: 0.1 }, funds: { branch: 'finance', per: 40 },
-  lasting: { branch: 'community', per: 0.07 }, access: { branch: 'community', per: 15 }, support: { branch: 'finance', per: 0.08 }, rush: { branch: 'operations', per: 0.06 },
+  crew: { branch: 'engineering', per: 1 }, credit: { branch: 'finance', per: 0.06 }, study: { branch: 'community', per: 0.06 }, funds: { branch: 'finance', per: 25 },
+  lasting: { branch: 'community', per: 0.04 }, access: { branch: 'community', per: 10 }, support: { branch: 'finance', per: 0.05 }, rush: { branch: 'operations', per: 0.04 },
 };
-export const BIG_SKILLS: Skill[] = Array.from({ length: 40 }, (_, i) => ({ level: 110 + i * 10, id: Object.keys(BIG)[i % 8] + (Math.floor(i / 8) + 1), branch: 'major' as Branch }));
-/** Looks for your trains. The first is free; one more opens at each level after 500. */
+export const BIG_SKILLS: Skill[] = Array.from({ length: 65 }, (_, i) => ({ level: 110 + i * 10, id: Object.keys(BIG)[i % 8] + (Math.floor(i / 8) + 1), branch: 'major' as Branch }));
+/** Looks for your trains. The first is free; one more opens at each level after 750. */
 export const PAINT = ['#0b5d52', '#7a2e2a', '#23457a', '#8a6a16', '#5b3a73', '#2f6b34', '#3c4a57', '#a0522d'];

@@ -39,7 +39,7 @@ export const DEAL = {
 export const RENEW: Record<string, { from: string; to: string; kmh: number; perKm: number; soft: boolean }> = { // [I]
   lower: { from: 'Tanjung Aru', to: 'Papar', kmh: 80, perKm: 6_500_000, soft: false }, middle: { from: 'Papar', to: 'Beaufort', kmh: 80, perKm: 6_000_000, soft: true }, gorge: { from: 'Beaufort', to: 'Tenom', kmh: 55, perKm: 9_500_000, soft: true },
 };
-export const RENEWAL = { fixed: 4_000_000, share: 0.93, days: 160, perKm: 5, minLevel: 170, /** What both governments pay a month towards more trains on renewed track, per km. */ running: 11_000 }; // [I]
+export const RENEWAL = { fixed: 4_000_000, share: 0.93, days: 160, perKm: 5, /** What both governments pay a month towards more trains on renewed track, per km. */ running: 11_000 }; // [I]
 export const SARAWAK_CREW = { crews: 1, parts: 6 };
 
 // ---- goods ----
@@ -78,5 +78,6 @@ export const TICKET = { cost: [0, 4_500_000, 900_000], perMonth: [0, 70_000, 140
 export const LIVE = { cost: 3_200_000, perMonth: 45_000, saves: 0.7 }; // [E] felt minutes at each end
 export const LATE_MODE = { chance: 0.07, condition: 10, run: 1.03, wear: 0.012 }; // [I]
 
-export const ACT4 = { target: 4_000, tonnes: 45_000, months: 3, need: 4, fund: { sabah: 75_000_000, sarawak: 45_000_000 } }; // [I] riders a day in Sabah, tonnes a month in Sarawak
-export const ACT4_NAMES = ['renewLower', 'gorge', 'north', 'deal', 'claims', 'goods'];
+export const ACT4 = { target: 4_000, months: 3, need: 3 }; // [I] riders a day in Sabah
+export const ACT6 = { target: 45_000, months: 3, need: 3 }; // [I] tonnes a month in Sarawak
+export const FUND = { sabah: 75_000_000, sarawak: 45_000_000 }; // [I] paid once, when the region opens

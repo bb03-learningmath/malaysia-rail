@@ -5,7 +5,7 @@ import { STOCK } from '../src/config/balance';
 import { PURSE } from '../src/config/m3';
 import { DEVELOP, LINES, URBAN } from '../src/config/m4';
 import { CUSTOMERS, GOV, RENEW } from '../src/config/m4b';
-import { ACT2_STEPS, ACT3_STEPS, ACT4_STEPS } from '../src/data/acts';
+import { ACT2_STEPS, ACT3_STEPS, ACT4_STEPS, ACT5_STEPS, ACT6_STEPS, ACT7_STEPS } from '../src/data/acts';
 import { SKILLS } from '../src/data/skills';
 import { en } from '../src/i18n/en';
 import { dateName, isKey, say, setLang, t } from '../src/i18n';
@@ -29,7 +29,7 @@ it('has a text for every fixed key the screens use, and for every type named in 
   for (const m of sim.matchAll(/'((?:block|avoid|cause|plog)\.\w+)'/g)) expect(isKey(m[1]), m[1]).toBe(true);
   for (const k of Object.keys(FAULTS.kinds)) for (const p of ['fault.', 'cause.']) expect(isKey(p + k), p + k).toBe(true);
   for (const k of Object.keys(STOCK)) expect(isKey('stock.' + k), k).toBe(true); for (const k of Object.keys(PURSE)) expect(isKey('led.' + k), k).toBe(true);
-  for (const l of Object.keys(LINES.act)) expect(isKey('nl.why.' + l), l).toBe(true); for (const d of Object.keys(DEVELOP)) for (const p of ['dev.plan.', 'dev.d.']) expect(isKey(p + d), p + d).toBe(true); for (const s of [...ACT2_STEPS, ...ACT3_STEPS, ...ACT4_STEPS]) expect(isKey('act.' + s.id), s.id).toBe(true);
+  for (const l of Object.keys(LINES.act)) expect(isKey('nl.why.' + l), l).toBe(true); for (const d of Object.keys(DEVELOP)) for (const p of ['dev.plan.', 'dev.d.']) expect(isKey(p + d), p + d).toBe(true); for (const s of [...ACT2_STEPS, ...ACT3_STEPS, ...ACT4_STEPS, ...ACT5_STEPS, ...ACT6_STEPS, ...ACT7_STEPS]) expect(isKey('act.' + s.id), s.id).toBe(true);
   for (const m of Object.keys(URBAN)) for (const p of ['mode.', 'mode.d.']) expect(isKey(p + m), p + m).toBe(true); for (const p of ['line', 'coach', 'wire', 'feeder', 'urban', 'renew', 'siding']) expect(isKey('pj.' + p), p).toBe(true); for (const s of SKILLS) for (const p of ['sk.', 'skd.']) expect(isKey(p + s.id), p + s.id).toBe(true);
   for (const c of CUSTOMERS) expect(isKey('gd.' + c.goods), c.goods).toBe(true); for (const w of GOV.wants) expect(isKey('want.' + w), w).toBe(true); for (const w of ['meet', 'map', 'observer', 'raise']) for (const p of ['care.', 'cared.']) expect(isKey(p + w)).toBe(true); expect(Object.keys(RENEW)).toHaveLength(3);
   for (const k of Object.keys(WORKS)) expect(isKey('work.' + k), k).toBe(true); for (const k of Object.keys(METHODS)) expect(isKey('method.' + k), k).toBe(true);

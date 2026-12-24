@@ -3,7 +3,7 @@ import { wayOf } from '../config/balance';
 import { BORNEO as B, DEAL, RENEW, RENEWAL } from '../config/m4b';
 import type { Game, Result } from './game';
 import { agreed, scoreDeal, stateOf } from './gov';
-import { levelOf } from './progress';
+import { regionOpen } from './progress';
 import { note, payFor, relOf, trust } from './projects';
 import { rand } from './rng';
 import type { CareId, Claim, Deal, LineId, Project } from './types';
@@ -82,7 +82,7 @@ export function dealsMonth(g: Game) {
 export const ownerPays = (g: Game, edge: string) => { const m = /^L-(\w+)-/.exec(edge), d = m && g.state.deals[m[1] as LineId]; return d ? DEAL.upkeep[d.owner] : 0; };
 
 // ---- renewal of the old line in Sabah ----
-export const renewOpen = (g: Game) => g.state.player.sandbox || g.state.acts.won3 !== null || levelOf(g.state.player.xp).level >= RENEWAL.minLevel;
+export const renewOpen = (g: Game) => regionOpen(g, 'sabah');
 export const idNamed = (g: Game, name: string) => [...g.graph.stations.values()].find((s) => s.name === name && s.playable)?.id ?? '';
 export function renewEdges(g: Game, id: string): string[] { const k = RENEW[id], a = g.graph.stations.get(idNamed(g, k.from)), b = g.graph.stations.get(idNamed(g, k.to)); return a && b ? g.graph.route(a.node, b.node)?.steps.map((s) => s.edge.id) ?? [] : []; }
 export const renewKm = (g: Game, id: string) => renewEdges(g, id).reduce((a, e) => a + g.graph.edges.get(e)!.km, 0);

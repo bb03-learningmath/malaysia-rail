@@ -13,7 +13,7 @@ export const STAGES: Record<WorksStage, { cost: number; days: number; fixed: num
 };
 /** What must be there before a stage can be built. cars: new cars built; refurb: cars refurbished; tech: know-how, 0 to 100. */
 export const NEED: Record<WorksStage, { level?: number; skill?: string; refits?: number; refurb?: number; cars?: number; tech?: number; suppliers?: number; lead?: boolean; partner?: boolean }> = { // [I]
-  2: { level: 100, skill: 'strip', refits: 3 }, 3: { level: 331, skill: 'apprentices', refurb: 24, partner: true }, 4: { cars: 24 }, 5: { cars: 90, tech: 40, suppliers: 2 }, 6: { cars: 200, tech: 70, lead: true },
+  2: { level: 100, skill: 'strip', refits: 3 }, 3: { level: 350, skill: 'apprentices', refurb: 24, partner: true }, 4: { cars: 24 }, 5: { cars: 90, tech: 40, suppliers: 2 }, 6: { cars: 200, tech: 70, lead: true },
 };
 /** Places where it could stand. Every number from 0 to 1 is better when higher. Towns are real; the ratings are a rough reading of the map and are invented for play. */
 export interface Site { station: string; land: number; port: number; power: number; skills: number; grant: number; homes: number }
@@ -74,7 +74,7 @@ export const TYPES7: StockId[] = ['shuttleDmu', 'commuterEmu', 'expressEmu', 'ru
 
 export const ACT5 = { need: 4, profitMonths: 12 }; // [I]
 
-// ---- Act 6: the layered network ----
+// ---- Act 7: the layered network ----
 export type Layer = 'intercity' | 'express' | 'regional' | 'commuter' | 'city' | 'bus';
 /** What a service has to be to count for a layer, how many are wanted, and how often they should run each way. Modelled loosely on the layers of German-speaking countries. */
 export const LAYERS: Record<Layer, { want: number; trips: number }> = { // [I]
@@ -82,7 +82,7 @@ export const LAYERS: Record<Layer, { want: number; trips: number }> = { // [I]
 };
 export const LAYER = { farKm: 170, nearKm: 55, spacing: 12, commuterKm: 130, onTime: 0.8, half: 0.45 }; // [I] spacing: km between stops of an express; half: what a line is worth when it misses the standard
 export const TOWN_BELOW = 60_000;           // [I] people within 3 km: a smaller town
-export const ACT6 = { need: 4, layers: 60, months: 6, towns: 0.6, hubs: 6, fitted: 2 }; // [I]
+export const ACT7 = { need: 4, layers: 60, months: 6, towns: 0.6, hubs: 6, fitted: 2 }; // [I]
 /** A season in which the player gives no orders. What happens, and on which day of it. */
 export const FINAL = { days: 90, retry: 180, flood: [18, 52], late: 0.14, want: 0.86, repair: 0.35, freeze: [30, 75], quit: 0.08, quitDay: 45, pass: 60, least: 40, high: 75 }; // [I] repair: part of a month's costs, spread over the flood
 export const TOPICS6 = ['money', 'ontime', 'care', 'trust', 'staff', 'safety', 'access'] as const;

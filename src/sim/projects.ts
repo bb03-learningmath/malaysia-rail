@@ -1,7 +1,7 @@
 /** Halts, passing loops and station options: from first study to opening. The real process and what is simplified are in APPROVALS.md. */
 import { DELAY } from '../config/balance';
 import { BUILD, CROSSING, DOUBLE, SOIL } from '../config/m3';
-import { MEASURES, PLATFORM, PROJECTS as P } from '../config/works';
+import { MEASURES, PLATFORM, PROJECTS as P, REGION_LEVEL } from '../config/works';
 import { COACH, LINES, METRO, POWER, QUAD, URBAN, WIRE } from '../config/m4';
 import { BORNEO, GOODS, RENEW, RENEWAL, SARAWAK_CREW } from '../config/m4b';
 import { claimsDay, claimsDone, drawClaims, overrun, renewCost, renewed, renewEdges, renewKm, renewOpen, renewShare } from './borneo';
@@ -15,7 +15,7 @@ import { haversineKm } from './graph';
 import { rand, signed } from './rng';
 import { levelOf } from './progress';
 import { cityCost, cityShare, relCouncil } from './city';
-import { changesFor, coachCost, govShare, lineCost, lineData, lineName, lineOpen, builtAs, regionOfLine, waitsFor } from './lines';
+import { changesFor, coachCost, govShare, lineCost, lineData, lineName, lineOpen, notOpen, builtAs, regionOfLine, waitsFor } from './lines';
 import { cannotBuild, openStage, stageCost, stageShare } from './factory';
 import { STAGES, SITES7 } from '../config/m7';
 import { bestSlot, cannot, isPiece, pieceCost } from './station';
@@ -99,8 +99,8 @@ export function propose(g: Game, kind: Project['kind'], at: string[], upgrade?: 
   }
   if (kind === 'works') { if (!plan.works) return g.no('gone'); if (live(g).some((p) => p.kind === 'works')) return g.no('already'); const why = cannotBuild(g, plan.works, at[0]); if (why) return g.no(why); }
   if (kind === 'siding') { if (!g.graph.stations.has(at[0])) return g.no('gone'); if (st.freight.terminals[at[0]]) return g.no('already'); }
-  if (kind === 'renew') { if (!RENEW[at[0]]) return g.no('gone'); if (renewed(g, at[0])) return g.no('already'); if (!renewOpen(g)) return g.no('actFirst', { n: 4, level: RENEWAL.minLevel }); }
-  if (kind === 'line' || kind === 'coach') { const l = at[0] as LineId, d = lineData(g, l); if (!d) return g.no('gone'); if (!lineOpen(g, l)) return g.no('actFirst', { n: LINES.act[l], level: regionOfLine(g, l) === 'sarawak' ? LINES.sarawakLevel : LINES.level[LINES.act[l]] }); if (waitsFor(g, l, kind === 'line')) return g.no('lineFirst', { name: lineName(g, waitsFor(g, l, kind === 'line')!) }); if (live(g).some((p) => p.at === l)) return g.no('already'); if (kind === 'coach' ? builtAs(g, l).length : builtAs(g, l).some((c) => c.how === 'rail')) return g.no('already'); if (kind === 'line' && (d.coach || !plan.route || plan.route === 'bus' || !d.routes[plan.route])) return g.no('gone'); if (kind === 'line' && !st.lines[l]?.study) return g.no('studyFirst'); if (plan.gauge === 1435 && regionOfLine(g, l) !== 'sarawak') return g.no('gauge'); if (plan.lanes && !g.has('transit')) return g.no('skill'); }
+  if (kind === 'renew') { if (!RENEW[at[0]]) return g.no('gone'); if (renewed(g, at[0])) return g.no('already'); if (!renewOpen(g)) return g.no('regionFirst', { name: '@region.sabah', level: REGION_LEVEL.sabah }); }
+  if (kind === 'line' || kind === 'coach') { const l = at[0] as LineId, d = lineData(g, l); if (!d) return g.no('gone'); if (!lineOpen(g, l)) return notOpen(g, l); if (waitsFor(g, l, kind === 'line')) return g.no('lineFirst', { name: lineName(g, waitsFor(g, l, kind === 'line')!) }); if (live(g).some((p) => p.at === l)) return g.no('already'); if (kind === 'coach' ? builtAs(g, l).length : builtAs(g, l).some((c) => c.how === 'rail')) return g.no('already'); if (kind === 'line' && (d.coach || !plan.route || plan.route === 'bus' || !d.routes[plan.route])) return g.no('gone'); if (kind === 'line' && !st.lines[l]?.study) return g.no('studyFirst'); if (plan.gauge === 1435 && regionOfLine(g, l) !== 'sarawak') return g.no('gauge'); if (plan.lanes && !g.has('transit')) return g.no('skill'); }
   if (kind === 'wire') { const e = g.graph.edges.get(at[0]); if (!e || !e.playable || e.status !== 'open' || e.system !== 'metre' || e.use === 'none' || e.region !== 'peninsula') return g.no('gone'); if (e.electrified) return g.no('already'); if (![e.a, e.b].some((n) => g.graph.adj.get(n)!.some((x) => x.edge.electrified && x.edge.playable))) return g.no('wireJoin'); }
   if (kind === 'feeder' && !g.graph.stations.has(at[0])) return g.no('gone');
   if (kind === 'urban' && plan.bus?.mode === 'metro') { if (!metroOpen(g)) return g.no('level', { n: METRO.level }); } else if (kind === 'urban' && !(plan.bus?.mode && plan.bus.mode !== 'bus' && g.has(plan.bus.mode === 'tram' ? 'trams' : 'transit'))) return g.no('skill');

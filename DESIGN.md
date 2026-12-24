@@ -27,7 +27,7 @@ changes from `docs/chat-essentials.md` and was approved the same day. The additi
 
 ## A problem in the additions: the calendar against the 100-hour target
 
-The speed table is correct in itself, but it does not fit 100 hours to level 500. Assume 40% of play is
+The speed table is correct in itself, but it does not fit a campaign of 100 hours. Assume 40% of play is
 paused or at Dispatcher speed, 45% Normal and 15% Fast.
 
 | | One day at Normal | One day at Fast | Game years in 100 hours |
@@ -37,7 +37,7 @@ paused or at Dispatcher speed, 45% Normal and 15% Fast.
 
 At the written speeds a three-year train order arrives after 37 minutes at Normal, and the campaign would end around the year 2840.
 **Decision:** 10 seconds and 2 seconds as defaults, with "skip to next event" for quiet stretches. Speeds stay in config either way.
-120 years is still long. Measured with scripted players in Milestone 7, level 500 comes after about 58 game years, see Part B.
+120 years is still long. Measured with scripted players, the last level comes after about 91 game years, see Part B.
 
 ## Cut or postponed
 
@@ -101,7 +101,7 @@ Simplified against the plan: trams do not have depots or conflicts at single jun
 2. Agreements between the federal government, the state and the agency, with elections that change what a government wants (`src/sim/gov.ts`).
 3. Renewal of the old line in Sabah in three parts.
 4. Goods: customers who compare the whole price by train and by road, terminals, contracts and loads for the way back (`src/sim/freight.ts`).
-5. Act 4, "Across the Sea" (`src/sim/acts.ts`).
+5. The acts in Sabah and Sarawak, now 4 and 6 (`src/sim/acts.ts`).
 6. The tools of D8 and D10 that 4a had left out (`src/sim/last.ts`): bicycles, booked cars and vans on demand; live times; a map of who can reach a station in 15, 30 and 45 minutes; the quests School Run, Clinic Day and Island Connection; ready-made hourly, half-hourly and quarter-hourly timetables; a check of ride times between meeting points; one ticket with a promise; and a score for people within 30 minutes of a useful train.
 
 Choices made while building: both governments pay a monthly sum towards trains on agreed lines and renewed track, because Sabah otherwise ran out of money after every improvement. Winning Act 3 also brings a building grant to Sabah and Sarawak. The scenario about the old line in Kuching was optional and is not built.
@@ -111,10 +111,10 @@ Choices made while building: both governments pay a monthly sum towards trains o
 2. Long holidays with extra trains, and ten kinds of events (`src/sim/season.ts`).
 3. Twenty more written requests, 30 in all, and five kinds that repeat at different stations (`src/data/quests5.ts`).
 4. Staff who look after timetables or feeder buses for a wage (`src/sim/staff.ts`).
-5. Lasting small gains from level 51, large skills up to level 500, and train colours after that (`src/sim/mastery.ts`).
+5. Lasting small gains from level 51, large skills up to level 750, and train colours after that (`src/sim/mastery.ts`).
 6. Balance: XP for good months was cut after scripted players rose too fast, and a year of sound accounts wins back part of a grant that a rescue had cut. A test follows every land plan near a station for 15 years.
 
-The scripted players need about 15 game years for Acts 1 to 4 and end them near level 270. The pace for the whole game is under Milestone 7.
+The pace for the whole game is under Milestone 7.
 
 
 **Milestone 6, rolling stock and contracts: done on 24 December 2026**
@@ -132,12 +132,22 @@ Choices made while building: leasing by the month stays, so nobody has to order 
 2. Act 5, "Made in Malaysia".
 3. Thirteen more lines, which finish the six invented lines of E3 as far as the map data allows, with the Northern Line and the East Coast.
 4. A metro, trains that run through a city, a check of demand against size, and limits on shared track (`src/sim/final.ts`).
-5. Act 6, "Former Glory": a score for six layers of the network, a last test without the player, and five endings.
+5. The last act, "Former Glory": a score for six layers of the network, a last test without the player, and five endings.
 6. Balance: see the pace below.
 
 Choices made while building: a partner builder is needed from the third stage, because the agency has no plans of its own at first. Importing stays cheaper when few trains are ordered: at 24 cars a year a home-built train costs about as much as the average import, and at 140 a year a little less than the cheapest one. The last test can be repeated without limit. The timetable staff of Milestone 5 now add trains only where the fares cover the whole cost, because they otherwise drained the budget.
 
-Pace: the scripted players need about 15 game years for Acts 1 to 4, 12 for Act 5 and 3 for Act 6. With steady play before and after the last two acts, level 500 comes after about 48 hours (58 game years) of running time, against a target of about 100 hours (D14). A person who pauses, reads and makes mistakes needs longer, but how much longer has not been measured. The acts pay more XP than the level curve expects, so the first thing to change after a playtest is the XP in `src/data/acts.ts` and `src/config/works.ts`.
+Pace, with 750 levels (E5):
+
+| Act | Game years for the scripted player | Level at the end |
+|---|---|---|
+| 1 to 3 | 6 | 272 |
+| 4 | 4 | 356 |
+| 5 | 12 | 483 |
+| 6 | 5, after a wait of under 3 for level 500 | 557 |
+| 7 | 3 | 629 |
+
+The story takes about 27 hours of running time, and steady play brings level 750 after about 76 hours, or 91 game years. The target is about 100 hours (D14). A person who pauses, reads and makes mistakes needs longer, but how much longer has not been measured. The pace is set by `XP.minutes` in `src/config/works.ts`.
 
 # Part C. Milestone 1 data model changes
 
@@ -246,7 +256,7 @@ Southern Johor, starting January 2027. The passenger service is paused after ave
 | 4 | Rest of the Peninsula, Sabah, Sarawak, trams, closed lines | Sarawak process; Acts 2 to 4; full last-mile systems and quest chain; national timetable tools |
 | 5 | Balancing, tutorial, events, languages | Complete translation; check levelling pace |
 | 6 | - | Rolling stock and contracts |
-| 7 | - | Local manufacturing; Acts 5 and 6; final balancing |
+| 7 | - | Local manufacturing; Acts 5 and 7; final balancing |
 
 Act 1 must be finishable with Milestone 2 systems only. Where it needs a station improvement or a new halt, use a small fixed set of options until Milestone 3 supplies the full systems.
 
@@ -313,12 +323,12 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 
 ## D5. Levels and skills
 
-- 500 main levels, then unlimited prestige levels with cosmetic rewards only.
+- 750 main levels, then unlimited prestige levels with cosmetic rewards only.
 - A major unlock every 10 levels. Other levels give a skill point.
 - Skill branches: Operations, Engineering, Finance, Community, Manufacturing.
 - XP comes from outcomes: passengers carried, reliability, projects finished well, promises kept, safe operation.
 - No XP for repetitive clicking, idling, or building and demolishing.
-- Target about 100 hours to level 500. Put the curve in config, and simulate it to check for grind or runaway levelling.
+- Target about 100 hours to level 750. Put the curve in config, and simulate it to check for grind or runaway levelling.
 - Skills open new options or modest bonuses. They must never replace good planning.
 - Do not lock basic tools such as timetables, maintenance or pausing behind levels.
 - Sandbox mode unlocks everything.
@@ -327,12 +337,13 @@ Act 1 must be finishable with Milestone 2 systems only. Where it needs a station
 
 | Act | Levels | Goal |
 |---|---|---|
-| 1. Six Passengers | 1-50 | Save the Pasir Gudang line |
-| 2. Southern Network | 51-120 | Connect Johor with new stations, feeder buses and trams |
-| 3. Lost Lines | 121-220 | Reopen closed routes such as Tampin-Melaka and Taiping-Port Weld. Part E3 lists the lines built for this act |
-| 4. Across the Sea | 221-330 | Renew Sabah's line and build Sarawak's first modern railway |
-| 5. Made in Malaysia | 331-430 | Grow from repair workshop to own train design |
-| 6. Former Glory | 431-500 | Run a reliable layered national network, tested by a final crisis |
+| 1. Six Passengers | 1-70 | Save the Pasir Gudang line |
+| 2. Southern Network | 71-150 | Connect Johor with new stations, feeder buses and trams |
+| 3. Lost Lines | 151-249 | Reopen closed routes such as Tampin-Melaka and Taiping-Port Weld. Part E3 lists the lines built for this act |
+| 4. Across the Sea | 250-350 | Renew Sabah's line and take it through Kota Kinabalu |
+| 5. Made in Malaysia | 351-499 | Grow from repair workshop to own train design |
+| 6. First Rails | 500-620 | Build Sarawak's first modern railway |
+| 7. Former Glory | 621-750 | Run a reliable layered national network, tested by a final crisis |
 
 - Acts are gated by goals, with levels as a guide. Allow more than one route to each goal.
 - In Act 1 the player must run at least one feeder bus route. More trains alone should raise ridership only partly. More trains plus timed buses should do clearly better.
@@ -431,7 +442,7 @@ Milestone 2 needs walking, feeder buses, timed transfers and the ridership formu
 
 ## D10. National network
 
-- The near-endgame goal is a layered network inspired by German-speaking Europe: intercity, regional express, regional, commuter, tram and bus. Build the tools in Milestone 4. Act 6 uses them as its main goal.
+- The near-endgame goal is a layered network inspired by German-speaking Europe: intercity, regional express, regional, commuter, tram and bus. Build the tools in Milestone 4. Act 7 uses them as its main goal.
 - Add regular-interval timetables, with 60, 30 and 15 minute patterns.
 - Add hub stations where services arrive just before and leave just after a shared time.
 - Check whether journey times between hubs fit, and suggest where small speed gains matter most.
@@ -478,7 +489,7 @@ The first nine exist, in `tests/`. The rest come with the systems they test.
 - Dispatcher and faster speeds give consistent results over the same period.
 - Assets in poor condition fail more often than well-maintained ones across many seeds.
 - Act 1 can be completed on several seeds.
-- The XP curve reaches level 500 in about 100 hours of simulated normal play.
+- The XP curve reaches level 750 in about 100 hours of simulated normal play.
 - Better-timed buses increase ridership at the same cost.
 - An unconnected distant station underperforms a connected one with the same population.
 - Removing a feeder route lowers train ridership over time, not instantly.
@@ -502,14 +513,14 @@ Only the 3D wording has been changed in Part D so far. The game itself has not b
 | 3 | Taman Abad and Kampung Melayu Majidee are "proposed" stations; the game labels them invented | Both are true. Show "proposed by the agency", with the label invented, because no public proposal was found |
 | 4 | The three Pasir Gudang halts are "unverified"; the game labels their plan sourced | Three newspapers report them, but only search summaries were read. Label them unverified until the research session confirms them. This needs a fourth label in the game |
 | 5 | Insolvency in four stages; the game gives a rescue payment and cuts the grant a little more each time | The four stages replace the rescue. The optional hard mode that ends at takeover does not break "no instant game over", because it is chosen at the start |
-| 6 | Sabah near level 170 and Sarawak near level 330; Act 4 covers both at levels 221 to 330, and Sabah already runs from the first day | Not changed. The effect and a recommendation are in E5 |
+| 6 | Sabah near level 170 and Sarawak near level 330; Act 4 covers both at levels 221 to 330, and Sabah already runs from the first day | Replaced by 750 levels, with Sabah at 250 and Sarawak at 500. See E5 |
 | 7 | "Every trip starts by car, motorcycle or existing bus"; D8 starts trips on foot too | People choose between the trip they make now and rail. Walking stays the way to reach a nearby station |
 | 8 | Real power companies appear in the facts; no real companies as characters | The game says "the grid company" |
 | 9 | The player can build MRT; metro lines on the map are run by others | Existing metros stay with their operators. The player can build new ones |
 | 10 | The research session writes `docs/research/approvals.md`; the game has `APPROVALS.md` | `APPROVALS.md` stays the game's version and is corrected from the research after its pull request is reviewed |
 | 11 | Full bus operations; the simple modes in D13 | The same idea. A10's three steps of delegation become the simple mode for buses |
 
-Checked and consistent: the 500 levels, stopping after each milestone, fictional people, trams in Milestone 4, Kuching's ART as a separate system, and scoring by access as well as money.
+Checked and consistent: stopping after each milestone, fictional people, trams in Milestone 4, Kuching's ART as a separate system, and scoring by access as well as money.
 
 ## E2. What is 3D already
 
@@ -534,7 +545,7 @@ Lines changed for 3D: the first two points of "Station view" in D9, the first po
 | A4 Roads and new lines | | Trips by car, motorcycle and bus; congestion, fuel, tolls, parking; the case for a new line; early corridor reservation | |
 | A4 Construction | Survey to testing, materials and crews at the worksite | Used for whole new lines | |
 | A4 Inland freight | | Customers, contracts, sidings, lorry legs | 6: wagons and locomotives |
-| A5 Proposed lines | | Tools for new lines; the first stages of the six | 7: the full lines in Act 6 |
+| A5 Proposed lines | | Tools for new lines; the first stages of the six | 7: the full lines in Act 7 |
 | A6 Sabah and Sarawak corridors | | All | |
 | A7 Urban rail | | BRT and trams; demand against capacity | 7: S-Bahn and MRT |
 | A8 Station development | Space at the station for shops | Land value, developers, displacement, flood runoff | 5: balance the long-term effects |
@@ -549,9 +560,9 @@ Lines changed for 3D: the first two points of "Station view" in D9, the first po
 |---|---|
 | 2. Southern Network | Cross-Johor from Batu Pahat to Kluang, with a timed bus to Mersing; JB to Pontian; the Kempas Baru interchange of Johor X |
 | 3. Lost Lines | Port Dickson branch; Tampin to Melaka; Taiping to Sitiawan |
-| 6. Former Glory | The remaining stages, the Northern Line and the True East Coast Line. A timed bus counts where it is the better answer |
+| 7. Former Glory | The remaining stages, the Northern Line and the True East Coast Line. A timed bus counts where it is the better answer |
 
-Acts 4 and 5 have none, because they are about Sabah, Sarawak and train building. High-speed rail proposals by others stay separate, shown as neutral map labels.
+Acts 4, 5 and 6 have none, because they are about Sabah, Sarawak and train building. High-speed rail proposals by others stay separate, shown as neutral map labels.
 
 **Cut:** nothing. **Postponed:** real bus routes until their data can be downloaded, because this network blocks data.gov.my; detailed models; the parts of A7, A10 and A11 marked 6 and 7.
 
@@ -579,18 +590,21 @@ The map can already hold a section with the status "proposed", but the player's 
 
 Every step will read older saves, as Milestone 2 does with those of Milestone 1. The random number streams, the calendar, the fault system and the approval stages need no change.
 
-## E5. Sabah at level 170 and Sarawak at level 330
+## E5. 750 levels, one third for each region
 
-Hours come from the planned levelling curve.
+The owner decided this on 24 December 2026. It replaces the 500 levels of the original prompt.
 
-| | Today | With the suggested levels |
+| Levels | Region | Acts |
 |---|---|---|
-| Sabah | Its existing trains run from the first day. Act 4 renews the line from level 221, about 30 hours in | About 21 hours in, during Act 3. If Sabah were closed until then, trains that run today would disappear for 21 hours |
-| Sarawak's first mission | During Act 4, levels 221 to 330, about 30 to 53 hours in | About 53 hours in, as Act 4 ends |
-| Act 3, Lost Lines | Peninsula only | Shares its second half with Sabah |
-| Act 4, Across the Sea | Sabah and Sarawak together | Sarawak can only start after the act that is meant to contain it |
+| 1 to 249 | Peninsula | 1 Six Passengers, 2 Southern Network, 3 Lost Lines |
+| 250 to 499 | Sabah | 4 Across the Sea, 5 Made in Malaysia |
+| 500 to 750 | Sarawak | 6 First Rails, 7 Former Glory |
 
-**Recommendation:** open large Sabah projects at 170, but keep its daily trains in the player's hands from the start. Open Sarawak near level 250, about 35 hours in, so that Act 4 can hold its first mission. Goals still decide when each act ends.
+- Large projects in Sabah and Sarawak open only by level (`REGION_LEVEL` in `src/config/works.ts`). Winning an act early does not open them. Each region gets one grant on the day it opens.
+- Sabah's existing trains are in the player's hands from the first day, because they run today.
+- Goals still decide when each act ends. If the next act has to wait for its region, the Story tab says so and names the level.
+- Levels are quick at first and slow at the end, so that the levels of each region fit its acts. The scripted players end Act 3 at about level 270 and Act 5 at about level 480.
+- Saves from the time of 500 levels keep their XP and their finished acts.
 
 ## E6. Two station ideas checked against real track
 
