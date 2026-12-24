@@ -2,7 +2,7 @@
 
 **Kuantan - Pekan - Kuala Rompin - Endau - Mersing - Tanjung Sedili - Bandar Penawar - Kota Tinggi - Pasir Gudang line - JB, with a Muadzam Shah branch**
 
-Draft, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
+Reviewed, 24 December 2026. Planning only: the line is invented and none of it is promised to the player.
 
 **Main finding.** Only the southern end, JB - Kota Tinggi, looks like a useful local railway: 165 to 550 riders a day in the test. The 256 km between Kuantan and Mersing, with the branch, drew 60 to 200. That middle section is also the hardest to keep open in the monsoon. A coast bus should run first and may be the final answer.
 
@@ -221,7 +221,7 @@ Add a monsoon crew of 10 to 20 from November to March.
    - *Consequence:* the cheapest drains lead to sinking track and fires.
    - *Follow-up:* water levels in the peat are reported each dry season.
 
-## 14. Data model needs, gaps and questions
+## 14. Data model needs, gaps and decisions
 
 **Data model needs** (beyond those in line 1): embankment type for each section and its effect on village flooding; separate flood states for road and rail; supply trains and boats; a line cut off from the network with its own depot; transfers to the ECRL.
 
@@ -232,6 +232,8 @@ Add a monsoon crew of 10 to 20 from November to March.
 - Kota Tinggi - Bandar Penawar is shared with line 5's longer Desaru route. Only one of them should pay for it.
 - The brief treats Muadzam Shah as a rail branch. This draft recommends a bus.
 
-**Questions for you**
-1. Should Stage B stay in the plan as an option, or become a permanent bus like Gerik - Jeli?
-2. May a planned winter closure count as an acceptable result?
+**Decided by the owner, 24 December 2026** (recommended choices accepted)
+
+1. JB - Kota Tinggi comes first. The coast bus runs before any railway between Pekan and Mersing and can be the final answer. Stage B stays as an option.
+2. Muadzam Shah gets a bus, not a rail branch.
+3. A planned winter closure is an acceptable result where buses or boats cover it.
