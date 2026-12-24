@@ -79,5 +79,5 @@ describe('level crossings', () => {
 });
 it('reads a Milestone 2 save', () => {
   const g = run(fresh(), 3), o = JSON.parse(serialize(g.state)); o.version = 3; delete o.flow; delete o.guards; for (const r of Object.values<any>(o.regions)) for (const k of ['trouble', 'until', 'funds', 'bid', 'lastBid']) delete r[k]; for (const k of ['hard', 'over', 'freeMoney']) delete o.player[k]; delete o.tools.supplyUntil; delete o.tools.supplyPrice;
-  const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(11); g.load(up); run(g, 40); expect(g.state.regions.peninsula.trouble).toBe(0); expect(Object.keys(g.state.flow).length).toBeGreaterThan(20);
+  const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(12); g.load(up); run(g, 40); expect(g.state.regions.peninsula.trouble).toBe(0); expect(Object.keys(g.state.flow).length).toBeGreaterThan(20);
 });

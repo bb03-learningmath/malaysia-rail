@@ -1,6 +1,8 @@
 /** Rolling stock: orders from the first specification to the first day in service, used and hired trains, refits, depots, care and crews. */
 import { REGION_BUDGET, STOCK } from '../config/balance';
 import { CARS6, CHECK, CREW, DEAL6, DEPOT, FLEETHELP, LEASE, MAKERS, MIX, OLD, ORDER, OWN_MAKER, PEOPLE, PRICE, REFIT, REGION_LIMIT, SPECS, TERMS, TRAIN_GRANT, USED, type Currency, type Maker, type Post } from '../config/m6';
+import { JOINT_ORDER, NEW_TYPE } from '../config/m10';
+import { designOf, fitUsed, fitWork, jointShare, mixOf, partnerOf, partnersFor, roomFor, startCost, type FitLine } from './museum';
 import { firstCondition } from './assets';
 import { renewed } from './borneo';
 import { isMonthEnd } from './calendar';
@@ -34,12 +36,13 @@ export const dearer = (g: Game) => (1 + ORDER.rises) ** (g.state.day / YEAR);
 export const ageOf = (g: Game, t: TrainUnit) => 2027 + g.state.day / YEAR - (t.renewed ?? t.builtYear);
 /** How likely a train is to break down against a usual one in the same condition. */
 export const faultsOf = (t: TrainUnit) => t.faults ?? 1;
-export const families = (g: Game, r: RegionId) => new Set(g.state.trains.filter((t) => t.region === r && t.status !== 'retired' && t.maker).map((t) => t.type + t.maker)).size;
+/** What a mixed fleet adds to the upkeep of every train: a share for each family of parts, and a little for each further type in one. */
+export const mixCost = (g: Game, r: RegionId) => { const m = mixOf(g, r); return MIX.perFamily * Math.max(0, m.families - 1) + NEW_TYPE.keepSibling * (m.types - m.families); };
 export const checkOf = (g: Game, r: RegionId) => CHECK.cost[g.state.fleet.check[r]];
 /** What a train costs to keep against a usual one of its kind. */
 export function keepOf(g: Game, t: TrainUnit): number {
   if (t.tenure === 'leased') return t.until ? LEASE.factor : 1;
-  return (t.careUntil && t.careUntil > g.state.day ? DEAL6.careKeep : 1) * (t.keep ?? 1) * (1 + OLD.perYear * Math.max(0, ageOf(g, t) - OLD.from)) * (1 + MIX.perFamily * Math.max(0, families(g, t.region) - 1)) * checkOf(g, t.region) * (1 - holds(g, 'keep'));
+  return (t.careUntil && t.careUntil > g.state.day ? DEAL6.careKeep : 1) * (t.keep ?? 1) * (1 + OLD.perYear * Math.max(0, ageOf(g, t) - OLD.from)) * (1 + mixCost(g, t.region)) * checkOf(g, t.region) * (1 - holds(g, 'keep'));
 }
 /** Energy use of the trains on a service against the usual kind. */
 export function energyOf(g: Game, fleet: TrainUnit[]): number { return fleet.length ? 1 - ORDER.energyShare * (1 - sum(fleet.map((t) => t.energy ?? 1)) / fleet.length) : 1; }
@@ -83,20 +86,21 @@ const optionsPrice = (list: string[]) => 1 + sum(list.map((x) => SPECS[x].price)
 const times = (list: string[], k: 'energy' | 'faults' | 'keep') => list.reduce((a, x) => a * (SPECS[x][k] ?? 1), 1);
 const LIVE_KM = ORDER.kmYear;
 /** Everything one set costs over its life: the price, energy, upkeep, breakdowns, and a share for a shorter life. */
-export function wholeLife(type: StockId, options: string[], b: Pick<TrainBid, 'maker' | 'price' | 'own'>, years = 30) {
-  const m = builderOf(b), k = STOCK[type], energy = years * LIVE_KM * k.costPerTrainKm * ORDER.energyShare * m.energy * times(options, 'energy'), keep = years * 12 * k.keepPerMonth * m.keep * times(options, 'keep'), faults = years * 60_000 * m.faults * times(options, 'faults');
+export function wholeLife(type: StockId, options: string[], b: Pick<TrainBid, 'maker' | 'price' | 'own'>, years = 30, model?: string) {
+  const m = builderOf(b), d = designOf(model), k = STOCK[type], energy = (d?.energy ?? 1) * years * LIVE_KM * k.costPerTrainKm * ORDER.energyShare * m.energy * times(options, 'energy'), keep = (d?.keep ?? 1) * years * 12 * k.keepPerMonth * m.keep * times(options, 'keep'), faults = (d?.faults ?? 1) * years * 60_000 * m.faults * times(options, 'faults');
   const price = b.price * (years / m.life); return { price, energy, keep, faults, total: price + energy + keep + faults, perYear: (price + energy + keep + faults) / years };
 }
-export function startOrder(g: Game, r: RegionId, type: StockId, n: number, options: string[]): Result {
+export function startOrder(g: Game, r: RegionId, type: StockId, n: number, options: string[], more: { model?: string; joint?: string } = {}): Result {
   const f = g.state.fleet; if (!canBuy(type)) return g.no('gone'); if (levelOf(g.state.player.xp).level < ORDER.minLevel && !g.state.player.sandbox) return g.no('level', { n: ORDER.minLevel }); if (!(Number.isInteger(n) && n >= 1 && n <= ORDER.max)) return g.no('sets', { max: ORDER.max });
   if (options.some((x) => !SPECS[x]) || new Set(options).size !== options.length) return g.no('gone'); if (options.includes('regen') && !STOCK[type].electric) return g.no('regen'); if (tooHeavy(g, r, type)) return g.no('axle', { n: REGION_LIMIT[r]! }); if (f.orders.filter((o) => o.region === r).length >= 3) return g.no('orders');
-  f.orders.push({ id: `o${g.state.nextId++}`, region: r, type, n, options, stage: 'spec', left: ORDER.spec, bids: [], maker: '', price: 0, terms: [], refused: 0, share: 0, fx0: 1, paid: 0, granted: 0, slip: 0, due: 0, half: false }); g.choice(); return { ok: true };
+  if (more.model && designOf(more.model)?.type !== type) return g.no('gone'); if (more.joint) { if (!partnersFor(g, type).some((p) => p.id === more.joint)) return g.no('gone'); if (more.model || options.includes('custom')) return g.no('jointPlain'); }
+  f.orders.push({ id: `o${g.state.nextId++}`, region: r, type, n, options, ...(more.model ? { model: more.model } : {}), ...(more.joint ? { joint: more.joint } : {}), stage: 'spec', left: ORDER.spec + (more.joint ? JOINT_ORDER.spec : 0), bids: [], maker: '', price: 0, terms: [], refused: 0, share: 0, fx0: 1, paid: 0, granted: 0, slip: 0, due: 0, half: false }); g.choice(); return { ok: true };
 }
 /** Three of the four builders answer a tender. The price is for one set, in today's money and at today's exchange rate. */
 function bidsFor(g: Game, o: Order): TrainBid[] {
-  const s = g.state.seed, skip = Math.floor(rand(s, 'nobid', 0, o.id) * MAKERS.length), bulk = 1 - Math.min(ORDER.bulkMax, ORDER.bulk * (o.n - 1));
-  const own = ownBid(g, o.type, o.n, optionsPrice(o.options));
-  return [...MAKERS.filter((_, i) => i !== skip).map((m) => ({ maker: m.id, price: round(PRICE[o.type]! * m.price * optionsPrice(o.options) * bulk * dearer(g) * fx(g, m.cur) * (1 + ORDER.bidSpread * signed(s, 'bid', 0, o.id + m.id))), days: orderDays(o, m), bend: m.bend + Math.floor(rand(s, 'bend', 0, o.id + m.id) * 3) })), ...(own ? [own] : [])];
+  const s = g.state.seed, skip = Math.floor(rand(s, 'nobid', 0, o.id) * MAKERS.length), p = o.jointLeft ? undefined : partnerOf(o.joint), d = designOf(o.model), bulk = (1 - Math.min(ORDER.bulkMax, ORDER.bulk * (o.n + (p?.n ?? 0) - 1))) * (p ? jointShare(p.id) : 1);
+  const own = p || d ? null : ownBid(g, o.type, o.n, optionsPrice(o.options));
+  return [...MAKERS.filter((_, i) => i !== skip).map((m) => ({ maker: m.id, price: round(PRICE[o.type]! * m.price * (d?.price ?? 1) * optionsPrice(o.options) * bulk * dearer(g) * fx(g, m.cur) * (1 + ORDER.bidSpread * signed(s, 'bid', 0, o.id + m.id))), days: Math.round(orderDays({ n: o.n + (p?.n ?? 0) * 0.3 }, m) * (d?.days ?? 1)), bend: m.bend + Math.floor(rand(s, 'bend', 0, o.id + m.id) * 3) })), ...(own ? [own] : [])];
 }
 export const termsNeed = (t: string[]) => sum(t.map((x) => TERMS[x].need));
 export const termsPrice = (price: number, t: string[]) => round(price * (1 + sum(t.map((x) => TERMS[x].price))));
@@ -107,8 +111,8 @@ export function pickBid(g: Game, id: string, maker: string): Result { const o = 
 /** The player names the terms. The builder signs, or says no; after three times it walks away. */
 export function sign(g: Game, id: string, terms: string[]): Result {
   const st = g.state, o = st.fleet.orders.find((x) => x.id === id), b = o?.bids.find((x) => x.maker === o.maker), m = makerOf(o?.maker); if (!o || !b || !m || o.stage !== 'talks') return g.no('gone'); if (terms.some((x) => !TERMS[x]) || new Set(terms).size !== terms.length) return g.no('gone');
-  const own = m.id === 'own'; if (own) terms = [];
-  const price = termsPrice(b.price, terms), share = trainGrant(g, o.type); if (st.regions[o.region].cash < price * o.n * ORDER.pay[0] * (1 - share)) return g.no('noCash');
+  const own = m.id === 'own'; if (own) terms = []; const kind = { type: o.type, maker: m.id, model: o.model, design: own && !!st.factory.design?.done }, room = roomFor(g, kind), first = startCost(g, o.region, kind); if (!room.ok) return room;
+  const price = termsPrice(b.price, terms), share = trainGrant(g, o.type); if (st.regions[o.region].cash < price * o.n * ORDER.pay[0] * (1 - share) + first) return g.no('noCash');
   if (termsNeed(terms) > b.bend + holds(g, 'talks')) {
     o.refused++; g.choice(); if (o.refused >= DEAL6.rounds) { o.bids = o.bids.filter((x) => x !== b); o.stage = o.bids.length ? 'bids' : 'tender'; o.left = ORDER.tender; o.maker = ''; return g.no('walked', { name: m.name }); }
     return g.no('tooMuch', { name: m.name, n: DEAL6.rounds - o.refused });
@@ -116,9 +120,9 @@ export function sign(g: Game, id: string, terms: string[]): Result {
   Object.assign(o, { terms, price, share, fx0: fx(g, m.cur), stage: 'build', left: b.days, due: st.day + b.days + ORDER.ship + ORDER.test, half: false });
   // Whether it will be late is settled now, and shows only when the work slips.
   const risk = m.late * (1 - holds(g, 'time')) + sum(o.options.map((x) => SPECS[x].risk)); o.slip = !own && rand(st.seed, 'slip', 0, o.id) < risk ? Math.round(30 + rand(st.seed, 'slipdays', 0, o.id) * (ORDER.lateMax - 30)) : 0;
-  if (own) ownJob(g, o);
+  if (own) ownJob(g, o); if (first) g.pay(o.region, 'trains', 'newType', first);
   instalment(g, o, 0); if (terms.includes('local')) { rel(g, 'federal', DEAL6.localGoodwill); }
-  if (terms.includes('options')) st.fleet.options.push({ type: o.type, region: o.region, maker: m.id, specs: o.options, terms: terms.filter((x) => x !== 'options'), price, bend: b.bend, days: b.days, n: Math.max(1, Math.floor(o.n * DEAL6.optionShare)), until: st.day + DEAL6.optionYears * YEAR });
+  if (terms.includes('options')) st.fleet.options.push({ type: o.type, region: o.region, maker: m.id, specs: o.options, terms: terms.filter((x) => x !== 'options'), price, bend: b.bend, days: b.days, ...(o.model ? { model: o.model } : {}), n: Math.max(1, Math.floor(o.n * DEAL6.optionShare)), until: st.day + DEAL6.optionYears * YEAR });
   g.choice(); return { ok: true };
 }
 /** One payment. In the builder's currency it follows the exchange rate of the day. */
@@ -130,13 +134,13 @@ function instalment(g: Game, o: Order, i: number, less = 0) {
 function ownJob(g: Game, o: Order) { addJob(g, { kind: 'own', type: o.type, n: o.n, cars: o.n * STOCK[o.type].cars, price: o.price * o.n, due: g.state.day + o.left, order: o.id }); rel(g, 'federal', 1); }
 /** A steady order goes to the factory without a tender. Returns true when there is no money for it. */
 export function startOwn(g: Game, r: RegionId, type: StockId, n: number): boolean {
-  const st = g.state, b = ownBid(g, type, n, 1); if (!b) return true; const share = trainGrant(g, type); if (tooHeavy(g, r, type) || st.regions[r].cash < b.price * n * ORDER.pay[0] * (1 - share)) return true;
+  const st = g.state, b = ownBid(g, type, n, 1); if (!b) return true; const share = trainGrant(g, type); if (tooHeavy(g, r, type) || !roomFor(g, { type, maker: 'own', design: !!st.factory.design?.done }).ok || st.regions[r].cash < b.price * n * ORDER.pay[0] * (1 - share)) return true;
   const o: Order = { id: `o${st.nextId++}`, region: r, type, n, options: [], stage: 'build', left: b.days, bids: [b], maker: 'own', price: b.price, terms: [], refused: 0, share, fx0: 1, paid: 0, granted: 0, slip: 0, due: st.day + b.days + ORDER.ship + ORDER.test, half: false }; st.fleet.orders.push(o); ownJob(g, o); instalment(g, o, 0); return false;
 }
 /** More trains on the terms of an earlier contract, without a new tender. */
 export function useOption(g: Game, i: number): Result {
   const st = g.state, p = st.fleet.options[i]; if (!p || p.until <= st.day) return g.no('gone'); const m = makerOf(p.maker)!, share = trainGrant(g, p.type); if (st.regions[p.region].cash < p.price * p.n * ORDER.pay[0] * (1 - share)) return g.no('noCash');
-  const o: Order = { id: `o${st.nextId++}`, region: p.region, type: p.type, n: p.n, options: p.specs, stage: 'build', left: Math.round(p.days * 0.8), bids: [{ maker: p.maker, price: p.price, days: p.days, bend: p.bend }], maker: p.maker, price: p.price, terms: p.terms, refused: 0, share, fx0: fx(g, m.cur), paid: 0, granted: 0, slip: 0, due: st.day + Math.round(p.days * 0.8) + ORDER.ship + ORDER.test, half: false };
+  const o: Order = { id: `o${st.nextId++}`, region: p.region, type: p.type, n: p.n, options: p.specs, stage: 'build', left: Math.round(p.days * 0.8), bids: [{ maker: p.maker, price: p.price, days: p.days, bend: p.bend }], maker: p.maker, price: p.price, ...(p.model ? { model: p.model } : {}), terms: p.terms, refused: 0, share, fx0: fx(g, m.cur), paid: 0, granted: 0, slip: 0, due: st.day + Math.round(p.days * 0.8) + ORDER.ship + ORDER.test, half: false };
   st.fleet.options.splice(i, 1); st.fleet.orders.push(o); instalment(g, o, 0); g.choice(); return { ok: true };
 }
 export function dropOrder(g: Game, id: string): Result { const f = g.state.fleet, o = f.orders.find((x) => x.id === id); if (!o) return g.no('gone'); f.orders = f.orders.filter((x) => x !== o); if (o.maker === 'own') dropJob(g, o.id); if (o.paid > 0) { rel(g, 'federal', -4); g.post(o.region, 'capitalGrant', -o.granted, o.id); } g.choice(); return { ok: true }; }
@@ -149,7 +153,7 @@ function ordersDay(g: Game) {
     if (o.stage === 'build' && !o.half && (o.maker === 'own' ? o.made || (f7(g, o.id) ?? 0) >= 0.5 : o.left <= o.bids.find((b) => b.maker === o.maker)!.days / 2)) { o.half = true; instalment(g, o, 1); tell(g, o, 'orderHalf'); if (o.slip) { o.left += o.slip; tell(g, o, 'orderSlips', 'warning', { days: o.slip }); } }
     if (o.left > 0) continue;
     if (o.stage === 'spec') { o.stage = 'tender'; o.left = ORDER.tender; }
-    else if (o.stage === 'tender') { o.bids = bidsFor(g, o); o.stage = 'bids'; tell(g, o, 'orderBids', 'warning'); }
+    else if (o.stage === 'tender') { const p = partnerOf(o.joint); if (p && !o.jointLeft && rand(st.seed, 'pullout', 0, o.id) < p.leaves) { o.jointLeft = true; tell(g, o, 'partnerLeaves', 'warning', { name: p.name }); } o.bids = bidsFor(g, o); o.stage = 'bids'; tell(g, o, 'orderBids', 'warning'); }
     else if (o.stage === 'build') { instalment(g, o, 2); o.stage = 'ship'; o.left = o.maker === 'own' ? 5 : ORDER.ship; tell(g, o, 'orderShips'); }
     else if (o.stage === 'ship') { o.stage = 'test'; o.left = ORDER.test; }
     else if (o.stage === 'test' && !o.failed && rand(st.seed, 'test', 0, o.id) < ORDER.failTest * builderOf(o.bids.find((b) => b.maker === o.maker)!).faults + sum(o.options.map((x) => SPECS[x].risk)) / 2) { o.failed = true; o.left = ORDER.retest; tell(g, o, 'orderFails', 'warning', { days: ORDER.retest }); }
@@ -159,8 +163,8 @@ function ordersDay(g: Game) {
 const f7 = (g: Game, order: string) => { const j = g.state.factory.jobs.find((x) => x.order === order); return j && j.done / j.cars; };
 export const lateFee = (o: Order, day: number) => (o.terms.includes('penalty') ? o.price * o.n * Math.min(ORDER.penaltyMax, ORDER.penaltyDay * Math.max(0, day - o.due)) : 0);
 function enter(g: Game, o: Order) {
-  const st = g.state, f = st.fleet, m = builderOf(o.bids.find((b) => b.maker === o.maker)!), design = o.maker === 'own' && !!st.factory.design?.done; instalment(g, o, 3, lateFee(o, st.day)); f.orders = f.orders.filter((x) => x !== o); const home = depotFor(g, o.region);
-  for (let i = 0; i < o.n; i++) st.trains.push(unit(g, o.type, o.region, home, { builtYear: 2027 + Math.floor(st.day / YEAR), km: 0, maker: m.id, ...(design ? { design } : {}), faults: m.faults * times(o.options, 'faults'), energy: m.energy * times(o.options, 'energy'), keep: m.keep * times(o.options, 'keep'), cover: st.day + YEAR * (o.terms.includes('warranty') ? DEAL6.longWarranty : DEAL6.warranty), ...(o.terms.includes('care') ? { careUntil: st.day + YEAR * DEAL6.careYears } : {}) }, 98));
+  const st = g.state, f = st.fleet, m = builderOf(o.bids.find((b) => b.maker === o.maker)!), design = o.maker === 'own' && !!st.factory.design?.done; instalment(g, o, 3, lateFee(o, st.day)); f.orders = f.orders.filter((x) => x !== o); const home = depotFor(g, o.region), d = designOf(o.model), shared = o.joint && !o.jointLeft ? JOINT_ORDER.keep : 1;
+  for (let i = 0; i < o.n; i++) st.trains.push(unit(g, o.type, o.region, home, { builtYear: 2027 + Math.floor(st.day / YEAR), km: 0, maker: m.id, ...(design ? { design } : {}), ...(d ? { model: d.id } : {}), faults: m.faults * times(o.options, 'faults') * (d?.faults ?? 1), energy: m.energy * times(o.options, 'energy') * (d?.energy ?? 1), keep: m.keep * times(o.options, 'keep') * (d?.keep ?? 1) * shared, cover: st.day + YEAR * (o.terms.includes('warranty') ? DEAL6.longWarranty : DEAL6.warranty), ...(o.terms.includes('care') ? { careUntil: st.day + YEAR * DEAL6.careYears } : {}) }, 98));
   if (o.terms.includes('spares')) st.regions[o.region].parts += DEAL6.spareParts; if (o.terms.includes('tech')) f.know++;
   g.addXp(ORDER.xp * Math.min(12, o.n)); g.refit(o.region); g.bump(); tell(g, o, 'orderDone', 'warning', { days: Math.max(0, st.day - o.due) });
 }
@@ -171,19 +175,20 @@ function unit(g: Game, type: StockId, region: RegionId, depot: string, more: Par
 }
 
 // ---- used and hired trains, refits, sales ----
-export interface UsedOffer { key: string; type: StockId; n: number; built: number; price: number; condition: number; regauge: boolean }
+export interface UsedOffer { key: string; type: StockId; n: number; built: number; price: number; condition: number; regauge: boolean; /** Whether it fits, check by check. */ fit: FitLine[] }
 /** Trains that other railways sell. The list changes twice a year. */
 export function usedOffers(g: Game, r: RegionId): UsedOffer[] {
   const st = g.state, half = Math.floor(st.day / USED.every), types = (Object.keys(PRICE) as StockId[]).filter((x) => !tooHeavy(g, r, x) && !STOCK[x].gauge && (!STOCK[x].electric || wireIn(g, r)));
-  return Array.from({ length: USED.offers }, (_, i) => { const key = `${r}-${half}-${i}`, x = (k: string) => rand(st.seed, k, half, r + i), type = types[Math.floor(x('used-type') * types.length)], age = USED.age[0] + Math.floor(x('used-age') * (USED.age[1] - USED.age[0])), regauge = x('used-gauge') < 0.35, condition = Math.round(78 - age * 0.9 + x('used-cond') * 14); return { key, type, n: 1 + Math.floor(x('used-n') * 4), built: 2027 + Math.floor(st.day / YEAR) - age, condition, regauge, price: round(PRICE[type]! * dearer(g) * (USED.price * (1 - (age - 13) * 0.025) + (regauge ? USED.regauge : 0)) * (0.7 + condition / 200)) }; }).filter((o) => !st.fleet.sold.includes(o.key));
+  return Array.from({ length: USED.offers }, (_, i) => { const key = `${r}-${half}-${i}`, x = (k: string) => rand(st.seed, k, half, r + i), type = types[Math.floor(x('used-type') * types.length)], age = USED.age[0] + Math.floor(x('used-age') * (USED.age[1] - USED.age[0])), regauge = x('used-gauge') < 0.35, condition = Math.round(78 - age * 0.9 + x('used-cond') * 14); return { key, type, fit: fitUsed(g, r, type, regauge, x), n: 1 + Math.floor(x('used-n') * 4), built: 2027 + Math.floor(st.day / YEAR) - age, condition, regauge, price: round(PRICE[type]! * dearer(g) * (USED.price * (1 - (age - 13) * 0.025)) * (0.7 + condition / 200)) }; }).filter((o) => !st.fleet.sold.includes(o.key));
 }
-export function buyUsed(g: Game, r: RegionId, key: string): Result {
-  const st = g.state, o = usedOffers(g, r).find((x) => x.key === key); if (!o) return g.no('gone'); if (levelOf(st.player.xp).level < USED.from && !st.player.sandbox) return g.no('level', { n: USED.from }); if (st.regions[r].cash < o.price * o.n) return g.no('noCash');
-  g.pay(r, 'projects', 'used', o.price * o.n); st.fleet.sold.push(key); st.fleet.coming.push({ day: st.day + USED.days + (o.regauge ? 45 : 0), region: r, type: o.type, n: o.n, built: o.built, condition: o.condition }); g.choice(); return { ok: true };
+/** `all`: also the changes it could run without. */
+export function buyUsed(g: Game, r: RegionId, key: string, all = true): Result {
+  const st = g.state, o = usedOffers(g, r).find((x) => x.key === key); if (!o) return g.no('gone'); if (levelOf(st.player.xp).level < USED.from && !st.player.sandbox) return g.no('level', { n: USED.from }); if (o.fit.some((l) => l.state === 'no')) return g.no('unfit'); const kind = { type: o.type, maker: 'used' }, room = roomFor(g, kind), w = fitWork(o.fit, all), cost = (o.price + w.price) * o.n + startCost(g, r, kind); if (!room.ok) return room; if (st.regions[r].cash < cost) return g.no('noCash');
+  g.pay(r, 'projects', 'used', cost); st.fleet.sold.push(key); st.fleet.coming.push({ day: st.day + USED.days + w.days, region: r, type: o.type, n: o.n, built: o.built, condition: o.condition, faults: USED.faults * w.faults, keep: USED.keep * w.keep }); g.choice(); return { ok: true };
 }
 /** Trains hired for a fixed term: cheaper by the month, and paid for whether they run or not. */
 export function hireTrains(g: Game, r: RegionId, type: StockId, n: number): Result {
-  if (!canBuy(type) || !(Number.isInteger(n) && n > 0 && n <= LEASE.max)) return g.no('sets', { max: LEASE.max }); if (tooHeavy(g, r, type)) return g.no('axle', { n: REGION_LIMIT[r]! }); if (g.state.regions[r].cash < n * STOCK[type].leasePerMonth * 3) return g.no('noCash');
+  if (!canBuy(type) || !(Number.isInteger(n) && n > 0 && n <= LEASE.max)) return g.no('sets', { max: LEASE.max }); if (tooHeavy(g, r, type)) return g.no('axle', { n: REGION_LIMIT[r]! }); const room = roomFor(g, { type }); if (!room.ok) return room; if (g.state.regions[r].cash < n * STOCK[type].leasePerMonth * 3) return g.no('noCash');
   g.pay(r, 'leases', 'term', n * STOCK[type].leasePerMonth * LEASE.factor); for (let i = 0; i < n; i++) g.state.trains.push(unit(g, type, r, depotFor(g, r), { builtYear: 2017 + Math.floor(g.state.day / YEAR), km: 700_000, tenure: 'leased', until: g.state.day + LEASE.years * YEAR }, 85)); g.refit(r); g.bump(); g.choice(); return { ok: true };
 }
 export const refitCost = (g: Game, t: TrainUnit) => round((PRICE[t.type] ?? 0) * REFIT.price * dearer(g));
@@ -209,7 +214,7 @@ export function fleetPerMonth(g: Game, r: RegionId): number {
 }
 export function fleetDay(g: Game) {
   const st = g.state, f = st.fleet; ordersDay(g);
-  for (const c of f.coming) if (c.day <= st.day) { for (let i = 0; i < c.n; i++) st.trains.push(unit(g, c.type, c.region, depotFor(g, c.region), { builtYear: c.built, km: Math.round((2027 + st.day / YEAR - c.built) * 95_000), faults: USED.faults, keep: USED.keep, maker: 'used' }, c.condition)); g.refit(c.region); g.bump(); g.alert('info', c.region, { key: 'alert.usedHere', args: { n: c.n, type: '@stock.' + c.type } }, { kind: 'fleet', id: '' }); }
+  for (const c of f.coming) if (c.day <= st.day) { for (let i = 0; i < c.n; i++) st.trains.push(unit(g, c.type, c.region, depotFor(g, c.region), { builtYear: c.built, km: Math.round((2027 + st.day / YEAR - c.built) * 95_000), faults: c.faults ?? USED.faults, keep: c.keep ?? USED.keep, maker: c.maker ?? 'used' }, c.condition)); g.refit(c.region); g.bump(); g.alert('info', c.region, { key: 'alert.usedHere', args: { n: c.n, type: '@stock.' + c.type } }, { kind: 'fleet', id: '' }); }
   f.coming = f.coming.filter((c) => c.day > st.day);
   for (const t of st.trains) {
     if (t.back !== undefined && t.back <= st.day) { delete t.back; t.status = 'spare'; if (t.rebuild) { delete t.rebuild; t.condition = { now: REFIT.to, known: REFIT.to, seen: st.day }; t.renewed = Math.max(t.builtYear, 2027 + st.day / YEAR - 10); t.faults = faultsOf(t) * REFIT.faults; t.keep = (t.keep ?? 1) * REFIT.keep; } g.refit(t.region); g.bump(); g.alert('info', t.region, { key: 'alert.trainBack', args: { id: t.id.toUpperCase() } }, { kind: 'fleet', id: '' }); }
@@ -241,7 +246,7 @@ function manage(g: Game) {
     const top = [...by].sort((a, b) => b[1] - a[1])[0]; if (top && top[1] >= FLEETHELP.leasedFrom) startOrder(g, r, top[0], Math.min(8, top[1]), STOCK[top[0]].electric ? ['regen'] : []);
   }
 }
-export const bestBid = (o: Order) => [...o.bids].sort((a, b) => wholeLife(o.type, o.options, a).total - wholeLife(o.type, o.options, b).total)[0];
+export const bestBid = (o: Order) => [...o.bids].sort((a, b) => wholeLife(o.type, o.options, a, 30, o.model).total - wholeLife(o.type, o.options, b, 30, o.model).total)[0];
 export const setFleet = (g: Game, what: 'hire' | 'outside' | 'agency' | 'help', on: boolean): Result => { if (what === 'help') g.state.help.fleet = on; else g.state.fleet[what] = on; g.choice(); return { ok: true }; };
 
 /** The fleet as it is found on the first day, or in a save from before Milestone 6: enough room, drivers and technicians for what is there. */

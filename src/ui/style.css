@@ -111,3 +111,6 @@ body:not(.explain) :is(#panel,#inspect) .why{display:none}
 .fold,.group{border-top:1px solid var(--rule);margin:0}.fold>summary,.group>summary{padding:8px 2px;min-height:38px}.fold>summary h3{display:inline;margin:0}.fold[open]{padding-bottom:10px}.group>summary .n{float:right}.group .svc{padding-left:18px}
 .colhead{clear:right;text-align:right;margin:0;color:var(--soft)}
 @media (max-width: 480px) { .case { font-size: 0.8rem; } .case th, .case td { padding-inline: 3px; white-space: normal; overflow-wrap: anywhere; } }
+/* Train museum */
+dialog[data-museum]{width:min(1000px,96vw);max-width:none}.hall{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px;margin:8px 0}.hall .card{margin:0}.exhibit{display:flex;gap:10px;align-items:center;border:1px solid var(--rule);border-radius:4px;padding:6px 8px}.exhibit svg{flex:none;width:78px;height:30px;color:#4a5b60}.exhibit small{display:block}.fit summary{padding:6px 0}
+label.block{display:block;margin:6px 0}

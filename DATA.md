@@ -112,6 +112,20 @@ One June 2026 report gave about RM2 billion for the same ten sets, ten times the
 A plan from 2024 to lease 62 sets for RM10.7 billion over 30 years includes maintenance, so it says little about the price of one train
 ([paultan.org, August 2024](https://paultan.org/2024/08/16/malaysia-to-lease-62-train-sets-from-china-for-rm10-7b-30-year-instalment-plan-maintenance-covered-loke/)).
 
+### The train museum
+
+Every exhibit is labelled **unverified**, because it rests on encyclopedia pages and press reports that partly disagree. None was checked against the railways' own records.
+
+| Exhibits | Source |
+|---|---|
+| Classes of the national railway | [docs/ktmb-fleet.md](docs/ktmb-fleet.md), from the Wikipedia article on [Keretapi Tanah Melayu Berhad](https://en.wikipedia.org/wiki/Keretapi_Tanah_Melayu_Berhad), copy of 21 December 2026 |
+| Two types of the Sabah railway | [Sabah State Railway](https://en.wikipedia.org/wiki/Sabah_State_Railway) and railway enthusiast pages, read through a search summary |
+| East Coast Rail Link: 11 passenger trains and 12 locomotives | [Railway Gazette](https://www.railwaygazette.com/traction-and-rolling-stock/emus-and-freight-locos-shipped-as-malaysias-east-coast-link-nears-completion/70139.article), read through a search summary |
+| Airport trains | Wikipedia article on [KLIA Ekspres](https://en.wikipedia.org/wiki/KLIA_Ekspres), read on 24 December 2026 |
+| City trains of Kuala Lumpur | Wikipedia article on [Rapid Rail](https://en.wikipedia.org/wiki/Rapid_Rail), the [Kajang line](https://www.mymrt.com.my/projects/kajang-line/trains/) and [Putrajaya line](https://www.mymrt.com.my/projects/putrajaya-line/trains/) pages, read through a search summary |
+
+The museum also offers ten designs to order. They are **invented**, and so are the three railways that buy trains together with the player, the old trains that can be taken out of store, and the chances and prices of the checks for whether a train fits.
+
 ## The train factory
 
 | What the game uses | Source | Label |
@@ -142,9 +156,18 @@ people near a station. The game counts the 242,000 travellers a day at Woodlands
 
 ## New lines
 
-`scripts/data/9_build_lines.py` works out the routes. All 24 lines and all their stops are **invented**; none is an official plan. Eleven belong to Acts 2, 3, 4 and 6. In the Peninsula they run from Kluang to Batu Pahat, Kluang to Mersing (coach only), Kempas Baru to Pontian, Seremban to Port Dickson, Tampin to Melaka, and Taiping to Sitiawan. In Sabah they run from Sembulan through Kota Kinabalu to Tuaran, and from Beaufort to Sindumin. In Sarawak they run from Bintulu to Samalaju, from Samalaju to Miri, and from Kuching to Serian.
+`scripts/data/9_build_lines.py` works out the routes. All 47 lines and all their stops are **invented**; none is an official plan. 24 belong to the acts of the story, and 23 are extra. Eleven belong to Acts 2, 3, 4 and 6. In the Peninsula they run from Kluang to Batu Pahat, Kluang to Mersing, Kempas Baru to Pontian, Seremban to Port Dickson, Tampin to Melaka, and Taiping to Sitiawan. In Sabah they run from Sembulan through Kota Kinabalu to Tuaran, and from Beaufort to Sindumin. In Sarawak they run from Bintulu to Samalaju, from Samalaju to Miri, and from Kuching to Serian.
 
-Thirteen more belong to Act 7, and some of the lines serve two or more of the towns named next. On the west coast they add Muar, Kukup, Masjid Tanah, Teluk Intan, and Kapar to Sabak Bernam by way of Kuala Selangor. In Johor and along the east coast they add Kota Tinggi, Bandar Penawar, Endau, Pekan and Kuantan, and a coach to Muadzam Shah. Across the north they add Kulim, Gerik and Jeli. The coaches to Bandar Penawar and Muadzam Shah have no railway option. The track from Pasir Mas to Rantau Panjang is already in the map data, so it is not a new line.
+Thirteen more belong to Act 7, and some of the lines serve two or more of the towns named next. On the west coast they add Muar, Kukup, Masjid Tanah, Teluk Intan, and Kapar to Sabak Bernam by way of Kuala Selangor. In Johor and along the east coast they add Kota Tinggi, Bandar Penawar, Endau, Pekan and Kuantan, and a coach to Muadzam Shah. Across the north they add Kulim, Gerik and Jeli. The coaches to Bandar Penawar and Muadzam Shah have no railway option. 
+
+The other 23 are extra lines, not needed for any act:
+
+- **Johor:** Pontian to Batu Pahat along the coast; Kempas Baru to Senai Airport; Skudai to Tanjung Pelepas; Johor Jaya to Kota Tinggi; Kota Tinggi to Mersing along the sea; Plentong to Desaru and on to Bandar Penawar; Desaru to Pengerang and Tanjung Belungkor.
+- **Elsewhere in the Peninsula:** Shah Alam to Kapar, and Pasir Mas to Rantau Panjang. The second follows a track that carries only freight today.
+- **Sarawak:** Kuching to Sematan; Kuching to Kota Samarahan and Serian; Serian to Sarikei; Sarikei to Sibu; Sibu to Bintulu.
+- **Sabah:** Sindumin to Lawas, which lies in Sarawak; Tuaran to Kota Belud and on to Kudat; Tuaran to Tamparuli, Ranau, Sandakan, Tawau and Semporna; the cableway from Ranau to Kundasang.
+
+Lines in the mountains are held to a slope of 25 in 1,000 (**estimated**, a common limit for lines with goods trains). Where the ground is steeper, the script adds tunnels and bridges, so their lengths depend on rough elevation points. Protected land comes from Overture Maps. Crocker Range Park is missing from that data. The elevation tiles put Ranau at 569 m and Kundasang at 1,286 m. All figures for the cableway and the border check are **invented**.
 
 A railway from Bintulu to Samalaju has been proposed in life. News reports of May 2026 say Sarawak wants to build it first, as part of the Trans-Borneo Railway ([The Borneo Post](https://www.theborneopost.com/2026/05/30/sarawak-to-prioritise-bintulu-samalaju-rail-link-under-trans-borneo-railway-plan/)). No route was published in the reports found, so the route and stops in the game are invented.
 

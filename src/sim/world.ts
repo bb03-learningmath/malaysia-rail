@@ -1,5 +1,6 @@
 /** Puts the player's changes on top of the read-only map data. */
 import { COACH, LINES } from '../config/m4';
+import { CABLE, MOUNTAIN } from '../config/m9';
 import { haversineKm } from './graph';
 import type { Edge, LineData, MapChange, NetNode, Network, RegionId, Station } from './types';
 
@@ -48,7 +49,7 @@ export function applyChanges(net: Network, changes: MapChange[]): Network {
 
 /** Puts a new line on the map: its stops, and one section between each two. An old trackbed that is used again leaves the list of closed lines. */
 function lay(net: Network, nodes: NetNode[], edges: Edge[], stations: Station[], c: Extract<MapChange, { kind: 'addLine' }>) {
-  const l = net.lines![c.id], r = l.routes[c.route]!, road = c.how !== 'rail', stops = l.stops.slice(l.stops.length - r.parts.length), at = (id: string) => stations.find((s) => s.id === id)!.node, region: RegionId = l.region ?? 'peninsula', wide = c.gauge === 1435;
+  const l = net.lines![c.id], r = l.routes[c.route]!, road = c.how !== 'rail', cable = c.how === 'cable', stops = l.stops.slice(l.stops.length - r.parts.length), at = (id: string) => stations.find((s) => s.id === id)!.node, region: RegionId = l.region ?? 'peninsula', wide = c.gauge === 1435;
   // In Sarawak nothing is there to join, so the first stop comes with the line.
   if (l.join.kind === 'free' && !stations.some((s) => s.id === l.stops[0].id)) { const s = l.stops[0], [lon, lat] = r.parts[0][0]; nodes.push({ id: nodeOf(s.id), lon, lat, region, station: s.id, loop: true }); stations.push(stopOf(l, s.id, lon, lat, road)); }
   else if (l.join.kind === 'free' && !road) stations.find((s) => s.id === l.stops[0].id)!.kind = stopOf(l, l.stops[0].id, 0, 0).kind;
@@ -64,7 +65,7 @@ function lay(net: Network, nodes: NetNode[], edges: Edge[], stations: Station[],
     for (let k = 0; k < n; k++) {
       const cut = (x: number) => { const q = pointAt(coords, x / n); return x === 0 ? { p: coords[0], i: 0 } : x === n ? { p: coords[coords.length - 1], i: coords.length - 2 } : q; }, from = cut(k), to = cut(k + 1), end = k === n - 1 ? node : `${node}~${c.id}${k}`;
       if (k < n - 1) nodes.push({ id: end, lon: to.p[0], lat: to.p[1], region, loop: true });
-      edges.push({ id: `${road ? 'C' : 'L'}-${c.id}-${i}${n > 1 ? '.' + k : ''}`, a: last, b: end, region, line: '', km: r.parts_km[i] / n, tracks: road ? 2 : c.tracks, electrified: c.wired, gaugeMm: road ? null : wide ? 1435 : 1000, status: 'open', use: 'passenger', maxKmh: c.how === 'coach' ? COACH.kmh : c.how === 'lanes' ? COACH.lanes.kmh : Math.round(r.kmh * (wide ? LINES.wide.kmh : 1) * (r.grade > LINES.mix.gradeSoft ? LINES.mix.gradeSoft / r.grade : 1)), playable: true, system: road ? 'road' : wide ? 'standard' : 'metre', coords: [from.p, ...coords.slice(from.i + 1, to.i + 1), to.p], src: { km: 'estimated', tracks: 'invented', electrified: 'invented', status: 'invented', use: 'invented', maxKmh: 'estimated', line: 'invented' } });
+      edges.push({ id: `${cable ? 'K' : road ? 'C' : 'L'}-${c.id}-${i}${n > 1 ? '.' + k : ''}`, a: last, b: end, region, line: '', km: r.parts_km[i] / n, tracks: road ? 2 : c.tracks, electrified: c.wired, gaugeMm: road ? null : wide ? 1435 : 1000, status: 'open', use: 'passenger', maxKmh: cable ? CABLE.kmh : l.climb ? MOUNTAIN.kmh : c.how === 'coach' ? COACH.kmh : c.how === 'lanes' ? COACH.lanes.kmh : Math.round(r.kmh * (wide ? LINES.wide.kmh : 1) * (r.grade > LINES.mix.gradeSoft ? LINES.mix.gradeSoft / r.grade : 1)), playable: true, system: cable ? 'cable' : road ? 'road' : wide ? 'standard' : 'metre', coords: [from.p, ...coords.slice(from.i + 1, to.i + 1), to.p], src: { km: 'estimated', tracks: 'invented', electrified: 'invented', status: 'invented', use: 'invented', maxKmh: 'estimated', line: 'invented' } });
       last = end;
     }
     last = node;

@@ -1,6 +1,6 @@
 import type { OutageAnswer } from '../config/m8';
 export type RegionId = 'peninsula' | 'sabah' | 'sarawak';
-export type StockId = 'commuterEmu' | 'expressEmu' | 'dieselLoco' | 'shuttleDmu' | 'ruralRailcar' | 'freightLoco' | 'coach' | 'stdDmu' | 'stdFreight' | 'regionalEmu' | 'electricLoco';
+export type StockId = 'commuterEmu' | 'expressEmu' | 'dieselLoco' | 'shuttleDmu' | 'ruralRailcar' | 'freightLoco' | 'coach' | 'stdDmu' | 'stdFreight' | 'regionalEmu' | 'electricLoco' | 'cabin';
 /** `unverified`: reported somewhere, but the source itself has not been read yet. */
 export type Label = 'sourced' | 'estimated' | 'invented' | 'unverified';
 export type LineStatus = 'open' | 'disused' | 'abandoned' | 'construction' | 'proposed';
@@ -17,7 +17,7 @@ export interface Edge {
   km: number; tracks: 1 | 2 | 4; electrified: boolean; gaugeMm: number | null; status: LineStatus;
   use: 'passenger' | 'freight' | 'none'; maxKmh: number | null;
   /** false for metro, light rail and similar systems run by others: shown, never operated. */
-  playable: boolean; /** `road`: a coach line on ordinary roads. */ system: 'metre' | 'standard' | 'metro' | 'road';
+  playable: boolean; /** `road`: a coach line on ordinary roads. */ system: 'metre' | 'standard' | 'metro' | 'road' | 'cable';
   coords: [number, number][];
   src: Partial<Record<'tracks' | 'electrified' | 'gaugeMm' | 'status' | 'use' | 'maxKmh' | 'line' | 'km', Label>>;
 }
@@ -35,13 +35,15 @@ export interface Network {
   /** Possible new lines: see scripts/data/9_build_lines.py. */ lines?: Record<LineId, LineData>;
 }
 export type LineId = 'cross' | 'mersing' | 'pontian' | 'dickson' | 'melaka' | 'sitiawan' | 'tuaran' | 'sipitang' | 'kidurong' | 'miri' | 'serian'
-  | 'muar' | 'kukup' | 'kotatinggi' | 'endau' | 'kuantan' | 'gerik' | 'jeli' | 'selangor' | 'telukintan' | 'masjidtanah' | 'kulim' | 'penawar' | 'muadzam';
+  | 'muar' | 'kukup' | 'kotatinggi' | 'endau' | 'kuantan' | 'gerik' | 'jeli' | 'selangor' | 'telukintan' | 'masjidtanah' | 'kulim' | 'penawar' | 'muadzam'
+  | 'rengit' | 'senai' | 'pelepas' | 'rantau' | 'tebrau' | 'setia' | 'coast' | 'desaru' | 'pengerang' | 'sematan' | 'samarahan' | 'sibu' | 'betong' | 'selangau' | 'lawas' | 'belud' | 'kudat' | 'tamparuli' | 'ranau' | 'kundasang' | 'sandakan' | 'tawau' | 'semporna';
 /** `bus` is the way of a coach on ordinary roads, from the start station. */
-export type RouteId = 'old' | 'road' | 'new' | 'bus';
+export type RouteId = 'old' | 'road' | 'new' | 'bus' | 'cable';
+export type How = 'rail' | 'coach' | 'lanes' | 'cable';
 /** One possible route. grade in per mille, dig in metres of cutting or bank, homes = residents in a strip 120 m wide, town in km. */
-export interface RouteData { parts: [number, number][][]; parts_km: number[]; km: number; grade: number; dig: number; radius: number; kmh: number; town: number; homes: number; rivers: number; roads: number; /** Low, wet ground, km. */ wet?: number }
+export interface RouteData { parts: [number, number][][]; parts_km: number[]; km: number; grade: number; dig: number; radius: number; kmh: number; town: number; homes: number; rivers: number; roads: number; /** Low, wet ground, km. */ wet?: number; /** km in tunnels, on long bridges, and through protected land. */ tunnel?: number; bridge?: number; park?: number }
 /** `free`: the line starts at its own first stop. `needs`: another new line that has to be a railway first. */
-export interface LineData { region?: RegionId; needs?: LineId; join: { kind: 'station' | 'node' | 'edge' | 'free'; at: string; km?: number }; start: string; coach: boolean; replaces: string[]; stops: { id: string; name: string; lon: number; lat: number; state: string; district: string; pop: [number, number, number]; around?: Partial<Record<string, number>> }[]; routes: Partial<Record<RouteId, RouteData>> }
+export interface LineData { region?: RegionId; needs?: LineId; join: { kind: 'station' | 'node' | 'edge' | 'free'; at: string; km?: number }; start: string; coach: boolean; replaces: string[]; /** Only for a cableway: heights in m, the way as the crow flies, and the shortest track a railway would need. */ climb?: { low: number; high: number; km: number; railKm: number }; stops: { id: string; name: string; lon: number; lat: number; state: string; district: string; pop: [number, number, number]; around?: Partial<Record<string, number>> }[]; routes: Partial<Record<RouteId, RouteData>> }
 /** Populated grid cells near the railway: lon, lat, people. */
 export type PopCells = [number, number, number][];
 /** A change the player has made to the map. `onEdge` and `atKm` refer to the section as it was in the original map data. */
@@ -49,7 +51,7 @@ export type MapChange =
   | { day: number; kind: 'edge'; id: string; set: Partial<Pick<Edge, 'status' | 'tracks' | 'electrified' | 'maxKmh' | 'use'>> }
   | { day: number; kind: 'station'; id: string; set: Partial<Pick<Station, 'status' | 'kind' | 'loop'>> }
   | { day: number; kind: 'addStation'; station: Station; onEdge: string; atKm: number }
-  | { day: number; kind: 'addLine'; id: LineId; route: RouteId; how: 'rail' | 'coach' | 'lanes'; wired: boolean; tracks: 1 | 2; gauge?: 1000 | 1435 };
+  | { day: number; kind: 'addLine'; id: LineId; route: RouteId; how: How; wired: boolean; tracks: 1 | 2; gauge?: 1000 | 1435 };
 
 // ---- Services and fares ----
 
@@ -88,7 +90,7 @@ export interface TrainUnit {
   tenure: 'owned' | 'leased'; status: 'active' | 'spare' | 'workshop' | 'retired';
   src: Label;
   /** Builder, and how it compares with a usual train: breakdowns, energy, upkeep. */ maker?: string; faults?: number; energy?: number; keep?: number;
-  /** Days until which repairs are covered, and until which the builder looks after it. */ cover?: number; careUntil?: number; /** Built to the agency's own design. */ design?: boolean;
+  /** Days until which repairs are covered, and until which the builder looks after it. */ cover?: number; careUntil?: number; /** Built to the agency's own design. */ design?: boolean; /** An invented design from the museum. */ model?: string;
   /** End of a hire for a fixed term. */ until?: number; /** Day it leaves the workshop. */ back?: number; refit?: number; rebuild?: true; /** Counts as built in this year since its refit. */ renewed?: number;
 }
 export interface Depot { id: string; region: RegionId; station: string; src: Label }
@@ -181,7 +183,7 @@ export type UrbanMode = 'bus' | 'brt' | 'tram' | 'metro';
 export type GroupKey = 'car' | 'moto' | 'none';
 export type DevPlan = 'compact' | 'affordable' | 'traders' | 'capture' | 'market' | 'protect';
 export interface DevSite { plan: DevPlan; developer: string; since: number; /** Homes built, and those still empty. */ homes: number; empty: number; out: number; traders: number; runoff: number; cars: number; earned: number }
-export type CaseId = 'nothing' | 'coach' | 'lanes' | 'old' | 'road' | 'new';
+export type CaseId = 'nothing' | 'coach' | 'lanes' | 'old' | 'road' | 'new' | 'cable';
 /** What a study found for one answer to a travel need. Money in RM, riders a day. */
 export interface CaseOption { id: CaseId; cost: number; agency: number; minutes: number; riders: number; perYear: number; /** Tonnes a year for the customers along the line. */ goods?: number }
 export interface LineState { due?: number; /** A study under way: answers worked out so far. */ part?: CaseOption[]; study?: CaseOption[]; reserved?: { route: RouteId; day: number }; since?: number }
@@ -232,7 +234,7 @@ export interface QuestState { offers: QuestRun[]; active: QuestRun[]; past: { id
 export interface Standing { id: string; region: RegionId; perMonth: number; name: Msg; quest: string; flag: string }
 
 export interface GameState {
-  version: 11; seed: number;
+  version: 12; seed: number;
   /** Days since 1 January 2027, and minutes after midnight. */
   day: number; minute: number;
   regions: Record<RegionId, RegionState>;
@@ -278,6 +280,7 @@ export interface GameState {
   buses2: { care: 0 | 1 | 2; budget: number; drivers: number; training: { day: number; n: number }[] };
   acts: { done: string[]; streak: number; won2: number | null; won3: number | null; won4: number | null; won5: number | null; won6: number | null; won7: number | null };
   /** Governments by name: 'federal' or the state. */ gov: Record<string, Gov>;
+  /** Cableways: what has been added to each. */ cableways: Partial<Record<LineId, { gear?: true }>>; /** Papers are checked before boarding, not at the border. */ borderEarly: boolean;
   /** Agreements in force, by line. */ deals: Partial<Record<LineId, Deal>>;
   freight: { deals: FreightDeal[]; terminals: Record<string, true> };
   /** Ways to a station besides walking and buses. */ last: Record<string, { bike?: true; hail?: true; vans?: number }>;
@@ -295,12 +298,12 @@ export interface TrainBid { maker: string; /** For one set, RM. */ price: number
 export type OrderStage = 'spec' | 'tender' | 'bids' | 'talks' | 'build' | 'ship' | 'test';
 export interface Order {
   id: string; region: RegionId; type: StockId; n: number; options: string[]; stage: OrderStage; left: number; bids: TrainBid[]; maker: string; price: number; terms: string[]; refused: number;
-  /** Paid by the ministry, 0 to 1. */ share: number; /** Exchange rate on the day of signing. */ fx0: number; paid: number; granted: number; /** Days of delay still hidden until the work is half done. */ slip: number; due: number; half: boolean; failed?: boolean; /** Finished in the agency's own factory. */ made?: boolean;
+  /** Paid by the ministry, 0 to 1. */ share: number; /** Exchange rate on the day of signing. */ fx0: number; paid: number; granted: number; /** Days of delay still hidden until the work is half done. */ slip: number; due: number; half: boolean; /** An invented design from the museum. */ model?: string; /** A railway that buys together with the agency; `left` once it has pulled out. */ joint?: string; jointLeft?: true; failed?: boolean; /** Finished in the agency's own factory. */ made?: boolean;
 }
 export interface CrewState { drivers: number; techs: number; training: { day: number; n: number; kind: 'driver' | 'tech' }[] }
 export interface FleetState {
-  orders: Order[]; /** Rights to buy more on old terms. */ options: { type: StockId; region: RegionId; maker: string; specs: string[]; terms: string[]; price: number; bend: number; days: number; n: number; until: number }[];
-  coming: { day: number; region: RegionId; type: StockId; n: number; built: number; condition: number }[]; sold: string[];
+  orders: Order[]; /** Rights to buy more on old terms. */ options: { type: StockId; region: RegionId; maker: string; specs: string[]; terms: string[]; price: number; bend: number; days: number; n: number; until: number; model?: string }[];
+  coming: { day: number; region: RegionId; type: StockId; n: number; built: number; condition: number; maker?: string; faults?: number; keep?: number }[]; sold: string[];
   works: { what: 'depot' | 'yard' | 'regen' | 'solar' | 'backup' | 'battery'; at: string; region: RegionId; day: number }[];
   /** Places for trains by depot, now and at the start. */ depots: Record<string, number>; first: Record<string, number>;
   check: Record<RegionId, 0 | 1 | 2>; crew: Record<RegionId, CrewState>; staff: Partial<Record<'fleet' | 'buyer' | 'people' | 'power', string>>;

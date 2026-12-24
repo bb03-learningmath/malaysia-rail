@@ -1,5 +1,6 @@
 /** Governments: what they care about, elections that change it, and briefings. Leaders and their aims are invented; neither side is ever the villain. */
 import { DEAL, GOV, LEADERS, SERVES } from '../config/m4b';
+import { BORDER } from '../config/m9';
 import type { Game, Result } from './game';
 import { live, relOf } from './projects';
 import { big } from './mastery';
@@ -23,15 +24,15 @@ export function brief(g: Game, name: string): Result {
 }
 
 // ---- the agreement ----
-export interface Score { who: 'federal' | 'state'; n: number; parts: { key: string; n: number }[] }
+export interface Score { who: 'federal' | 'state'; /** A second state, for a line that crosses a border. */ name?: string; n: number; parts: { key: string; n: number }[] }
 /** How each side sees the terms. Both have to reach `DEAL.want`. */
-export function scoreDeal(g: Game, line: LineId, state: string, d: Deal): [Score, Score] {
+export function scoreDeal(g: Game, line: LineId, state: string, d: Deal): Score[] {
   const f: Score['parts'] = [{ key: 'relation', n: (standing(g, 'federal') - 50) * DEAL.relation }, { key: 'fit', n: fits(g, 'federal', line) * 6 }, { key: 'pays', n: -(d.fed - DEAL.fed.fair) * DEAL.fed.slope }, { key: 'owner', n: DEAL.fed.owner[d.owner] }, { key: 'over', n: d.over === 'shared' ? DEAL.fed.shared : 0 }];
-  const s: Score['parts'] = [{ key: 'relation', n: (standing(g, state) - 50) * DEAL.relation }, { key: 'fit', n: fits(g, state, line) * 6 }, { key: 'pays', n: -(d.state - DEAL.state.fair) * DEAL.state.slope }, { key: 'owner', n: DEAL.state.owner[d.owner] }, { key: 'operator', n: d.operator === 'joint' ? DEAL.state.operator : 0 }, { key: 'local', n: d.local * DEAL.state.local }, { key: 'revenue', n: (d.revenue / 10) * DEAL.state.revenue }, { key: 'over', n: d.over === 'shared' ? DEAL.state.shared : 0 }];
-  const sum = (p: Score['parts']) => Math.round(DEAL.start + p.reduce((a, x) => a + x.n, 0)); return [{ who: 'federal', n: sum(f), parts: f }, { who: 'state', n: sum(s), parts: s }];
+  const view = (state: string): Score['parts'] => [{ key: 'relation', n: (standing(g, state) - 50) * DEAL.relation }, { key: 'fit', n: fits(g, state, line) * 6 }, { key: 'pays', n: -(d.state - DEAL.state.fair) * DEAL.state.slope }, { key: 'owner', n: DEAL.state.owner[d.owner] }, { key: 'operator', n: d.operator === 'joint' ? DEAL.state.operator : 0 }, { key: 'local', n: d.local * DEAL.state.local }, { key: 'revenue', n: (d.revenue / 10) * DEAL.state.revenue }, { key: 'over', n: d.over === 'shared' ? DEAL.state.shared : 0 }];
+  const sum = (p: Score['parts']) => Math.round(DEAL.start + p.reduce((a, x) => a + x.n, 0)); return [{ who: 'federal', n: sum(f), parts: f }, ...[state, ...(BORDER[line] ? [BORDER[line].state] : [])].map((x, i) => { const s = view(x); return { who: 'state' as const, ...(i ? { name: x } : {}), n: sum(s), parts: s }; })];
 }
 export const FIRST_DEAL: Deal = { fed: 0.55, state: 0.25, owner: 'joint', operator: 'agency', local: 1, revenue: 0, over: 'agency' };
-export const agreed = (s: [Score, Score]) => s.every((x) => x.n >= DEAL.want);
+export const agreed = (s: Score[]) => s.every((x) => x.n >= DEAL.want);
 
 // ---- elections ----
 export function govDay(g: Game) {
@@ -42,7 +43,7 @@ export function govDay(g: Game) {
     relOf(g, name, (50 - standing(g, name)) * (GOV.forget - big(g, 'lasting'))); const r = regionOfGov(name);
     g.alert(name === 'federal' || r !== 'peninsula' ? 'warning' : 'info', r, { key: 'alert.election', args: { who: name === 'federal' ? '@gov.federal' : name, a: '@want.' + v.wants[0], b: '@want.' + v.wants[1] } }, { kind: 'money', id: r });
     // An agreement that has not led to a building contract yet is looked at again.
-    for (const p of live(g)) if (p.deal && ['submission', 'environment', 'land'].includes(p.stage) && (name === 'federal' || stateOf(g, p) === name) && !agreed(scoreDeal(g, p.at as LineId, stateOf(g, p), p.deal))) { p.ask = 'deal'; p.blocked = { key: 'block.dealAgain' }; g.alert('warning', p.region, { key: 'alert.dealAgain' }, { kind: 'project', id: p.id }); }
+    for (const p of live(g)) if (p.deal && ['submission', 'environment', 'land'].includes(p.stage) && (name === 'federal' || stateOf(g, p) === name || BORDER[p.at as LineId]?.state === name) && !agreed(scoreDeal(g, p.at as LineId, stateOf(g, p), p.deal))) { p.ask = 'deal'; p.blocked = { key: 'block.dealAgain' }; g.alert('warning', p.region, { key: 'alert.dealAgain' }, { kind: 'project', id: p.id }); }
   }
 }
 export const stateOf = (g: Game, p: Pick<Project, 'at'>) => g.net.lines![p.at as LineId].stops[0].state;

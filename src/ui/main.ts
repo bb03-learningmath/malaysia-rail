@@ -9,6 +9,8 @@ import { rings } from '../sim/last';
 import { dealOf } from './borneo';
 import { firstPlan, fleetSwitch } from './fleet';
 import { appoint } from '../sim/fleet';
+import { designOf } from '../sim/museum';
+import { museumHtml, type Wing } from './museum';
 import { URBAN } from '../config/m4';
 import { away } from '../sim/final';
 import { firstWorks } from './factory';
@@ -232,14 +234,14 @@ $('#top').addEventListener('click', (e) => {
   if (b.dataset.a === 'alerts') setTab('alerts'); if (b.dataset.a === 'story') setTab('story'); if (b.dataset.a === 'skills') setTab('skills'); if (b.dataset.a === 'menu') menu(); if (b.dataset.a === 'find') find();
 });
 /** While the last test runs, the player can look at everything and change nothing. */
-const LOOK = ['show', 'plan', 'pick', 'rings', 'site', 'final'], LOOK_S = ['fleet', 'busAt', 'wtype', 'pauseAt', 'lineRoute', 'fplan'];
+const LOOK = ['museum', 'show', 'plan', 'pick', 'rings', 'site', 'final'], LOOK_S = ['fleet', 'busAt', 'wtype', 'pauseAt', 'lineRoute', 'fplan'];
 function handsOff(e: Event) {
   if (!game || !away(game)) return; const x = e.target as HTMLElement, b = x.closest?.<HTMLElement>('[data-do]'), s = x.closest?.<HTMLElement>('[data-s]'), n = x.closest?.<HTMLElement>('[data-loan],[data-upkeep],[data-a=new],[data-sp^=work]');
   if (e.type === 'submit' ? !x.closest('#panel,#inspect') : e.type === 'change' ? !s || LOOK_S.includes(s.dataset.s!) : !(b && !LOOK.includes(b.dataset.do!.split('|')[0])) && !n) return;
   e.preventDefault(); e.stopImmediatePropagation(); toast(t('why.away')); if (e.type === 'change') render();
 }
 for (const e of ['click', 'change', 'submit']) document.addEventListener(e, handsOff, true);
-document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-do]'); if (b) doAct(b); });
+document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest?.<HTMLElement>('[data-do]'); if (b?.dataset.do === 'museum') museum(); else if (b) doAct(b); });
 $('#panel').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button'); if (!b) return;
   if (b.dataset.tab) setTab(b.dataset.tab as V.Tab, true);
@@ -258,7 +260,7 @@ $('#panel').addEventListener('change', (e) => {
   const x = e.target as HTMLSelectElement;
   if (x.dataset.s === 'fleet') { fleetType = x.value; panel(); } if (x.dataset.s === 'busAt') { busAt = x.value; busGain = busAt ? busEffects() : []; panel(); } if (x.dataset.s === 'autoCare') { game.state.regions[region].autoCare = (e.target as HTMLInputElement).checked; save(); } if (x.dataset.s === 'pool') { const r = game.useTool('pool', x.value); if (!r.ok) toast(say(r.why)); save(); render(); }
   if (x.dataset.s === 'lineRoute') { linePlan.route = x.value as 'new'; setTrains(); panel(); } if (x.dataset.s === 'lineDouble') { linePlan.tracks = (e.target as HTMLInputElement).checked ? 2 : 1; panel(); }
-  if (x.dataset.s === 'fplan') { if (x.dataset.f === 'type') { fleetPlan.type = x.value as StockId; panel(); } }
+  if (x.dataset.s === 'fplan') { if (x.dataset.f === 'type') { fleetPlan.type = x.value as StockId; panel(); } if (x.dataset.f === 'model' || x.dataset.f === 'joint') { fleetPlan[x.dataset.f] = x.value || undefined; panel(); } }
   if (x.dataset.s === 'fspec' || x.dataset.s === 'fterm') { const list = x.dataset.s === 'fspec' ? 'options' : 'terms', id = x.dataset.id!; fleetPlan[list] = (e.target as HTMLInputElement).checked ? [...fleetPlan[list], id] : fleetPlan[list].filter((y) => y !== id); panel(); }
   if (x.dataset.s === 'wtype') { worksPlan.type = x.value as StockId; panel(); }
   if (x.dataset.s === 'wfocus') { const id = x.dataset.id!; worksPlan.focus = (e.target as HTMLInputElement).checked ? [...worksPlan.focus, id].slice(-2) : worksPlan.focus.filter((y) => y !== id); panel(); }
@@ -394,6 +396,12 @@ function intro() {
     <div class="row"><button class="main" data-a="x" autofocus>${t('intro.go')}</button></div>`);
   onLang(d, intro);
 }
+/** The train museum. Choosing a design closes it and fills in the order form. */
+function museum(wing: Wing = 'metre') {
+  const d = dialog(museumHtml(game, region, wing)); d.dataset.museum = '1'; d.addEventListener('close', () => delete d.dataset.museum, { once: true });
+  d.querySelectorAll<HTMLButtonElement>('[data-wing]').forEach((b) => (b.onclick = () => { museum(b.dataset.wing as Wing); $(`#dlg [data-wing=${b.dataset.wing}]`).focus(); }));
+  d.querySelectorAll<HTMLButtonElement>('[data-design]').forEach((b) => (b.onclick = () => { const x = designOf(b.dataset.design)!; Object.assign(fleetPlan, { type: x.type, model: x.id, joint: undefined }); d.close(); render(); const buy = document.querySelector<HTMLDetailsElement>('#panel [data-k=fl-buy]'); if (buy) { buy.open = true; buy.scrollIntoView({ block: 'start' }); buy.querySelector<HTMLSelectElement>('[data-k=fplan-model]')?.focus(); } }));
+}
 function menu() {
   const osm = `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${t('menu.osmLink')}</a>`, key = (k: string, v: TextKey) => `<tr><td>${k}</td><td>${t(v)}</td></tr>`;
   const d = dialog(`<h2>${t('top.menu')}</h2><h3>${t('menu.lang')}</h3>${langButtons()}<p>${t('menu.saves')}</p>
@@ -447,7 +455,7 @@ function newService() {
   $('#ns').onsubmit = (e) => {
     e.preventDefault(); const f = new FormData(e.target as HTMLFormElement), a = String(f.get('from')), b = String(f.get('to')), bad = (s: string) => { $('#nserr').textContent = s; };
     if (a === b) return bad(t('n.same'));
-    const stops = f.get('calls') === 'ends' ? [a, b] : stationsBetween(game.graph, a, b, wayOf(f.get('stock') as StockId) === 'road' && 'road');
+    const stops = f.get('calls') === 'ends' ? [a, b] : stationsBetween(game.graph, a, b, ((w) => typeof w === 'string' && w)(wayOf(f.get('stock') as StockId)));
     if (!stops) return bad(t('n.none'));
     const r = game.addService({ region, stock: f.get('stock') as StockId, stops, tripsPerDay: Number(f.get('trips')), base: 1, perKm: Number(f.get('perkm')) });
     if (!r.ok) return bad(say(r.why));
@@ -456,7 +464,7 @@ function newService() {
 }
 function legend() {
   const l = (c: string, dash: string, w = 4, inner = '') => `<svg width="44" height="10" aria-hidden="true"><line x1="1" x2="43" y1="5" y2="5" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/>${inner}</svg>`;
-  const items: [string, TextKey][] = [[l(C.open, '', 6), 'lg.double'], [l(C.open, '', 3), 'lg.single'], [l(C.freight, '', 3), 'lg.freight'], [l(C.disused, '9 5'), 'lg.disused'], [l(C.abandoned, '2 5'), 'lg.abandoned'], [l(C.construction, '16 5'), 'lg.construction'], [l(C.proposed, '4 4'), 'lg.proposed'], [l(C.standard, '', 6, '<line x1="1" x2="43" y1="5" y2="5" stroke="#f4f4ec" stroke-width="2.4"/>'), 'lg.standard'], [l(C.metro, '', 2), 'lg.metro'], [l(C.bus, '6 3', 3), 'map.bus'], [l(C.bus, '', 5), 'map.city'], [l(C.coach, '8 3', 3), 'map.coach'], [l(C.proposed, '5 4', 3), 'map.plan'], [l(C.shut, '4 4', 8), 'map.shut'], [`<svg width="44" height="14" aria-hidden="true"><path d="M17 2l10 10M27 2L17 12" stroke="${C.shut}" stroke-width="2.6"/></svg>`, 'map.crossing'], [`<svg width="44" height="14" aria-hidden="true"><circle cx="22" cy="7" r="5" fill="#fff" stroke="${C.proposed}" stroke-width="2.4"/></svg>`, 'map.site']];
+  const items: [string, TextKey][] = [[l(C.open, '', 6), 'lg.double'], [l(C.open, '', 3), 'lg.single'], [l(C.freight, '', 3), 'lg.freight'], [l(C.disused, '9 5'), 'lg.disused'], [l(C.abandoned, '2 5'), 'lg.abandoned'], [l(C.construction, '16 5'), 'lg.construction'], [l(C.proposed, '4 4'), 'lg.proposed'], [l(C.standard, '', 6, '<line x1="1" x2="43" y1="5" y2="5" stroke="#f4f4ec" stroke-width="2.4"/>'), 'lg.standard'], [l(C.metro, '', 2), 'lg.metro'], [l(C.bus, '6 3', 3), 'map.bus'], [l(C.bus, '', 5), 'map.city'], [l(C.coach, '8 3', 3), 'map.coach'], [l(C.cable, '10 3 2 3', 3), 'lg.cable'], [l(C.proposed, '5 4', 3), 'map.plan'], [l(C.shut, '4 4', 8), 'map.shut'], [`<svg width="44" height="14" aria-hidden="true"><path d="M17 2l10 10M27 2L17 12" stroke="${C.shut}" stroke-width="2.6"/></svg>`, 'map.crossing'], [`<svg width="44" height="14" aria-hidden="true"><circle cx="22" cy="7" r="5" fill="#fff" stroke="${C.proposed}" stroke-width="2.4"/></svg>`, 'map.site']];
   $('#legend').innerHTML = `<summary>${t('key.title')}</summary><ul>${items.map(([s, k]) => `<li>${s}${t(k)}</li>`).join('')}</ul><p>${t('lg.note')}</p>`;
 }
 function keys() {

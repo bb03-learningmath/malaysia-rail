@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import * as maplibregl from 'maplibre-gl';
 import type { CustomLayerInterface, Map as MlMap } from 'maplibre-gl';
-import { STOCK } from '../config/balance';
+import { onRails, STOCK } from '../config/balance';
 import type { TrainRun } from '../sim/operations';
 import type { Train } from '../sim/timetable';
 import type { Network, Station } from '../sim/types';
 import { RoutePath } from './path';
 
 const MAX_CARS = 3000, CAR_M = 20;
-const LIVERY: Record<string, number> = { commuterEmu: 0x35c4b5, expressEmu: 0xd9a21b, dieselLoco: 0x7a3b2e, shuttleDmu: 0xe0521b, ruralRailcar: 0x3f7d3a, regionalEmu: 0x2f8fc4, electricLoco: 0x4a5a78, coach: 0x8a5a00, freightLoco: 0x5d5344 };
+const LIVERY: Record<string, number> = { commuterEmu: 0x35c4b5, expressEmu: 0xd9a21b, dieselLoco: 0x7a3b2e, shuttleDmu: 0xe0521b, ruralRailcar: 0x3f7d3a, regionalEmu: 0x2f8fc4, electricLoco: 0x4a5a78, coach: 0x8a5a00, cabin: 0x7a2e6b, freightLoco: 0x5d5344 };
 const BOXES = [0x8b5e3c, 0x4e6b78, 0xa09a86, 0x6f7f5a];
 
 export class TrainLayer implements CustomLayerInterface {
@@ -93,7 +93,7 @@ export class TrainLayer implements CustomLayerInterface {
       const km = p.progress(enter, leave, this.minute + offset); if (km < 0) continue;
       p.at(km, p1); this.live.push({ train: t, lon: p1[0], lat: p1[1], late: Math.max(0, enter[p.leg] - t.legs[p.leg].enter) });
       if (!seen(p1[0], p1[1])) continue;
-      const st = STOCK[t.stock], cars = t.stock === 'coach' ? 1 : scale > 40 ? 2 : scale > 8 ? Math.min(4, st.cars) : st.cars, len = ((t.stock === 'coach' ? CAR_M * 0.55 : CAR_M) * scale) / 1000;
+      const st = STOCK[t.stock], cars = !onRails(t.stock) ? 1 : scale > 40 ? 2 : scale > 8 ? Math.min(4, st.cars) : st.cars, len = ((t.stock === 'cabin' ? CAR_M * 0.2 : t.stock === 'coach' ? CAR_M * 0.55 : CAR_M) * scale) / 1000;
       const dim = this.selectedService && this.selectedService !== t.service;
       for (let i = 0; i < cars && n < MAX_CARS; i++) {
         // Cars hang back from the front; near the start of the route the train is drawn from its first station.
@@ -104,7 +104,7 @@ export class TrainLayer implements CustomLayerInterface {
         pos.copy(a).add(z).multiplyScalar(0.5);
         quat.setFromAxisAngle(up, Math.atan2(a.y - z.y, a.x - z.x));
         const freightCar = st.freight && i > 0, front = i === 0;
-        scl.set(t.stock === 'coach' ? scale * 0.55 : scale, wide, wide * (freightCar ? 0.8 : front ? 1.12 : 1)); mat.compose(pos, quat, scl);
+        scl.set(t.stock === 'cabin' ? scale * 0.2 : t.stock === 'coach' ? scale * 0.55 : scale, wide, wide * (freightCar ? 0.8 : front ? 1.12 : 1)); mat.compose(pos, quat, scl);
         this.body.setMatrixAt(n, mat);
         col.setHex(freightCar ? BOXES[(i + t.id.length) % BOXES.length] : this.paint || LIVERY[t.stock]); if (dim) col.lerp(new THREE.Color(0xb9c0bd), 0.75);
         this.body.setColorAt(n, col); n++;

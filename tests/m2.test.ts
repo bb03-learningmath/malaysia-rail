@@ -76,5 +76,5 @@ it('a sandbox game has every skill', () => { const g = fresh(); g.state.player.s
 it('all halt sites can be proposed', () => { const g = fresh(); for (const s of SITES) expect(propose(g, 'halt', [s.id]).ok, s.id).toBe(true); });
 it('reads a Milestone 1 save', () => {
   const g = fresh(), { rev: _r, planned: _p, faults: _f, past: _q, works: _w, buses: _b, projects: _j, standing: _s, quests: _u, player: _l, tools: _t, act: _a, relations: _e, trust: _v, fit: _i, ...old } = JSON.parse(serialize(g.state));
-  const up = deserialize(JSON.stringify({ ...old, version: 2 }), net); expect(up.version).toBe(11); expect(up.act.done).toEqual([]); g.load(up); run(g, 5); expect(g.state.day).toBe(5);
+  const up = deserialize(JSON.stringify({ ...old, version: 2 }), net); expect(up.version).toBe(12); expect(up.act.done).toEqual([]); g.load(up); run(g, 5); expect(g.state.day).toBe(5);
 });

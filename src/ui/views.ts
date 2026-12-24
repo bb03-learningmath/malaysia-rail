@@ -169,7 +169,7 @@ export const routeEdges = (g: Game, s: ServiceSpec) => [...new Set(g.graph.route
 function edgeView(v: View, id: string) {
   const g = v.game, e = g.graph.edges.get(id)!, name = (n: string) => { const x = g.graph.stationAtNode.get(n); return x ? stationName(g, x) : null; };
   const a = name(e.a), b = name(e.b), users = e.playable ? g.services(e.region).filter((s) => routeEdges(g, s).includes(id)) : [], c = g.state.edgeCondition[id];
-  if (e.system === 'road') return `<h2>${t('line.coach')}</h2><p>${a && b ? t('line.between', { a: esc(a), b: esc(b) }) : ''}</p><table>${row(t('line.length'), t('u.km', { n: fixed(e.km, 1) }), e.src.km)}${row(t('line.limit'), t('u.kmh', { n: e.maxKmh ?? 0 }), 'estimated')}</table>${users.length ? `<h3>${t('line.services')}</h3>${users.map((s) => svcButton(v, s)).join('')}` : ''}`;
+  if (e.system === 'road' || e.system === 'cable') return `<h2>${t(e.system === 'cable' ? 'line.cable' : 'line.coach')}</h2><p>${a && b ? t('line.between', { a: esc(a), b: esc(b) }) : ''}</p><table>${row(t('line.length'), t('u.km', { n: fixed(e.km, 1) }), e.src.km)}${row(t('line.limit'), t('u.kmh', { n: e.maxKmh ?? 0 }), 'estimated')}</table>${users.length ? `<h3>${t('line.services')}</h3>${users.map((s) => svcButton(v, s)).join('')}` : ''}`;
   return `<h2>${esc(e.line || t('line.unnamed'))}</h2><p>${a && b ? t('line.between', { a: esc(a), b: esc(b) }) : a || b ? t('line.next', { a: esc(a || b) }) : t('line.junctions')}</p><table>
     ${row(t('d.status'), t(K('status.' + e.status)), e.src.status)}${row(t('line.length'), t('u.km', { n: fixed(e.km, 1) }), e.src.km)}${row(t('line.track'), t(e.tracks === 4 ? 'line.four' : e.tracks === 2 ? 'line.double' : 'line.single'), e.src.tracks)}
     ${row(t('line.wire'), t(K('pw.k.' + powerOf(e))), powerOf(e) === 'dc750' ? 'estimated' : e.src.electrified)}${row(t('line.gauge'), e.gaugeMm ? `${int(e.gaugeMm)} mm` : t('line.unknown'), e.gaugeMm ? e.src.gaugeMm : undefined)}
@@ -183,7 +183,7 @@ function stopsForm(g: Game, s: ServiceSpec) {
   const all = possibleStops(g, s.stops); if (all.length < 3) return `<p>${s.stops.map((x) => esc(stationName(g, x))).join(', ')}</p>`;
   return `<form id="stops" class="stops">${all.map((id) => { const end = id === s.stops[0] || id === s.stops[s.stops.length - 1]; return `<label class="check"><input type="checkbox" name="stop" value="${id}" ${s.stops.includes(id) ? 'checked' : ''} ${end ? 'disabled' : ''}> ${esc(stationName(g, id))}</label>`; }).join('')}<div class="row"><button>${t('e.saveStops')}</button></div></form>`;
 }
-export const stockOptions = (cur: StockId, freight: boolean, wide = false) => (Object.keys(STOCK) as StockId[]).filter((k) => STOCK[k].freight === freight && (!STOCK[k].gauge || wide || k === cur)).map((k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${stockName(k)}</option>`).join('');
+export const stockOptions = (cur: StockId, freight: boolean, wide = false) => (Object.keys(STOCK) as StockId[]).filter((k) => STOCK[k].freight === freight && (k !== 'cabin' && cur !== 'cabin' || k === cur) && (!STOCK[k].gauge || wide || k === cur)).map((k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${stockName(k)}</option>`).join('');
 function serviceView(v: View, s: ServiceSpec, err: string) {
   const g = v.game, m = g.state.regions[s.region].reports.at(-1)?.byService[s.id], fr = STOCK[s.stock].freight, f = g.forecast(s.region), d = f.demand.services[s.id], c = f.shape[s.id], fare = g.fare(s), on = s.status === 'running';
   const live = v.live?.filter((x) => x.service === s.id);

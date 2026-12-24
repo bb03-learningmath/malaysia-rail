@@ -37,7 +37,7 @@ export const TERMS: Record<string, { price: number; need: number }> = { // [I]
 export const DEAL6 = { rounds: 3, warranty: 2, longWarranty: 5, careYears: 8, careKeep: 0.8, spareParts: 6, optionYears: 6, optionShare: 0.5, localGoodwill: 6, knowShop: 0.95 }; // [I]
 /** Share of a passenger train that the federal ministry pays. */
 export const TRAIN_GRANT = { base: 0.5, perPoint: 0.004, max: 0.7, min: 0.25, voteYear: 0.08 }; // [I]
-export const USED = { every: 182, offers: 3, price: 0.3, days: 150, regauge: 0.03, faults: 1.35, keep: 1.3, age: [13, 26], from: 5 }; // [I]
+export const USED = { every: 182, offers: 3, price: 0.3, days: 150, faults: 1.35, keep: 1.3, age: [13, 26], from: 5 }; // [I]
 export const REFIT = { price: 0.17, days: 120, to: 93, faults: 0.8, keep: 0.88, again: 10 * 365 }; // [E] price, [I] effects
 export const LEASE = { years: 5, factor: 0.8, max: 10 };        // [I] a fixed term is cheaper by the month
 export const OLD = { from: 25, perYear: 0.02, sell: 0.45, life: 40 }; // [E] trains cost more to keep with age

@@ -9,7 +9,7 @@ import * as W from '../src/sim/factory';
 import * as N from '../src/sim/final';
 import * as F from '../src/sim/fleet';
 import type { Game } from '../src/sim/game';
-import { changesFor, firstService, LINE_IDS, lineData, waitsFor } from '../src/sim/lines';
+import { changesFor, firstService, STORY_IDS, lineData, waitsFor } from '../src/sim/lines';
 import { live, propose } from '../src/sim/projects';
 import { deserialize, serialize } from '../src/sim/save';
 import { fresh, net, run } from './world';
@@ -64,7 +64,7 @@ describe('factory accounts', () => {
 
 describe('the later lines', () => {
   it('join what is there, have texts, and can be laid on the map one after the other', () => {
-    const g = rich(11), late = LINE_IDS.filter((l) => !['cross', 'mersing', 'pontian', 'dickson', 'melaka', 'sitiawan', 'tuaran', 'sipitang', 'kidurong', 'miri', 'serian'].includes(l)); expect(late).toHaveLength(13); expect(waitsFor(g, 'endau')).toBe('kotatinggi');
+    const g = rich(11), late = STORY_IDS.filter((l) => !['cross', 'mersing', 'pontian', 'dickson', 'melaka', 'sitiawan', 'tuaran', 'sipitang', 'kidurong', 'miri', 'serian'].includes(l)); expect(late).toHaveLength(13); expect(waitsFor(g, 'endau')).toBe('kotatinggi');
     for (const l of ['cross', 'pontian', 'dickson', 'melaka', 'sitiawan', ...late] as const) { expect(isKey('nl.why.' + l)).toBe(true); expect(waitsFor(g, l), l).toBeNull(); const how = lineData(g, l).coach ? 'coach' : 'rail'; g.state.changes.push(...changesFor(g, l, how === 'coach' ? 'bus' : 'new', how)); g.remap(); for (const s of lineData(g, l).stops) expect(g.graph.stations.has(s.id), s.id).toBe(true); const s = firstService(g, l, how); expect(g.validate({ ...s, fare: 'x' }, { base: 1, perKm: 0.1 }), l + s.stops.join()).toMatchObject({ ok: true }); }
     expect(g.graph.stations.get('s122')!.kind).toBe('station');
   });
@@ -85,7 +85,7 @@ describe('the network and the last test', () => {
 });
 
 it('saves the factory and takes saves from Milestone 6', () => {
-  const g = rich(16); works(g, 4); W.setSteady(g, 'peninsula', 'shuttleDmu', 2); const back = deserialize(serialize(g.state), net); expect(back.factory).toEqual(g.state.factory); const o = JSON.parse(serialize(g.state)); delete o.factory; delete o.last6; delete o.help.works; delete o.acts.won5; delete o.acts.won7; o.version = 8; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(11); expect(up.factory.stage).toBe(0); expect(up.last6.state).toBe('none'); g.load(up); run(g, 2);
+  const g = rich(16); works(g, 4); W.setSteady(g, 'peninsula', 'shuttleDmu', 2); const back = deserialize(serialize(g.state), net); expect(back.factory).toEqual(g.state.factory); const o = JSON.parse(serialize(g.state)); delete o.factory; delete o.last6; delete o.help.works; delete o.acts.won5; delete o.acts.won7; o.version = 8; const up = deserialize(JSON.stringify(o), net); expect(up.version).toBe(12); expect(up.factory.stage).toBe(0); expect(up.last6.state).toBe('none'); g.load(up); run(g, 2);
 });
 
 it('an old save keeps its progress when the levels go from 500 to 750', () => {

@@ -11,12 +11,12 @@ import { tonnesIn } from './freight';
 import { localRiders } from './city';
 import type { Game } from './game';
 import { regionOpen } from './progress';
-import { LINE_IDS, lineData } from './lines';
+import { STORY_IDS, lineData } from './lines';
 import { resultOf } from './support';
 import type { LineId, MonthReport } from './types';
 
 type Act = 2 | 3 | 4;
-const stops = (g: Game, a: Act) => new Set(LINE_IDS.filter((l) => LINES.act[l] === a).flatMap((l) => lineData(g, l).stops.map((s) => s.id)));
+const stops = (g: Game, a: Act) => new Set(STORY_IDS.filter((l) => LINES.act[l] === a).flatMap((l) => lineData(g, l).stops.map((s) => s.id)));
 const calls = (g: Game, id: string) => g.state.services.some((s) => s.status === 'running' && s.fare && s.stops.includes(id));
 const last = (g: Game, l: LineId) => { const s = lineData(g, l).stops; return s[s.length - 1].id; };
 const idOf = (g: Game, name: string) => [...g.graph.stations.values()].find((s) => s.name === name && s.playable)?.id ?? '';
@@ -27,7 +27,7 @@ export const actRiders = (g: Game, a: Act) => (a === 4 ? actServices(g, 4).reduc
 export function actStep(g: Game, id: string): boolean {
   const st = g.state;
   switch (id) {
-    case 'case2': return LINE_IDS.some((l) => LINES.act[l] === 2 && !!st.lines[l]?.study);
+    case 'case2': return STORY_IDS.some((l) => LINES.act[l] === 2 && !!st.lines[l]?.study);
     case 'west': return calls(g, last(g, 'cross'));
     case 'sea': return calls(g, last(g, 'mersing')) && !!st.hubs[idOf(g, 'Kluang')];
     case 'pontian': return calls(g, last(g, 'pontian'));

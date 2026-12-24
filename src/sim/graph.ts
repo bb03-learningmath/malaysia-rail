@@ -10,7 +10,8 @@ export function haversineKm(lon1: number, lat1: number, lon2: number, lat2: numb
 }
 
 /** What a vehicle can run on: any track, only track with wire, or the road. */
-export type Way = boolean | 'road';
+/** Rails (with wire or not), roads for coaches, or cableways. */
+export type Way = boolean | 'road' | 'cable';
 export class RailGraph {
   readonly nodes = new Map<string, NetNode>();
   readonly edges = new Map<string, Edge>();
@@ -52,7 +53,7 @@ export class RailGraph {
       if (u === to) break;
       for (const step of this.adj.get(u) ?? []) {
         const e = step.edge;
-        if (e.status !== 'open' || !e.playable || (way === 'road') !== (e.system === 'road') || (way === true && !e.electrified)) continue;
+        if (e.status !== 'open' || !e.playable || (way === 'road') !== (e.system === 'road') || (way === 'cable') !== (e.system === 'cable') || (way === true && !e.electrified)) continue;
         const v = step.forward ? e.b : e.a;
         const d = dist.get(u)! + e.km;
         if (d < (dist.get(v) ?? Infinity)) { dist.set(v, d); prev.set(v, { node: u, step }); heap.push(d, v); }

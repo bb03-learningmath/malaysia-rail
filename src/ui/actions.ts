@@ -20,6 +20,7 @@ import { patternOf, setLast, setLive, setTicket } from '../sim/last';
 import { runThrough, startFinal, stopFinal } from '../sim/final';
 import { worksAct, type WorksPlan } from './factory';
 import { fleetAct, type FleetPlan } from './fleet';
+import { cableGear, setBorder } from '../sim/cable';
 import { answerOutage } from '../sim/volt';
 import type { CareId, Deal, LineId, MeasureId, RegionId, UpgradeId } from '../sim/types';
 
@@ -55,6 +56,7 @@ export function act(g: Game, region: RegionId, [what, a = '', b = '', c = '', d 
     case 'ticket': return setTicket(g, +a as 0);
     case 'live': return setLive(g, a === '1');
     case 'pattern': return g.editService(a, patternOf(+b as 60));
+    case 'cableGear': return cableGear(g, a as LineId); case 'border': return setBorder(g, a === '1');
     case 'coach': return propose(g, 'coach', [a], undefined, { lanes: b === '1' });
     case 'lineRun': { const s = firstService(g, a as LineId, b as 'rail'); return g.addService({ region: s.region, stock: s.stock, stops: s.stops, tripsPerDay: s.tripsPerDay, base: 1.5, perKm: 0.11 }); }
     case 'hub': return setHub(g, a, b === '1');

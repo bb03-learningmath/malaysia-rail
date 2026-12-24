@@ -11,9 +11,11 @@ s3 = fs.S3FileSystem(anonymous=True, region='us-west-2', tls_ca_file_path=os.env
 BOX = {'pen': (100.0, 1.2, 103.95 + 0.3, 6.75), 'sabah': (115.4, 4.9, 116.3, 6.15)}
 # Roads and land use for the lines in Sabah and Sarawak.
 MORE = {'kk': (115.4, 4.85, 116.4, 6.35), 'btu': (112.85, 3.0, 114.15, 4.55), 'kch': (110.1, 1.0, 110.8, 1.75)}
+# Milestone 9: all of Sabah, Sarawak from Sematan to Bintulu, and the south-east of Johor. Protected areas as well.
+WIDE = {'sab': (115.3, 4.1, 118.8, 7.05), 'swk': (109.55, 0.95, 113.25, 3.45), 'joh': (103.35, 1.25, 104.4, 2.75)}
 def get(theme, typ, cols, extra, name, more=False):
     d = ds.dataset(f'overturemaps-us-west-2/release/{rel}/theme={theme}/type={typ}/', filesystem=s3, format='parquet')
-    for k, (x0, y0, x1, y1) in {**({} if more == 'only' else BOX), **(MORE if more else {})}.items():
+    for k, (x0, y0, x1, y1) in (WIDE if more == 'wide' else {**({} if more == 'only' else BOX), **(MORE if more else {})}).items():
         f = (pc.field('bbox', 'xmin') < x1) & (pc.field('bbox', 'xmax') > x0) & (pc.field('bbox', 'ymin') < y1) & (pc.field('bbox', 'ymax') > y0)
         if extra is not None: f = f & extra
         t = d.to_table(filter=f, columns=[c for c in cols if c in d.schema.names or c == 'bbox'])
@@ -22,6 +24,10 @@ what = sys.argv[3:] or ['rail', 'road', 'use', 'infra', 'build']
 if what == ['more']:
     get('transportation', 'segment', ['id', 'geometry', 'class', 'connectors'], (pc.field('subtype') == 'road') & pc.field('class').isin(['motorway', 'trunk', 'primary', 'secondary', 'tertiary']), 'road', 'only')
     get('base', 'land_use', ['id', 'geometry', 'subtype', 'class', 'names'], pc.field('class').isin(['school', 'university', 'college', 'hospital', 'industrial', 'retail', 'commercial']), 'use', 'only')
+if what == ['wide']:
+    get('transportation', 'segment', ['id', 'geometry', 'class', 'connectors'], (pc.field('subtype') == 'road') & pc.field('class').isin(['trunk', 'primary', 'secondary', 'tertiary']), 'road', 'wide')
+    get('base', 'land_use', ['id', 'geometry', 'subtype', 'class', 'names'], pc.field('class').isin(['school', 'university', 'college', 'hospital', 'industrial', 'retail', 'commercial']), 'use', 'wide')
+    get('base', 'land_use', ['id', 'geometry', 'subtype', 'class', 'names'], pc.field('subtype') == 'protected', 'park', 'wide')
 if 'rail' in what: get('transportation', 'segment', ['id', 'geometry', 'subtype', 'class', 'connectors', 'rail_flags', 'names'], pc.field('subtype') == 'rail', 'rail')
 if 'road' in what: get('transportation', 'segment', ['id', 'geometry', 'class', 'connectors', 'road_flags', 'names'], (pc.field('subtype') == 'road') & pc.field('class').isin(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'service']), 'road', True)
 if 'use' in what: get('base', 'land_use', ['id', 'geometry', 'subtype', 'class', 'names'], pc.field('class').isin(['school', 'university', 'college', 'hospital', 'industrial', 'retail', 'commercial']), 'use', True)

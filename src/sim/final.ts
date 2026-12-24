@@ -1,10 +1,11 @@
 /** Act 7: the layers of the network, small towns, trains that run through a city, and the last test, in which the railway has to work without the player. */
+import { onRails } from '../config/balance';
 import { ACT7, FINAL, FINAL_XP, LAYER, LAYERS, SHARED, SUITS, THROUGH, TOPICS6, TOWN_BELOW, type Layer } from '../config/m7';
 import { cityLoad } from './city';
 import { crewNeed, techsNeeded } from './fleet';
 import { stockOf } from './demand';
 import type { Game, Result } from './game';
-import { LINE_IDS, lineData } from './lines';
+import { STORY_IDS, lineData } from './lines';
 import { trust } from './projects';
 import type { BusRoute, FinalState, RegionId, ServiceSpec } from './types';
 
@@ -16,7 +17,7 @@ export interface LayerUse { id: string; layer: Layer; km: number; good: boolean 
 const running = (g: Game) => REGS.flatMap((r) => g.services(r).filter((s) => s.status === 'running' && s.fare));
 /** Which layer a train belongs to, by its length, its stops and how often it runs. */
 export function layerOf(g: Game, s: ServiceSpec): Layer | null {
-  if (s.stock === 'coach') return 'bus'; const sh = g.forecast(s.region).shape[s.id]; if (!sh || s.stops.length < 2) return null; const km = sh.km / Math.max(1, sh.trains), gap = km / (s.stops.length - 1);
+  if (!onRails(s.stock)) return 'bus'; const sh = g.forecast(s.region).shape[s.id]; if (!sh || s.stops.length < 2) return null; const km = sh.km / Math.max(1, sh.trains), gap = km / (s.stops.length - 1);
   if (km >= LAYER.farKm) return 'intercity'; if (s.tripsPerDay >= LAYERS.commuter.trips * 0.6 && km <= LAYER.commuterKm) return 'commuter'; return km >= LAYER.nearKm && gap >= LAYER.spacing ? 'express' : 'regional';
 }
 const punctual = (g: Game, s: ServiceSpec) => g.forecast(s.region).onTime[s.id] ?? 0;
@@ -32,7 +33,7 @@ export const layerMean = (g: Game) => { const v = Object.values(layerScores(g));
 /** Towns on any of the lines that could be built, with fewer people than a city. */
 export function towns(g: Game): { id: string; name: string; served: boolean }[] {
   const seen = new Map<string, { id: string; name: string; served: boolean }>(), on = new Set(running(g).flatMap((s) => s.stops));
-  for (const l of LINE_IDS) for (const s of lineData(g, l).stops) if (s.pop[1] < TOWN_BELOW) seen.set(s.id, { id: s.id, name: s.name, served: on.has(s.id) }); return [...seen.values()];
+  for (const l of STORY_IDS) for (const s of lineData(g, l).stops) if (s.pop[1] < TOWN_BELOW) seen.set(s.id, { id: s.id, name: s.name, served: on.has(s.id) }); return [...seen.values()];
 }
 export const townShare = (g: Game) => { const t = towns(g); return t.filter((x) => x.served).length / Math.max(1, t.length); };
 
@@ -43,7 +44,7 @@ export function sizeOf(g: Game, b: BusRoute): { lo: number; hi: number; suits: [
 export function trainSize(g: Game, s: ServiceSpec) { const f = g.forecast(s.region), hours = Math.max(1, (s.lastDep - s.firstDep) / 60), perHour = s.tripsPerDay / hours, load = (f.demand.services[s.id]?.peakLoad ?? 0) * perHour; return { load, cap: perHour * stockOf(s).capacity, perHour, suits: SUITS.sbahn }; }
 /** Trains an hour each way on a section, against what it can carry with mixed or equal traffic. */
 export function trackUse(g: Game, s: ServiceSpec): { trains: number; room: number; mixed: boolean } {
-  const way = g.graph.routeVia(s.stops, stockOf(s).electric); let worst = { trains: 0, room: SHARED.alone, mixed: false }; if (!way) return worst; const all = running(g).filter((x) => x.region === s.region && x.stock !== 'coach'), on = new Map<string, ServiceSpec[]>();
+  const way = g.graph.routeVia(s.stops, stockOf(s).electric); let worst = { trains: 0, room: SHARED.alone, mixed: false }; if (!way) return worst; const all = running(g).filter((x) => x.region === s.region && onRails(x.stock)), on = new Map<string, ServiceSpec[]>();
   for (const x of all) for (const { edge } of g.graph.routeVia(x.stops, stockOf(x).electric)?.steps ?? []) (on.get(edge.id) ?? on.set(edge.id, []).get(edge.id)!).push(x);
   for (const { edge } of way.steps) { const list = on.get(edge.id) ?? [], trains = sum(list.map((x) => x.tripsPerDay / Math.max(1, (x.lastDep - x.firstDep) / 60))), mixed = new Set(list.map((x) => layerOf(g, x))).size > 1, room = (edge.tracks === 4 ? 2 : edge.tracks === 2 ? 1 : 0.25) * (mixed && edge.tracks !== 4 ? SHARED.mixed : SHARED.alone); if (trains / room > worst.trains / worst.room) worst = { trains, room, mixed }; }
   return worst;
@@ -53,7 +54,7 @@ export function trackUse(g: Game, s: ServiceSpec): { trains: number; room: numbe
 export interface Pair { a: string; b: string; at: string; stops: string[]; change: number }
 /** Two trains that end at the same station and could be one. */
 export function pairs(g: Game, r: RegionId): Pair[] {
-  const list = running(g).filter((s) => s.region === r && s.stock !== 'coach' && s.stops.length >= 2), out: Pair[] = [], f = g.forecast(r);
+  const list = running(g).filter((s) => s.region === r && onRails(s.stock) && s.stops.length >= 2), out: Pair[] = [], f = g.forecast(r);
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const p = meet(list[i], list[j]); if (!p || stockOf(list[i]).electric !== stockOf(list[j]).electric || (stockOf(list[i]).gauge ?? 1000) !== (stockOf(list[j]).gauge ?? 1000)) continue; const way = g.graph.routeVia(p.stops, stockOf(list[i]).electric); if (!way || way.km > LAYER.commuterKm * 1.5) continue; out.push({ a: list[i].id, b: list[j].id, ...p, change: Math.round(f.demand.changes[p.at] ?? 0) }); }
   return out.sort((x, y) => y.change - x.change).slice(0, 6);
 }
@@ -85,7 +86,7 @@ const costs = (g: Game, r: RegionId) => { const t = g.state.regions[r].reports.a
 /** How the railway stands on its own, 0 to 100 for each topic. */
 export function scores(g: Game): Record<string, number> {
   const st = g.state, f = st.last6, month = Math.max(1, sum(REGS.map((r) => costs(g, r)))), cash = sum(REGS.map((r) => st.regions[r].cash)), rs = running(g), on = f.days ? f.onTime / f.days : 0.9 * (rs.length ? sum(rs.map((s) => punctual(g, s))) / rs.length : 0);
-  const used = new Set(rs.filter((s) => s.stock !== 'coach').flatMap((s) => g.graph.routeVia(s.stops, stockOf(s).electric)?.steps.map((x) => x.edge.id) ?? [])), conds = [...used].flatMap((e) => st.edgeCondition[e]?.track.now ?? []), trains = st.trains.filter((t) => t.status !== 'retired').map((t) => t.condition.now), cond = (sum(conds) / Math.max(1, conds.length) + sum(trains) / Math.max(1, trains.length)) / 2;
+  const used = new Set(rs.filter((s) => onRails(s.stock)).flatMap((s) => g.graph.routeVia(s.stops, stockOf(s).electric)?.steps.map((x) => x.edge.id) ?? [])), conds = [...used].flatMap((e) => st.edgeCondition[e]?.track.now ?? []), trains = st.trains.filter((t) => t.status !== 'retired').map((t) => t.condition.now), cond = (sum(conds) / Math.max(1, conds.length) + sum(trains) / Math.max(1, trains.length)) / 2;
   const at = [...new Set(rs.flatMap((s) => s.stops))].map((x) => st.trust[x] ?? 50), need = sum(REGS.map((r) => crewNeed(g, r) + techsNeeded(g, r))), have = sum(REGS.map((r) => Math.min(crewNeed(g, r), st.fleet.crew[r].drivers) + Math.min(techsNeeded(g, r), st.fleet.crew[r].techs)));
   const bad = st.past.filter((p) => p.day > st.day - 365 && ['avoid.condition', 'avoid.inspect', 'avoid.train'].includes(p.avoid.key)).length;
   return { money: Math.round(clamp((cash / month) * 50)), ontime: Math.round(clamp(((on - 0.55) / 0.35) * 100)), care: Math.round(clamp(((cond - 40) / 45) * 100)), trust: Math.round(clamp((sum(at) / Math.max(1, at.length)) * 1.3)), staff: Math.round(clamp((need ? have / need : 1) * 100)), safety: Math.round(clamp(100 - bad * 6)), access: Math.round(clamp(townShare(g) * 110)) };

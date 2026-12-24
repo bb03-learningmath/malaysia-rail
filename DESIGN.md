@@ -5,9 +5,9 @@ projects, building them, and keeping trains and track in order. New readers shou
 
 This file merges two briefs from the game's owner: the original prompt, and additions of 24 December 2026. It is the single source of truth. Where Part E differs from Part D, Part E wins.
 Parts A to C were approved on 24 December 2026, including the slower speeds. Part D holds the requirements. Part E records later
-changes from `docs/chat-essentials.md` and was approved the same day, except E9. That section records later items. Its first group (electric metre-gauge lines, power outages and station features) was built as Milestone 8. The rest, such as more lines, cableways and a train museum, waits for the owner. The additions are kept in `docs/design-additions.md`.
+changes from `docs/chat-essentials.md` and was approved the same day, except E9. That section records later items. Its first group (electric metre-gauge lines, power outages and station features) was built as Milestone 8. More lines and cableways followed as Milestone 9, and the train museum with new ways to buy trains as Milestone 10. The rest, which covers the wider economy, freight near homes and workers, waits for the owner. The additions are kept in `docs/design-additions.md`.
 
-**What is built:** Milestones 1 to 8 (Part B). README.md describes the game as it plays today.
+**What is built:** Milestones 1 to 10 (Part B). README.md describes the game as it plays today.
 
 # Part A. Contradictions and how they are resolved
 
@@ -157,6 +157,20 @@ The story takes about 27 hours of running time, and steady play brings level 750
 5. Saves from earlier versions still load. A line that was built or agreed as diesel or in 1,435 mm stays as it was, and a line that goes on from a 1,435 mm one is built in 1,435 mm.
 
 Choices made while building, confirmed by the owner: closed lines that the player reopens, such as Tampin to Melaka, are electric too. Metros the player builds are exempt from the gauge rule, and the existing urban and airport lines stay as they are.
+
+**Milestone 9, more lines and cableways: done on 24 December 2026**
+1. 23 more lines to build. Together with the 24 from earlier milestones they make up the eleven long lines that E9 lists. The new ones are extra: no act asks for them. The stretch from Kluang to Mersing, until then only a coach, can now be a railway. The coast between Kota Tinggi and Mersing has its own line beside the inland one, and the player can build either or both.
+2. Routes through mountains with tunnels and long bridges, held to a slope of 25 in 1,000. The map script (`scripts/data/9_build_lines.py`) also counts the length through protected land, which makes the environment stage longer.
+3. A state border on the line to Lawas. The line crosses from Sabah into Sarawak, so both states have to agree on who pays and who runs it. Sabah and Sarawak check the papers of travellers, either at the border or before boarding (`src/sim/cable.ts`).
+4. A cableway from Ranau to Kundasang, compared with a coach. The study shows why a railway cannot make the climb. It stops for wind, lightning and a yearly check. All its figures are invented.
+5. The station of Mersing is about 700 m from the jetty and serves it. Lundu serves Stunggang, about 2 km away. Shops and housing estates that carry company names have neutral names in the game: Desa Tebrau for AEON Tebrau/IKEA, and Taman Sutera for Sutera Mall. Taman Scientex is left out, because it is close to the halts at Bandar Baru Seri Alam and Pasir Putih.
+
+**Milestone 10, train museum and buying trains: done on 24 December 2026**
+1. A museum with a metre gauge wing and a standard gauge wing (`src/data/museum.ts`). Real trains are shown with maker and year, a source, and the label unverified. They cannot be ordered. The standard gauge wing is only for reading, because the player's lines are metre gauge.
+2. Ten invented designs to order in the museum. Each is better at some things and worse at others than the usual train of its kind.
+3. Joint orders with three invented railways, one of them on 1,067 mm track, whose trains get other wheelsets. Four groups of old trains also wait in store, and each group can be restored once in a game (`src/sim/museum.ts`).
+4. Nine checks for whether a train fits: gauge, width and height, axle load, platform height, couplers, wire, signals, climate and spare parts. A used train must have its gauge, platform height and signals changed where they differ. Changes to couplers and climate can be left out, and then it breaks down more.
+5. At most 50 types of train, counted over trains in service and on order. A type from a family the agency already has costs less to add and to keep.
 
 # Part C. Milestone 1 data model changes
 
@@ -661,7 +675,7 @@ These are the English counts in a window 1,440 pixels wide, without the closed d
 
 ## E9. New items from the updated essentials file
 
-Recorded on 24 December 2026 from [docs/chat-essentials.md](docs/chat-essentials.md), sections 1, 2 and Part A. **Status:** the items with proposed Milestone 8 were approved and built the same day, see Part B. The others are recorded and not approved for building. Rows marked **built** are done. The first table and the one on station features describe the game as it was before Milestone 8. Two files support this section: [docs/ktmb-fleet.md](docs/ktmb-fleet.md), a list of real train classes, and [the map of the eleven lines](docs/maps/malayan-rail-proposed-lines.png), drawn by `docs/maps/map-proposed-lines.py`. That script also needs a coastline file, `land.json`, which is not in the repository.
+Recorded on 24 December 2026 from [docs/chat-essentials.md](docs/chat-essentials.md), sections 1, 2 and Part A. **Status:** the items with proposed Milestones 8, 9 and 10 were approved and built the same day, see Part B. The items for Milestone 11 are recorded and not approved for building. Rows marked **built** are done. The first table and the one on station features describe the game as it was before Milestone 8. Two files support this section: [docs/ktmb-fleet.md](docs/ktmb-fleet.md), a list of real train classes, and [the map of the eleven lines](docs/maps/malayan-rail-proposed-lines.png), drawn by `docs/maps/map-proposed-lines.py`. That script also needs a coastline file, `land.json`, which is not in the repository.
 
 Item numbers from A1 to A17 are those of the essentials file, not parts of this one. When this was recorded, Milestones 1 to 7 were finished, so new work needed new milestones. Four were proposed: 8 for track, power and stations, 9 for lines and cableways, 10 for trains and the museum, and 11 for the economy and workers.
 
@@ -673,12 +687,12 @@ Item numbers from A1 to A17 are those of the essentials file, not parts of this 
 | Electric from opening (A11) | New railways open with 25 kV overhead wire, new trams with 750 V DC. Diesel services can be upgraded in stages | Wire on a new line is an option, off by default. Trams have no power supply in the model | 4, 6 | 8, **built** |
 | Power outages (A11) | Random local outages that repeat with the same game seed and can be switched off. The player can hold trains, switch to a backup feed, send a rescue engine, run buses, inform passengers, and invest later | The points in the Peninsula that feed the wires fail at random, repeatable with the seed, and trains there crawl for one to three days. Buying a second supply, which is the backup feed, prevents it. There is no switch and no other answer | 6 | 8, **built** |
 | Station features (A13) | Separate small upgrades for halts and interchanges, and lifts that can break | See "Station features" below | 3 | 8, **built** |
-| Lines 7 to 11 (A5) | Western Sarawak, Kuching-Miri, Lawas-Kota Kinabalu, Kota Kinabalu-Kudat, Kota Kinabalu-East Sabah | See "The eleven lines" below | 4, 7 | 9 |
-| Missing parts and new stops of lines 1 to 6 (A5) | Senai Airport, Taman Gaya, Gelang Patah and others | Partly there. See "The eleven lines" below | 4, 7 | 9 |
-| Cableways, Sabah only (A15) | A feeder for steep places, first at Kundasang, compared with rail and with a bus | Nothing | 4 | 9, with line 11 |
-| Train museum (A16) | A catalogue in two wings, metre and standard gauge, with real classes to read about and invented trains to order | Orders are placed in the Trains tab, for general types | 6 | 10 |
-| Buying trains (A17) | New, joint order, local assembly, lease, used or rebuilt, with checks that a train fits | All routes except the joint order. Gauge, wire and axle load are checked, and platform length when a train is made longer. The outline of the train, platform height, couplers, signalling and climate are not | 6, 7 | 10 |
-| At most 50 train types (A17) | A limit on types, not on the number of trains, with families that share parts | 8 general types and no limit | 6 | 10 |
+| Lines 7 to 11 (A5) | Western Sarawak, Kuching-Miri, Lawas-Kota Kinabalu, Kota Kinabalu-Kudat, Kota Kinabalu-East Sabah | See "The eleven lines" below | 4, 7 | 9, **built** |
+| Missing parts and new stops of lines 1 to 6 (A5) | Senai Airport, Taman Gaya, Gelang Patah and others | Partly there. See "The eleven lines" below | 4, 7 | 9, **built** |
+| Cableways, Sabah only (A15) | A feeder for steep places, first at Kundasang, compared with rail and with a bus | Nothing | 4 | 9, **built** |
+| Train museum (A16) | A catalogue in two wings, metre and standard gauge, with real classes to read about and invented trains to order | Orders are placed in the Trains tab, for general types | 6 | 10, **built** |
+| Buying trains (A17) | New, joint order, local assembly, lease, used or rebuilt, with checks that a train fits | All routes except the joint order. Gauge, wire and axle load are checked, and platform length when a train is made longer. The outline of the train, platform height, couplers, signalling and climate are not | 6, 7 | 10, **built** |
+| At most 50 train types (A17) | A limit on types, not on the number of trains, with families that share parts | 8 general types and no limit | 6 | 10, **built** |
 | Economy (A14) | Warnings of booms, recessions and changes in prices and interest, with choices and a calm mode | Diesel, electricity and exchange rates move. The basic interest rate does not. There are no booms, recessions or calm mode | 5, 6 | 11 |
 | Freight near homes (A14) | Freight only after a customer signs. Compare loops, night paths and separate routes | New goods traffic starts with a contract. The comparison is missing | 4 | 11 |
 | Workers (A14) | Migrant and local workers, fair recruitment, welfare, apprentices, responsibility for subcontractors | Drivers and technicians are hired and trained. The rest is missing | 6 | 11 |
@@ -687,14 +701,14 @@ All figures for cableways are invented until they are researched. The owner's es
 
 ### The eleven lines
 
-All eleven are invented and none is guaranteed. The middle column lists what the player can build.
+All eleven are invented and none is guaranteed. The table shows the state before Milestone 9, which added the missing parts.
 
-| Line | In the game | Missing |
+| Line | In the game before Milestone 9 | Missing before Milestone 9 |
 |---|---|---|
 | 1 Cross-Johor | Rail from Kluang to Batu Pahat, a timed coach to Mersing | Rail from Kluang to Mersing, Mersing Jetty |
 | 2 West Coast | Rail from Kempas Baru to Pontian, Batu Pahat to Melaka, and Melaka to Port Dickson and Seremban | Pontian to Batu Pahat; Skudai and Senai Airport |
 | 3 Northern | Sungai Petani to Tanah Merah, and the Kulim branch | The Rantau Panjang branch as a project |
-| 4 True East Coast | Kempas Baru to Kota Tinggi, Mersing, Endau and Kuantan, inland by way of Jemaluang. Coaches to Bandar Penawar, Tanjung Sedili and Muadzam Shah | The coastal route by way of Tanjung Sedili; Taman Sri Saujana, Taman Gaya, AEON Tebrau/IKEA and Johor Jaya. "AEON Tebrau/IKEA" needs a neutral name in the game |
+| 4 True East Coast | Kempas Baru to Kota Tinggi, Mersing, Endau and Kuantan, inland by way of Jemaluang. Coaches to Bandar Penawar, Tanjung Sedili and Muadzam Shah | The coastal route by way of Tanjung Sedili; Taman Sri Saujana, Taman Gaya, AEON Tebrau/IKEA and Johor Jaya. "AEON Tebrau/IKEA" needs a neutral name |
 | 5 Johor X | The Kukup branch | The branch to the Port of Tanjung Pelepas for passengers, Desaru, Pengerang, and new urban stops (A5) |
 | 6 North West Coast | Klang to Teluk Intan, Sitiawan and Taiping | Setia Alam |
 | 7 Western Sarawak | Nothing | All of it |
@@ -703,7 +717,7 @@ All eleven are invented and none is guaranteed. The middle column lists what the
 | 10 Kota Kinabalu-Kudat | Kota Kinabalu to Tuaran | Tuaran to Kudat |
 | 11 Kota Kinabalu-East Sabah | Nothing | All of it, with the branches to Tawau and Semporna |
 
-The data model can hold the track, stops and slopes of all these lines. Each needs an entry in `public/data/lines.json`, which `scripts/data` makes from map data. Only the state border at Sindumin, on line 9, and the cableways need new fields.
+The data model can hold the track, stops and slopes of all these lines. Each needs an entry in `public/data/lines.json`, which `scripts/data` makes from map data. The state border at Sindumin, on line 9, and the cableways needed new fields, which Milestone 9 added.
 
 ### Station features
 
@@ -727,12 +741,12 @@ The data model can hold the track, stops and slopes of all these lines. Each nee
 
 ### Questions for the owner
 
-Questions 1 to 3 are answered. The others are open.
+Questions 1 to 3 are answered. For questions 4 to 7 the game uses the answers in brackets until the owner decides.
 
 1. Should Milestone 8 come first, before any new line is added? **Yes. It is built.**
 2. Does "electric from opening" also cover closed lines that the player reopens, such as Tampin to Melaka? **Yes.**
 3. Do the metros that the player builds follow the metre gauge rule too? May the existing urban and airport lines stay as they are? **Metros are exempt from the rule, and the existing lines stay as they are.**
-4. Should the coastal route of line 4 replace the inland one by way of Jemaluang, or stand beside it as a choice?
-5. Are lines 7 to 11 needed to win Act 7, or extra?
-6. May the museum name real makers in its exhibits?
-7. Do trams, buses and the player's own design count towards the 50 types?
+4. Should the coastal route of line 4 replace the inland one by way of Jemaluang, or stand beside it as a choice? (Beside it, as a choice.)
+5. Are lines 7 to 11 needed to win Act 7, or extra? (The parts added in Milestone 9 are extra.)
+6. May the museum name real makers in its exhibits? (Yes, as history only, without logos or liveries.)
+7. Do trams, buses and the player's own design count towards the 50 types? (Trams, buses and cableway cabins do not count. The player's own design counts as one type.)

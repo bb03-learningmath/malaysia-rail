@@ -1,7 +1,7 @@
 # Restoring Malayan Rail
 
 A browser game about running a fictional rail agency in Peninsular Malaysia, Sabah and Sarawak.
-**Status:** eight milestones are built, and the story has a beginning and an end. Three more are proposed in DESIGN.md (E9). You run the
+**Status:** the game can be played, and the story has a beginning and an end. You run the
 existing network, rebuild stations, add new lines and city routes, buy trains, build your own trains, and play the seven chapters of the story, called
 acts. Test programs have played every act on its own. No person has played the game to the end yet.
 [DESIGN.md](DESIGN.md) has the full plan.
@@ -69,7 +69,7 @@ Sabah's existing trains are yours from the first day. If you finish an act befor
 The line from Kempas Baru to Pasir Gudang in southern Johor is paused, because it carried about six people a day. The real
 service is due to pause on 1 January 2027, the day the game starts. Win by reaching 500
 riders a day for three months in a row, with at least one feeder bus running and the Peninsula's cash above zero. The Story tab lists the steps.
-Each step below starts with the tab in the left panel where you do it.
+Each step below starts with the tab in the left panel where you do it, or **Map**.
 
 1. **Services:** under **South**, choose **Kempas Baru – Pasir Gudang**, set about 8 trips each way, save, and press **Restart service**. Few people ride until the first halt opens.
 2. **Projects:** propose halts (small stations) at Taman Daya, Bandar Baru Seri Alam and Pasir Putih. Each needs a study, talks with
@@ -133,7 +133,13 @@ There are five endings. The one you get depends on what your railway does best. 
 
 ### All lines
 
-Every railway you build has 1,000 mm track and overhead wire from the first day, and the price includes both. Its first timetable uses electric trains if the wire reaches every stop of the service, and diesel trains otherwise. Many existing lines have no wire. To run electric trains on one of them, on the map choose a piece of its track that touches a wire, and build the wire one piece at a time. Diesel trains can run under the wire.
+The Lines tab sorts the 47 lines you can build into eleven groups, such as West Coast or Kota Kinabalu to the east coast. Each line shows the act it belongs to. The 23 lines marked **extra** are not needed for any act. In the Peninsula they open when you win Act 3 or reach level 250. In Sabah and Sarawak they open with the region, at levels 250 and 500.
+
+- **Mountains:** some lines need long tunnels and bridges, because a train climbs at most 25 metres in a kilometre. The line's card lists their length, and any length through protected land. Protected land makes the environment stage longer.
+- **Cableway:** Kundasang in Sabah, 717 m above the nearest railway town, can have a coach or a cableway. A study compares them. Wind, lightning and a yearly check stop the cableway on some days, and landslides close the road on others. Better equipment halves the stops for weather.
+- **The way to Lawas:** the line crosses from Sabah into Sarawak, so both state governments have to agree to the terms. Every train waits 16 minutes while papers are checked. You can pay for checks before people board, which cuts the wait to 5 minutes.
+
+Every railway you build has 1,000 mm track, called metre gauge, and overhead wire from the first day, and the price includes both. Its first timetable uses electric trains if the wire reaches every stop of the service, and diesel trains otherwise. Many existing lines have no wire. To run electric trains on one of them, on the map choose a piece of its track that touches a wire, and build the wire one piece at a time. Diesel trains can run under the wire.
 
 A railway usually loses more money each year than a coach. The Money and Services tabs show where public support can cover part of a loss.
 
@@ -159,7 +165,11 @@ A railway usually loses more money each year than a coach. The Money and Service
 When a timetable needs more trains, the game leases them by the month. No act needs bought trains, except that Act 5 asks for one of your own design. Buying is slower but costs less in the long run. All of this is in the Trains tab.
 
 - **New trains (from level 20):** choose the kind, the number and any extras, and ask for offers. After three months, three invented builders answer. The table compares what each train costs over 30 years. Then choose the terms, such as penalties for delay, a longer warranty or paying in ringgit. Each demand uses up the builder's goodwill, and after three refusals it leaves. You pay in four parts, the ministry pays a share of passenger trains, and the trains arrive after two to three years.
-- **Faster ways:** used trains (from level 5) take about five months but break down more. A five-year hire costs less than a monthly lease. An older train of your own can be rebuilt.
+- **Buying together:** another railway may want the same kind of train. A joint order gets a lower price and cheaper upkeep, but takes 75 days longer to agree, leaves out special designs, and the partner may pull out.
+- **Faster ways:** used trains (from level 5) take five to seven months but break down more. A few old trains wait in store and can be restored. A five-year hire costs less than a monthly lease. An older train of your own can be rebuilt.
+- **Does it fit:** every train on offer is checked against nine points, such as track gauge, width, weight, platform height and signals. A used train may need changes, which cost money and time. Some changes are required. You can leave out the others, and then the train breaks down more. A train that is too wide cannot be bought.
+- **Train museum:** a button in the Trains tab opens it. One wing shows real metre gauge trains, the other real trains for 1,435 mm track, called standard gauge. Real trains cannot be ordered. The metre gauge wing also has ten invented designs that you can order.
+- **Types and families:** you can have at most 50 types of train, and any number of trains. Trains of the same kind from the same builder form a family and share parts, which makes a new type cheaper to add. Buses, trams and cableway cabins do not count. Your own design counts as a type.
 - **Depots and checks:** a depot has a fixed number of places. If you skip checks, trains wear down, and an inspector can stop them.
 - **Drivers, technicians and managers:** staff hire and train people in time unless you turn that off. You can also give four posts to invented managers, each with a different strength.
 - **Your own buses and trams:** they replace hired ones. Buses need places in the bus depot.
@@ -196,8 +206,13 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 - What the small station works do to waiting times and passenger numbers is estimated, not measured. In the station picture these works are plain boxes.
 - The electric trains for new lines are general types. Their prices are estimated, and no real train of 1,000 mm track was checked for Sabah or Sarawak.
 - Accidents are not simulated. Skipped checks lead to breakdowns and trains being stopped, never to injuries.
-- The routes the game suggests for feeder buses are drawn as straight lines. Only routes you draw yourself follow streets. Mersing and Kahang, the two stops of the coach line to the east coast, have no street map.
-- The 24 new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
+- The routes the game suggests for feeder buses are drawn as straight lines. Only routes you draw yourself follow streets.
+- The 47 new lines, their stops and their routes are invented. Costs are judged from public figures, which vary widely.
+- Nobody, and no test program, has played with the 23 extra lines for years at a time. Tests check that each one can be built and carries passengers.
+- Crocker Range Park in Sabah is missing from the map data for protected land, so the line to Ranau shows too little of it.
+- All figures for the cableway are invented. It is drawn as a line on the map, without pylons.
+- The checks for whether a train fits are simplified. Which used trains fail which check is decided by chance, not by real measurements.
+- The museum's facts come from encyclopedia pages and press reports, and some counts disagree. No entry was checked with the railways.
 - Trams and rapid buses are simplified: jams slow them, but single junctions, tram depots and accidents are not simulated.
 - A study assumes one simple timetable. Your own timetable can do much better or worse, mostly because trains wait for each other on single track.
 - The new railway across the strait to Singapore only changes how many people start a trip at JB Sentral. Its trains are not shown.
@@ -235,14 +250,16 @@ load one, switch between English and Malay, and list the keyboard shortcuts.
 |---|---|
 | `src/config/balance.ts` | Balance numbers for trains, riders and money, commented and tagged sourced, estimated or invented |
 | `src/config/works.ts` | The same for repairs, buses, projects, levels and Act 1 |
+| `src/config/m3.ts` | The same for station works, builders, grants, second tracks and level crossings |
 | `src/config/m4.ts` | The same for roads, new lines, city routes, land, support, power and Acts 2 and 3 |
-| `src/config/m6.ts` | The number is the milestone. The same for buying trains, contracts, depots, crews, own buses and electricity |
+| `src/config/m4b.ts` | The same for Sabah and Sarawak, governments, goods, tickets and Acts 4 and 6 |
+| `src/config/m5.ts` | The same for holidays, events, staff help and levels beyond 50 |
+| `src/config/m6.ts` | The same for buying trains, contracts, depots, crews, own buses and electricity |
 | `src/config/m7.ts` | The same for the train factory and Acts 5 and 7 |
 | `src/config/m8.ts` | The same for power failures, lifts and small station works |
-| `src/config/m5.ts` | The same for holidays, events, staff help and levels beyond 50 |
-| `src/config/m4b.ts` | The same for Sabah and Sarawak, governments, goods, tickets and Acts 4 and 6 |
-| `src/config/m3.ts` | The same for station works, builders, grants, second tracks and level crossings |
-| `src/data/` | Halt sites, skills, story steps and requests |
+| `src/config/m9.ts` | The same for the extra lines, tunnels, the state border and the cableway |
+| `src/config/m10.ts` | The same for train types, joint orders, fit checks and museum designs |
+| `src/data/` | Halt sites, skills, story steps, requests and museum exhibits |
 | `src/sim/` | The simulation. No browser code, no UI imports |
 | `src/i18n/` | All English and Malay text |
 | `src/ui/` | Map, trains, panels |

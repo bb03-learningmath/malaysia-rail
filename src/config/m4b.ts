@@ -14,7 +14,8 @@ export const LEADERS = ['Cempaka Wirat', 'Jelani Rimbun', 'Suria Tamang', 'Intan
 /** What each new line does for a government's aims. [I] */
 export const SERVES: Record<LineId, Want[]> = {
   cross: ['cities', 'industry'], mersing: ['rural', 'jobs'], pontian: ['cities', 'climate'], dickson: ['jobs', 'climate'], melaka: ['cities', 'climate'], sitiawan: ['rural', 'industry'],
-  tuaran: ['cities', 'climate'], sipitang: ['rural', 'jobs'], kidurong: ['industry', 'jobs'], miri: ['rural', 'industry'], serian: ['cities', 'rural'], muar: ['cities', 'industry'], kukup: ['rural', 'jobs'], masjidtanah: ['rural', 'climate'], selangor: ['cities', 'climate'], telukintan: ['rural', 'jobs'], kotatinggi: ['cities', 'jobs'], endau: ['rural', 'jobs'], kuantan: ['rural', 'industry'], penawar: ['rural', 'jobs'], muadzam: ['rural', 'jobs'], kulim: ['industry', 'cities'], gerik: ['rural', 'jobs'], jeli: ['rural', 'jobs'] };
+  tuaran: ['cities', 'climate'], sipitang: ['rural', 'jobs'], kidurong: ['industry', 'jobs'], miri: ['rural', 'industry'], serian: ['cities', 'rural'], muar: ['cities', 'industry'], kukup: ['rural', 'jobs'], masjidtanah: ['rural', 'climate'], selangor: ['cities', 'climate'], telukintan: ['rural', 'jobs'], kotatinggi: ['cities', 'jobs'], endau: ['rural', 'jobs'], kuantan: ['rural', 'industry'], penawar: ['rural', 'jobs'], muadzam: ['rural', 'jobs'], kulim: ['industry', 'cities'], gerik: ['rural', 'jobs'], jeli: ['rural', 'jobs'],
+  rengit: ['rural', 'climate'], senai: ['cities', 'industry'], pelepas: ['industry', 'cities'], rantau: ['rural', 'jobs'], tebrau: ['cities', 'climate'], setia: ['cities', 'climate'], coast: ['rural', 'jobs'], desaru: ['jobs', 'cities'], pengerang: ['industry', 'rural'], sematan: ['rural', 'jobs'], samarahan: ['cities', 'climate'], sibu: ['cities', 'rural'], betong: ['rural', 'jobs'], selangau: ['rural', 'industry'], lawas: ['rural', 'jobs'], belud: ['rural', 'climate'], kudat: ['rural', 'jobs'], tamparuli: ['cities', 'climate'], ranau: ['rural', 'jobs'], kundasang: ['jobs', 'climate'], sandakan: ['cities', 'industry'], tawau: ['industry', 'rural'], semporna: ['rural', 'jobs'] };
 
 // ---- new lines in Sabah and Sarawak ----
 export const BORNEO = {
@@ -55,6 +56,9 @@ export const CUSTOMERS: Customer[] = [
   { id: 'tanjungout', name: 'Samalaju Light Metals', region: 'sarawak', goods: 'metal', from: 'Samalaju', to: 'Kidurong', tonnes: 420_000, roadKm: 74, lorry: 5 },
   { id: 'niah', name: 'Niah Growers', region: 'sarawak', goods: 'palm', from: 'Batu Niah', to: 'Kidurong', tonnes: 260_000, roadKm: 135, lorry: 22 },
   { id: 'serian', name: 'Serian Stone', region: 'sarawak', goods: 'stone', from: 'Serian', to: 'Kuching', tonnes: 380_000, roadKm: 64, lorry: 12 },
+  { id: 'telupid', name: 'Telupid Growers', region: 'sabah', goods: 'palm', from: 'Telupid', to: 'Sandakan', tonnes: 340_000, roadKm: 130, lorry: 20 },
+  { id: 'segama', name: 'Segama Mills', region: 'sabah', goods: 'palm', from: 'Kinabatangan', to: 'Tawau', tonnes: 450_000, roadKm: 270, lorry: 24 },
+  { id: 'pelepas', name: 'Tanjung Box Terminal', region: 'peninsula', goods: 'metal', from: 'Tanjung Pelepas', to: 'Kluang', tonnes: 180_000, roadKm: 125, lorry: 14 },
 ];
 export const GOODS = {
   road: { perKm: 0.24, fixed: 7 }, lorry: { perKm: 0.45, fixed: 3 }, lift: 3.2, // [E] RM a tonne: road all the way, short road legs, each change between lorry and train
