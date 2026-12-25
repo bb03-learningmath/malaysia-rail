@@ -97,15 +97,19 @@ export class Sound {
     const g = this.c!.createGain(); g.gain.value = 0; g.connect(this.fx); for (let i = 0; i < 17; i++) { g.gain.setValueAtTime(0.16, t + 1.35 + i * 0.055); g.gain.setTargetAtTime(0, t + 1.36 + i * 0.055, 0.012); } this.hiss(t + 1.3, 1, this.filter('bandpass', 620, 1.1, g), 0.8);
     for (const d of [2.5, 2.95]) this.osc('sine', 1180, t + d, t + d + 0.2, this.env(t + d, 0.01, 0.05, 0.2, this.fx));
   }
-  /** A person talks without words: their own pitch, and a tune that follows the mood. `size` is the length of the text. */
+  /** A person mumbles without words: their own pitch, and a tune that follows the mood. `size` is the length of the text. One breath, a round tone and a mouth that moves slowly, so that it does not buzz. */
   say(seed: string, mood: Mood = 'calm', high = false, size = 60) {
     if (!this.ready() || this.often('say', 0.5)) return; const c = this.c!; let s = [...seed].reduce((a, x) => (a * 31 + x.charCodeAt(0)) % 2147483647, 11); const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const base = (high ? 205 : 118) * (0.88 + r() * 0.28), n = Math.max(4, Math.min(11, Math.round(size / 11))), pace = { glad: 0.115, calm: 0.14, unsure: 0.165, worried: 0.15, cross: 0.12 }[mood], tilt = { glad: 0.22, calm: -0.08, unsure: 0.12, worried: -0.16, cross: -0.05 }[mood], loud = 2.4 * (mood === 'cross' ? 0.3 : 0.22); let t = c.currentTime + 0.05;
-    const VOWELS = [[730, 1090], [530, 1840], [390, 2300], [570, 840], [440, 1020]], size2 = high ? 1.16 : 1;
+    const base = (high ? 215 : 122) * (0.9 + r() * 0.24), n = Math.max(3, Math.min(8, Math.round(size / 14))), pace = { glad: 0.15, calm: 0.18, unsure: 0.2, worried: 0.19, cross: 0.155 }[mood], tilt = { glad: 0.2, calm: -0.1, unsure: 0.14, worried: -0.16, cross: -0.08 }[mood], mouth = high ? 1.15 : 1;
+    // Strong low overtones and hardly any high ones, as in a voice behind a scarf.
+    const wave = c.createPeriodicWave(new Float32Array(13), Float32Array.from({ length: 13 }, (_, k) => (k ? k ** -1.45 : 0))), o = c.createOscillator(), out = c.createGain(), soft = this.filter('lowpass', high ? 1900 : 1500, 0.5, out), VOWELS = [[640, 1150], [480, 1550], [360, 1750], [520, 900], [380, 850]];
+    const start = c.currentTime + 0.05, body = c.createGain(), low = this.filter('lowpass', base * 2.2, 0.5, soft), lips = [0, 1].map((k) => { const g = c.createGain(); g.gain.value = k ? 2.6 : 2.4; g.connect(soft); return this.filter('bandpass', 500 + k * 700, 2.2 + k, g); });
+    o.setPeriodicWave(wave); o.connect(body); const chest = c.createGain(); chest.gain.value = 0.3; body.connect(chest).connect(low); for (const x of lips) body.connect(x); out.gain.value = 0; out.connect(this.fx); let t = start; const loud = mood === 'cross' ? 0.16 : 0.125;
+    const sway = c.createOscillator(), depth = c.createGain(); sway.frequency.value = 5.1; depth.gain.value = base * 0.012; sway.connect(depth).connect(o.frequency); o.frequency.setValueAtTime(base, start);
     for (let i = 0; i < n; i++) {
-      const len = pace * (0.75 + r() * 0.6) * (i === n - 1 ? 1.7 : 1), f = base * (1 + tilt * (i / n) + (r() - 0.5) * (mood === 'glad' || mood === 'cross' ? 0.26 : 0.14)), v = VOWELS[Math.floor(r() * 5)], g = this.c!.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + 0.022); g.gain.setValueAtTime(loud * 0.8, t + len * 0.6); g.gain.linearRampToValueAtTime(0, t + len); g.connect(this.fx);
-      const src = this.c!.createGain(); src.gain.value = 1; for (const [j, q] of v.entries()) { const a = this.c!.createGain(); a.gain.value = j ? 0.45 : 1; a.connect(g); src.connect(this.filter('bandpass', q * size2, 5 + j * 3, a)); } const o = this.osc('sawtooth', f, t, t + len, src); o.frequency.linearRampToValueAtTime(f * (1 + tilt * 0.35), t + len);
-      if (r() < 0.45) this.hiss(t, 0.03, this.filter('bandpass', 2600 + r() * 2200, 1.5, this.env(t, 0.003, 0.05, 0.03, this.fx))); t += len * (r() < 0.18 ? 1.5 : 1.04);
+      const len = pace * (0.8 + r() * 0.5) * (i === n - 1 ? 1.6 : 1), v = VOWELS[Math.floor(r() * 5)], f = base * (1 + tilt * (i / n) + (r() - 0.5) * (mood === 'glad' || mood === 'cross' ? 0.2 : 0.11)); o.frequency.setTargetAtTime(f, t, 0.045);
+      lips.forEach((x, k) => x.frequency.setTargetAtTime(v[k] * mouth, t, 0.05)); out.gain.setTargetAtTime(loud * (0.85 + r() * 0.3), t, 0.03); const rest = i === n - 1 ? 0 : r() < 0.25 ? 0.03 : 0.38; t += len; out.gain.setTargetAtTime(loud * rest, t - 0.05, i === n - 1 ? 0.06 : 0.025); if (rest < 0.1) t += 0.07;
     }
+    for (const x of [o, sway]) { x.start(start); x.stop(t + 0.35); }
   }
 }
